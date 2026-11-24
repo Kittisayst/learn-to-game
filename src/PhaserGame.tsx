@@ -47,6 +47,23 @@ export const PhaserGame = forwardRef<IRefPhaserGame, IProps>(function PhaserGame
         }
     }, [ref]);
 
+    // Re-fit the canvas when its container changes size (e.g. debug panel opens/closes).
+    useEffect(() =>
+    {
+        const container = document.getElementById('game-container');
+        if (!container) { return; }
+
+        const observer = new ResizeObserver(() =>
+        {
+            // refresh() alone uses the cached parent size, so re-read it first.
+            const scale = game.current?.scale;
+            if (scale) { scale.getParentBounds(); scale.refresh(); }
+        });
+        observer.observe(container);
+
+        return () => observer.disconnect();
+    }, []);
+
     useEffect(() =>
     {
         EventBus.on('current-scene-ready', (scene_instance: Phaser.Scene) =>
