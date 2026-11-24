@@ -16,6 +16,16 @@ export const PLAYER_SPEED = 90; // px / second (~5.5 tiles/s)
 
 export const START_MAP = 'farm';
 
+// How many tiles away (Chebyshev, from the player's tile) a tool can reach with the mouse.
+export const TOOL_REACH = 2;
+
+export const HOTBAR_SIZE = 9;
+
+/** EventBus names for gameplay -> HUD messages. */
+export const GameEvent = {
+    Toast: 'game-toast', // Game -> UI: (text: string)
+} as const;
+
 export const SceneKey = {
     Preloader: 'Preloader',
     MainMenu: 'MainMenu',

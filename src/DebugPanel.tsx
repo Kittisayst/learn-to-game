@@ -153,6 +153,9 @@ map      ${stats.map}
 pos      ${Math.round(stats.x)}, ${Math.round(stats.y)}
 tile     ${stats.tx}, ${stats.ty}
 path     ${stats.pathLength} waypoints
+facing   ${stats.facing}
+tool     ${stats.tool ?? '-'}
+target   ${stats.target ? `${stats.target.tx}, ${stats.target.ty} (${stats.target.source})` : '-'}
 cursor   ${stats.hover ? `${stats.hover.tx}, ${stats.hover.ty}${stats.hover.blocked ? '  (solid)' : ''}` : '-'}
  ground  ${stats.hover?.info?.ground ?? '-'}
  objects ${stats.hover?.info?.objects ?? '-'}

@@ -41,6 +41,9 @@ export interface DebugStats
     ty: number;
     hover: { tx: number; ty: number; blocked: boolean; info: TileInfo | null } | null;
     pathLength: number;
+    facing: string;
+    tool: string | null;
+    target: { tx: number; ty: number; source: 'mouse' | 'facing' } | null;
 }
 
 /** EventBus event names shared between the panel and the Game scene. */

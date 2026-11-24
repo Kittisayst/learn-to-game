@@ -4,6 +4,8 @@ import { SceneKey, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
+import { hotbar } from '../state/hotbar';
+import { ActionSystem } from '../systems/ActionSystem';
 import { InputController } from '../systems/InputController';
 import { findPath, type Grid } from '../systems/Pathfinder';
 import type { WarpJson } from '../world/MapData';
@@ -26,6 +28,7 @@ export class Game extends Scene
     player: Player;
     private controls: InputController;
     private overlay: DebugOverlay;
+    private actions: ActionSystem;
 
     private mapName = START_MAP;
     private spawnName = 'default';
@@ -74,6 +77,9 @@ export class Game extends Scene
             this.scene.launch(SceneKey.Pause);
             this.scene.pause();
         });
+
+        this.input.mouse?.disableContextMenu(); // right click = use tool
+        this.actions = new ActionSystem(this, this.level, this.player, () => this.getHoverTile());
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
         this.input.on('gameout', () => { this.pointerInside = false; });
@@ -124,6 +130,7 @@ export class Game extends Scene
         this.checkWarps();
 
         const hover = this.getHoverTile();
+        this.actions.update();
         this.overlay.update(hover);
 
         this.statsTimer += delta;
@@ -147,6 +154,7 @@ export class Game extends Scene
     private warpTo (warp: WarpJson)
     {
         this.warping = true;
+        this.actions.enabled = false;
         this.player.clearPath();
         this.player.setVelocity(0, 0);
 
@@ -158,12 +166,21 @@ export class Game extends Scene
         camera.fadeOut(FADE_MS, 0, 0, 0);
     }
 
-    /** Left click: walk to that tile (if reachable). */
+    /** Left click: walk to that tile (if reachable). Right click: use the selected tool. */
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
-        if (this.warping || !pointer.leftButtonDown() || !debugStore.getState().clickToMove) { return; }
+        if (this.warping) { return; }
 
         this.pointerInside = true;
+
+        if (pointer.rightButtonDown())
+        {
+            this.actions.use();
+            return;
+        }
+
+        if (!pointer.leftButtonDown() || !debugStore.getState().clickToMove) { return; }
+
         const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         const goal = this.level.worldToTile(world.x, world.y);
         const start = this.level.worldToTile(this.player.x, this.player.y);
@@ -219,6 +236,11 @@ export class Game extends Scene
             tx: tile.x, ty: tile.y,
             hover: hover ? { ...hover, info: this.level.tileInfo(hover.tx, hover.ty) } : null,
             pathLength: this.player.path.length,
+            facing: this.player.facing,
+            tool: hotbar.selectedItem()?.name ?? null,
+            target: this.actions.target
+                ? { tx: this.actions.target.tx, ty: this.actions.target.ty, source: this.actions.target.source }
+                : null,
         };
 
         EventBus.emit(DebugEvent.Stats, stats);

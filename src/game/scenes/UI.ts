@@ -1,11 +1,25 @@
 import { GameObjects, Scene } from 'phaser';
-import { SceneKey, TILE_SIZE } from '../config';
+import { EventBus } from '../EventBus';
+import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TILE_SIZE } from '../config';
+import { hotbar } from '../state/hotbar';
 import type { Game } from './Game';
+
+const SLOT = 48;
+const GAP = 4;
+const BAR_WIDTH = HOTBAR_SIZE * SLOT + (HOTBAR_SIZE - 1) * GAP;
+const BAR_X = (GAME_WIDTH - BAR_WIDTH) / 2;
+const BAR_Y = GAME_HEIGHT - SLOT - 12;
+
+const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 
 /** HUD overlay. Runs in parallel with the Game scene and has its own camera. */
 export class UI extends Scene
 {
     private info: GameObjects.Text;
+    private slotGraphics: GameObjects.Graphics;
+    private glyphs: GameObjects.Text[] = [];
+    private itemName: GameObjects.Text;
+    private toast: GameObjects.Text;
 
     constructor ()
     {
@@ -14,14 +28,35 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk to tile   WASD / Arrows: move   ESC: pause   F2: debug panel', {
-            fontFamily: 'Arial', fontSize: 16, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 3
+        this.add.text(12, 10, 'Click: walk   Right-click / E: use tool   1-9 / Wheel: select   ESC: pause   F2: debug', {
+            ...TEXT_STYLE, fontSize: 16
         });
 
         this.info = this.add.text(12, 32, '', {
             fontFamily: 'monospace', fontSize: 14, color: '#9ad1ff',
             stroke: '#000000', strokeThickness: 3
+        });
+
+        this.createHotbar();
+
+        this.toast = this.add.text(GAME_WIDTH / 2, BAR_Y - 40, '', { ...TEXT_STYLE, fontSize: 16 })
+            .setOrigin(0.5)
+            .setAlpha(0);
+
+        const onToast = (text: string) =>
+        {
+            this.tweens.killTweensOf(this.toast);
+            this.toast.setText(text).setAlpha(1);
+            this.tweens.add({ targets: this.toast, alpha: 0, delay: 900, duration: 400 });
+        };
+
+        const unsubscribe = hotbar.subscribe(() => this.refreshHotbar());
+        EventBus.on(GameEvent.Toast, onToast);
+
+        this.events.once('shutdown', () =>
+        {
+            unsubscribe();
+            EventBus.off(GameEvent.Toast, onToast);
         });
     }
 
@@ -35,5 +70,56 @@ export class UI extends Scene
             `pos ${Math.round(x)},${Math.round(y)}  ` +
             `tile ${Math.floor(x / TILE_SIZE)},${Math.floor(y / TILE_SIZE)}`
         );
+    }
+
+    private createHotbar ()
+    {
+        this.slotGraphics = this.add.graphics();
+        this.glyphs = [];
+
+        for (let i = 0; i < HOTBAR_SIZE; i++)
+        {
+            const x = BAR_X + i * (SLOT + GAP);
+
+            this.add.text(x + 4, BAR_Y + 2, String(i + 1), { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 });
+            this.glyphs.push(
+                this.add.text(x + SLOT / 2, BAR_Y + SLOT / 2 + 2, '', { ...TEXT_STYLE, fontSize: 22, strokeThickness: 4 })
+                    .setOrigin(0.5)
+            );
+        }
+
+        this.itemName = this.add.text(GAME_WIDTH / 2, BAR_Y - 14, '', { ...TEXT_STYLE, fontSize: 14 })
+            .setOrigin(0.5);
+
+        this.refreshHotbar();
+    }
+
+    private refreshHotbar ()
+    {
+        const g = this.slotGraphics;
+        g.clear();
+
+        for (let i = 0; i < HOTBAR_SIZE; i++)
+        {
+            const x = BAR_X + i * (SLOT + GAP);
+            const item = hotbar.itemAt(i);
+            const selected = i === hotbar.selected;
+
+            g.fillStyle(0x14161f, 0.8);
+            g.fillRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
+
+            if (item)
+            {
+                g.fillStyle(item.color, 1);
+                g.fillRoundedRect(x + 8, BAR_Y + 8, SLOT - 16, SLOT - 16, 5);
+            }
+
+            g.lineStyle(selected ? 3 : 1, selected ? 0xffe066 : 0x3a4058, 1);
+            g.strokeRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
+
+            this.glyphs[i].setText(item?.glyph ?? '');
+        }
+
+        this.itemName.setText(hotbar.selectedItem()?.name ?? '');
     }
 }
