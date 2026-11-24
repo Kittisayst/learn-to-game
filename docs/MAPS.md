@@ -1,0 +1,50 @@
+# Maps
+
+Maps are plain JSON files in `src/game/maps/<name>.json`. Every file in that folder is picked up
+automatically (no registration) and hot-reloads in `npm run dev-nolog`.
+
+**Workflow:** edit the JSON → `npm run map:check` (add `-- --show` for an ASCII overview) → look at it in the game.
+
+## Format
+
+```jsonc
+{
+  "legend": { "x": "rock" },          // optional: extra/overriding char -> tile name
+  "layers": {
+    "ground":  ["ggg", "gpg"],        // required, every cell filled. One string per row.
+    "objects": ["...", ".T."],        // optional. Solid props, doors, furniture. "." = empty
+    "above":   ["...", ".Y."]         // optional. Drawn OVER the player (roofs, tree tops)
+  },
+  "spawns": { "default": { "x": 1, "y": 1 } },        // "default" is required
+  "warps":  [{ "x": 2, "y": 0, "to": "house", "spawn": "door" }]
+}
+```
+
+- All layers must have the same number of rows and the same row width. Coordinates are tile x,y (0,0 = top-left).
+- A cell is **solid** if its ground or objects tile is solid (see `tiles.ts`). The `above` layer never blocks.
+- Stepping on a **warp** tile fades out and enters map `to` at its spawn `spawn`.
+  A spawn must not sit on a warp tile (it would warp straight back); the checker enforces this.
+- Pathfinding (click-to-move) refuses to route *through* a warp tile; it only enters one as the destination.
+
+## Tiles and legend
+
+Maps refer to tiles by **name**. `src/game/world/tiles.ts` is the one registry: each tile has a name,
+flags (`solid`, `tillable`, `water`) and placeholder art. `DEFAULT_LEGEND` in that file maps characters to
+names (`g` grass, `T` tree trunk, `Y` tree top, ...). To add a tile: **append** it to `TILES` (the index is its
+position in the tileset image), then add a legend char.
+
+Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one row higher.
+
+## Layers and depth
+
+`ground` (0) < `objects` (1) < player (10) < `above` (30). Debug overlays draw on top.
+
+## Checker
+
+`npm run map:check` validates: row widths, unknown legend chars/tiles, `default` spawn, spawns/warps in bounds and
+not solid, warp targets (map + spawn exist), and that every spawn and warp is reachable from `default`.
+It exits with code 1 on any error. The game runs the same validation when it loads a map and throws a readable error.
+
+## Not yet implemented
+
+NPCs and interactable objects (`npcs`, `interactables` lists), tilled-soil state, multiple tilesets/real art.

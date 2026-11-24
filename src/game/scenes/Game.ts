@@ -1,14 +1,24 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
-import { SceneKey } from '../config';
+import { SceneKey, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { InputController } from '../systems/InputController';
-import { findPath } from '../systems/Pathfinder';
-import { LEVEL_1, Level } from '../world/Level';
+import { findPath, type Grid } from '../systems/Pathfinder';
+import type { WarpJson } from '../world/MapData';
+import { Level } from '../world/Level';
+import { loadMap } from '../world/maps';
 
 const STATS_INTERVAL_MS = 100;
+const FADE_MS = 180;
+
+/** Data passed when (re)starting this scene: which map to enter and where. */
+export interface GameSceneData
+{
+    map?: string;
+    spawn?: string;
+}
 
 export class Game extends Scene
 {
@@ -17,6 +27,9 @@ export class Game extends Scene
     private controls: InputController;
     private overlay: DebugOverlay;
 
+    private mapName = START_MAP;
+    private spawnName = 'default';
+    private warping = false;
     private pointerInside = false;
     private statsTimer = 0;
 
@@ -25,19 +38,28 @@ export class Game extends Scene
         super(SceneKey.Game);
     }
 
-    create ()
+    init (data: GameSceneData)
     {
+        this.mapName = data?.map ?? START_MAP;
+        this.spawnName = data?.spawn ?? 'default';
+        this.warping = false;
         this.pointerInside = false;
         this.statsTimer = 0;
+    }
+
+    create ()
+    {
         this.cameras.main.setBackgroundColor('#1a1c2c');
+        this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
 
         // World
-        this.level = new Level(this, LEVEL_1);
+        this.level = new Level(this, loadMap(this.mapName));
         this.physics.world.setBounds(0, 0, this.level.widthPx, this.level.heightPx);
 
         // Player
-        this.player = new Player(this, this.level.spawn.x, this.level.spawn.y);
-        this.physics.add.collider(this.player, this.level.layer);
+        const spawn = this.level.spawnPoint(this.spawnName);
+        this.player = new Player(this, spawn.x, spawn.y);
+        this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
 
         // Camera
         this.cameras.main
@@ -70,16 +92,14 @@ export class Game extends Scene
 
         const onTeleport = (tx: number, ty: number) => this.teleport(tx, ty);
         const onStop = () => this.player.clearPath();
-        const onReset = () =>
-        {
-            const { x, y } = this.level.worldToTile(this.level.spawn.x, this.level.spawn.y);
-            this.teleport(x, y);
-        };
+        const onReset = () => this.scene.restart({ map: this.mapName, spawn: 'default' } satisfies GameSceneData);
+        const onLoadMap = (name: string) => this.scene.restart({ map: name, spawn: 'default' } satisfies GameSceneData);
 
         const unsubscribe = debugStore.subscribe(applySettings);
         EventBus.on(DebugEvent.Teleport, onTeleport);
         EventBus.on(DebugEvent.StopPlayer, onStop);
         EventBus.on(DebugEvent.ResetPlayer, onReset);
+        EventBus.on(DebugEvent.LoadMap, onLoadMap);
 
         // HUD runs as its own scene on top of this one.
         this.scene.launch(SceneKey.UI);
@@ -90,6 +110,7 @@ export class Game extends Scene
             EventBus.off(DebugEvent.Teleport, onTeleport);
             EventBus.off(DebugEvent.StopPlayer, onStop);
             EventBus.off(DebugEvent.ResetPlayer, onReset);
+            EventBus.off(DebugEvent.LoadMap, onLoadMap);
             this.scene.stop(SceneKey.UI);
         });
 
@@ -99,6 +120,8 @@ export class Game extends Scene
     update (_time: number, delta: number)
     {
         this.player.updateMovement(this.controls.direction);
+
+        this.checkWarps();
 
         const hover = this.getHoverTile();
         this.overlay.update(hover);
@@ -111,17 +134,50 @@ export class Game extends Scene
         }
     }
 
+    /** Stepping onto a warp tile fades out and enters the target map at its spawn. */
+    private checkWarps ()
+    {
+        if (this.warping) { return; }
+
+        const { x, y } = this.level.worldToTile(this.player.x, this.player.y);
+        const warp = this.level.warpAt(x, y);
+        if (warp) { this.warpTo(warp); }
+    }
+
+    private warpTo (warp: WarpJson)
+    {
+        this.warping = true;
+        this.player.clearPath();
+        this.player.setVelocity(0, 0);
+
+        const camera = this.cameras.main;
+        camera.once('camerafadeoutcomplete', () =>
+        {
+            this.scene.restart({ map: warp.to, spawn: warp.spawn } satisfies GameSceneData);
+        });
+        camera.fadeOut(FADE_MS, 0, 0, 0);
+    }
+
     /** Left click: walk to that tile (if reachable). */
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
-        if (!pointer.leftButtonDown() || !debugStore.getState().clickToMove) { return; }
+        if (this.warping || !pointer.leftButtonDown() || !debugStore.getState().clickToMove) { return; }
 
         this.pointerInside = true;
         const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         const goal = this.level.worldToTile(world.x, world.y);
         const start = this.level.worldToTile(this.player.x, this.player.y);
 
-        const tiles = findPath(this.level, start, goal);
+        // Don't route through a door by accident; a warp tile is only entered if it is the destination.
+        const grid: Grid = {
+            cols: this.level.cols,
+            rows: this.level.rows,
+            isBlocked: (x, y) =>
+                this.level.isBlocked(x, y)
+                || (this.level.warpAt(x, y) !== undefined && !(x === goal.x && y === goal.y)),
+        };
+
+        const tiles = findPath(grid, start, goal);
         if (!tiles) { return; } // solid or unreachable: ignore the click, like Stardew
 
         const waypoints = tiles.map(t => this.level.tileCenter(t.x, t.y));
@@ -158,9 +214,10 @@ export class Game extends Scene
 
         const stats: DebugStats = {
             fps: this.game.loop.actualFps,
+            map: this.mapName,
             x, y,
             tx: tile.x, ty: tile.y,
-            hover,
+            hover: hover ? { ...hover, info: this.level.tileInfo(hover.tx, hover.ty) } : null,
             pathLength: this.player.path.length,
         };
 

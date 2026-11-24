@@ -1,4 +1,5 @@
-import { PLAYER_SPEED } from '../config';
+import { DEFAULT_ZOOM, PLAYER_SPEED } from '../config';
+import type { TileInfo } from '../world/MapData';
 
 /**
  * Shared debug settings. The React panel writes them, Phaser scenes read them.
@@ -9,6 +10,7 @@ export interface DebugSettings
     clickToMove: boolean;
     showCursor: boolean;     // hovered tile + destination marker
     showPath: boolean;       // remaining waypoints
+    showMarkers: boolean;    // warps and spawns
     showGrid: boolean;
     showCollision: boolean;  // solid tiles
     showPhysics: boolean;    // Arcade physics bodies
@@ -20,22 +22,24 @@ export const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
     clickToMove: true,
     showCursor: true,
     showPath: true,
+    showMarkers: true,
     showGrid: false,
     showCollision: false,
     showPhysics: false,
     playerSpeed: PLAYER_SPEED,
-    zoom: 1,
+    zoom: DEFAULT_ZOOM,
 };
 
 /** Live numbers the Game scene publishes ~10x/second for the panel. */
 export interface DebugStats
 {
     fps: number;
+    map: string;
     x: number;
     y: number;
     tx: number;
     ty: number;
-    hover: { tx: number; ty: number; blocked: boolean } | null;
+    hover: { tx: number; ty: number; blocked: boolean; info: TileInfo | null } | null;
     pathLength: number;
 }
 
@@ -45,6 +49,7 @@ export const DebugEvent = {
     Teleport: 'debug-teleport',    // panel -> Game: (tx, ty)
     StopPlayer: 'debug-stop',      // panel -> Game
     ResetPlayer: 'debug-reset',    // panel -> Game
+    LoadMap: 'debug-load-map',     // panel -> Game: (mapName)
 } as const;
 
 type Listener = () => void;

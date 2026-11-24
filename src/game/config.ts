@@ -1,12 +1,20 @@
 // Central place for tunable numbers and scene keys.
+// NOTE: this file must stay free of Phaser imports, because the map checker
+// (scripts/check-maps.ts) runs it under plain Node.
 
-export const TILE_SIZE = 32;
+// Tile art is defined for 16px tiles (see world/tiles.ts).
+export const TILE_SIZE = 16;
 
 // Logical resolution. The canvas is scaled to fit the window (see main.ts).
 export const GAME_WIDTH = 960;
 export const GAME_HEIGHT = 540;
 
-export const PLAYER_SPEED = 170; // px / second
+// The world is drawn small and magnified, Stardew-style (3x => 320x180 world px on screen).
+export const DEFAULT_ZOOM = 3;
+
+export const PLAYER_SPEED = 90; // px / second (~5.5 tiles/s)
+
+export const START_MAP = 'farm';
 
 export const SceneKey = {
     Preloader: 'Preloader',
@@ -21,10 +29,4 @@ export const SceneKey = {
 export const TextureKey = {
     Tiles: 'tiles',
     Player: 'player',
-} as const;
-
-// Tile indices inside the 'tiles' texture.
-export const Tile = {
-    Floor: 0,
-    Wall: 1,
 } as const;

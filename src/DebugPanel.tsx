@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EventBus } from './game/EventBus';
+import { MAP_NAMES } from './game/world/maps';
 import {
     DEFAULT_DEBUG_SETTINGS,
     DebugEvent,
@@ -16,6 +17,7 @@ const TOGGLES: { key: BooleanKey; label: string }[] = [
     { key: 'clickToMove', label: 'Click to move' },
     { key: 'showCursor', label: 'Tile cursor + destination' },
     { key: 'showPath', label: 'Show path' },
+    { key: 'showMarkers', label: 'Show warps (purple) & spawns' },
     { key: 'showGrid', label: 'Show grid' },
     { key: 'showCollision', label: 'Show solid tiles' },
     { key: 'showPhysics', label: 'Show physics bodies' },
@@ -83,7 +85,7 @@ export function DebugPanel ()
                 <label className="slider">
                     <span>Player speed <b>{settings.playerSpeed}</b></span>
                     <input
-                        type="range" min={40} max={400} step={10}
+                        type="range" min={20} max={240} step={5}
                         value={settings.playerSpeed}
                         onChange={e => debugStore.setState({ playerSpeed: Number(e.target.value) })}
                     />
@@ -91,7 +93,7 @@ export function DebugPanel ()
                 <label className="slider">
                     <span>Camera zoom <b>{settings.zoom}×</b></span>
                     <input
-                        type="range" min={0.5} max={3} step={0.25}
+                        type="range" min={1} max={6} step={1}
                         value={settings.zoom}
                         onChange={e => debugStore.setState({ zoom: Number(e.target.value) })}
                     />
@@ -102,6 +104,19 @@ export function DebugPanel ()
                 })}>
                     Reset tuning
                 </button>
+            </section>
+
+            <section>
+                <h3>Map</h3>
+                <select
+                    className="map-select"
+                    value={stats?.map ?? ''}
+                    disabled={!stats}
+                    onChange={e => EventBus.emit(DebugEvent.LoadMap, e.target.value)}
+                >
+                    {!stats && <option value="">(game not started)</option>}
+                    {MAP_NAMES.map(name => <option key={name} value={name}>{name}</option>)}
+                </select>
             </section>
 
             <section>
@@ -134,10 +149,15 @@ export function DebugPanel ()
                 {stats ? (
                     <pre>
 {`fps      ${Math.round(stats.fps)}
+map      ${stats.map}
 pos      ${Math.round(stats.x)}, ${Math.round(stats.y)}
 tile     ${stats.tx}, ${stats.ty}
 path     ${stats.pathLength} waypoints
-cursor   ${stats.hover ? `${stats.hover.tx}, ${stats.hover.ty}${stats.hover.blocked ? '  (solid)' : ''}` : '-'}`}
+cursor   ${stats.hover ? `${stats.hover.tx}, ${stats.hover.ty}${stats.hover.blocked ? '  (solid)' : ''}` : '-'}
+ ground  ${stats.hover?.info?.ground ?? '-'}
+ objects ${stats.hover?.info?.objects ?? '-'}
+ above   ${stats.hover?.info?.above ?? '-'}
+ warp    ${stats.hover?.info?.warp ?? '-'}`}
                     </pre>
                 ) : (
                     <p className="muted">Start the game to see live values.</p>

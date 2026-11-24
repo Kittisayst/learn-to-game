@@ -1,0 +1,58 @@
+{
+  "layers": {
+    "ground": [
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww",
+      "wwwwwwwwwwwwww"
+    ],
+    "objects": [
+      "IIIIIIIIIIIIII",
+      "IIIIIIIIIIIIII",
+      "I.B..........I",
+      "I............I",
+      "I.......tt...I",
+      "I............I",
+      "I....uuuu....I",
+      "I....uuuu....I",
+      "I............I",
+      "IIIIIIDIIIIIII"
+    ],
+    "above": [
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      ".............."
+    ]
+  },
+  "spawns": {
+    "default": {
+      "x": 6,
+      "y": 8
+    },
+    "door": {
+      "x": 6,
+      "y": 8
+    }
+  },
+  "warps": [
+    {
+      "x": 6,
+      "y": 9,
+      "to": "farm",
+      "spawn": "house_door"
+    }
+  ]
+}

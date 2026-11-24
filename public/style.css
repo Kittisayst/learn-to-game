@@ -131,6 +131,16 @@ html, body {
     font: inherit;
 }
 
+.debug-panel .map-select {
+    width: 100%;
+    background: #0d0f16;
+    color: inherit;
+    border: 1px solid #3a4058;
+    border-radius: 4px;
+    padding: 5px;
+    font: inherit;
+}
+
 .debug-panel .buttons {
     display: flex;
     gap: 6px;

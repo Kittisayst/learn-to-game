@@ -21,10 +21,10 @@ export class Player extends Physics.Arcade.Sprite
         this.setDepth(10);
         this.setCollideWorldBounds(true);
 
-        // Slightly smaller than the sprite so corners feel forgiving.
+        // Slightly smaller than the 12px sprite so corners feel forgiving.
         const body = this.body as Physics.Arcade.Body;
-        body.setSize(20, 20);
-        body.setOffset(2, 2);
+        body.setSize(10, 10);
+        body.setOffset(1, 1);
     }
 
     get isFollowingPath (): boolean
