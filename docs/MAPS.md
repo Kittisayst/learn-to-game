@@ -29,9 +29,12 @@ automatically (no registration) and hot-reloads in `npm run dev-nolog`.
 ## Tiles and legend
 
 Maps refer to tiles by **name**. `src/game/world/tiles.ts` is the one registry: each tile has a name,
-flags (`solid`, `tillable`, `water`) and placeholder art. `DEFAULT_LEGEND` in that file maps characters to
+flags (`solid`, `tillable`, `water`). `DEFAULT_LEGEND` in that file maps characters to
 names (`g` grass, `T` tree trunk, `Y` tree top, ...). To add a tile: **append** it to `TILES` (the index is its
-position in the tileset image), then add a legend char.
+position in the tileset image), draw it at the same position in `art/tiles.px.js` (see `art/README.md`), then add
+a legend char.
+
+Fences: `f` for east-west runs and corners, `v` for north-south runs.
 
 Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one row higher.
 
@@ -74,4 +77,4 @@ It exits with code 1 on any error. The game runs the same validation when it loa
 
 ## Not yet implemented
 
-NPCs and interactable objects (`npcs`, `interactables` lists), multiple tilesets/real art.
+NPCs and interactable objects (`npcs`, `interactables` lists), multiple tilesets, edge blending between ground types.

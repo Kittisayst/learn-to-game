@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
-import { SceneKey } from '../config';
-import { createPlaceholderTextures } from '../systems/PlaceholderTextures';
+import { SceneKey, TextureKey } from '../config';
+import { createPlayerAnims, loadPlayerSprite } from '../entities/playerSprite';
 
 export class Preloader extends Scene
 {
@@ -11,14 +11,13 @@ export class Preloader extends Scene
 
     preload ()
     {
-        // Real assets go here later, e.g.:
-        // this.load.setPath('assets');
-        // this.load.spritesheet('player', 'player.png', { frameWidth: 32, frameHeight: 32 });
+        this.load.image(TextureKey.Tiles, 'assets/tiles.png');
+        loadPlayerSprite(this);
     }
 
     create ()
     {
-        createPlaceholderTextures(this);
+        createPlayerAnims(this);
         this.scene.start(SceneKey.MainMenu);
     }
 }

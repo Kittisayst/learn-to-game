@@ -9,14 +9,6 @@ export const FACING_VECTORS: Record<Facing, { x: number; y: number }> = {
     right: { x: 1, y: 0 },
 };
 
-/** Radians, matching Phaser's convention (0 = right, +y = down). */
-export const FACING_ANGLES: Record<Facing, number> = {
-    right: 0,
-    down: Math.PI / 2,
-    left: Math.PI,
-    up: -Math.PI / 2,
-};
-
 /** Dominant axis of a vector. A tie (or a zero vector) keeps `fallback`. */
 export function facingFromVector (dx: number, dy: number, fallback: Facing): Facing
 {

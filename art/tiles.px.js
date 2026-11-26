@@ -1,0 +1,215 @@
+// World tileset, drawn with pxl (ai-assets/claude-pxl). See art/README.md to rebuild.
+// The sheet order at the bottom MUST match TILES in src/game/world/tiles.ts (checked by `npm run map:check`).
+//
+// Direction, shared with player.px.js: 3/4 top-down, light from the top-left, dark plum outline on
+// objects (ground tiles have none), 2-4 shades per material.
+
+pal({
+    k: "#2a1c26",                                       // outline
+    g: "#5e9c48", G: "#4c8640", l: "#74b355", L: "#93c764",   // grass / leaves
+    e: "#2f6e3a", E: "#245532",                         // deep foliage
+    d: "#9a704a", D: "#82593c", j: "#ad835a",           // dirt
+    p: "#c8aa78", P: "#b09164", q: "#d9bf8f",           // path
+    a: "#e6d298", A: "#cfb97e",                         // sand
+    w: "#3f7fbd", W: "#346ba6", v: "#74b2e0",           // water
+    n: "#b07d4d", N: "#8d5f3a", m: "#c5935f", M: "#5f3d27",   // wood
+    c: "#e4d5b5", C: "#c3ae8a", x: "#f4ead2",           // plaster / linen
+    r: "#c24a38", R: "#94342e", o: "#da6a4b",           // red: roof, rug, tomato
+    s: "#8a8994", S: "#66646f", t: "#aaaab4",           // stone
+    y: "#f2c94c", Y: "#c99a2e",                         // gold
+    u: "#4a79bd", U: "#325490",                         // blue cloth
+    h: "#b07ac4", H: "#855a9c",                         // turnip skin
+    i: "#e86a8c",                                       // pink petals
+    z: "#66452c", Z: "#4d3221",                         // tilled soil
+    b: "#4a3330", B: "#362528",                         // wet soil
+})
+
+const full = { w: 16, h: 16 }
+/** Objects: 14x14 of drawing plus the outline. */
+const obj = { w: 14, h: 14, outline: "k" }
+const dots = (c, ...points) => points.map(([x, y]) => px(x, y, c))
+/** sprite() that accepts nested arrays of ops (from dots and the maps below). */
+const draw = (name, opts, ...items) => sprite(name, opts, ...items.flat(Infinity))
+
+// ---------- ground ----------
+
+draw("grass", full, rect(0, 0, 16, 16, "g"),
+    // a few blade tufts, uneven so the repeat is hard to spot
+    dots("l", [2, 3], [4, 3], [3, 4], [11, 10], [13, 10], [12, 11]),
+    dots("G", [3, 5], [12, 12], [9, 2], [10, 3], [5, 12], [14, 6]),
+    dots("L", [7, 8]))
+
+draw("dirt", full, rect(0, 0, 16, 16, "d"),
+    hline(2, 3, 2, "D"), hline(10, 6, 2, "D"), hline(5, 12, 2, "D"), dots("D", [13, 14], [1, 9]),
+    dots("j", [2, 2], [10, 5], [5, 11], [8, 9], [14, 1]))
+
+draw("path", full, rect(0, 0, 16, 16, "p"),
+    rect(2, 3, 3, 2, "q"), hline(2, 5, 3, "P"), rect(10, 9, 2, 2, "q"), hline(10, 11, 2, "P"),
+    dots("P", [9, 2], [13, 5], [5, 10], [3, 13], [14, 14]), dots("q", [7, 6], [12, 2]))
+
+draw("sand", full, rect(0, 0, 16, 16, "a"),
+    dots("A", [3, 4], [4, 4], [11, 9], [12, 9], [7, 13], [13, 2]), dots("x", [6, 7], [14, 12]))
+
+draw("water", full, rect(0, 0, 16, 16, "w"),
+    hline(2, 4, 4, "v"), dots("v", [1, 5], [6, 5]), hline(9, 11, 4, "v"), dots("v", [8, 12], [13, 12]),
+    hline(10, 2, 3, "W"), hline(2, 10, 3, "W"), hline(6, 15, 3, "W"))
+
+// long boards, with just one butt joint per tile so it doesn't read as brickwork
+draw("wood_floor", full, rect(0, 0, 16, 16, "n"),
+    hline(0, 7, 16, "N"), hline(0, 15, 16, "N"), hline(0, 0, 16, "m"), hline(0, 8, 16, "m"),
+    vline(11, 1, 6, "N"))
+
+// ---------- walls and door ----------
+
+// upright boards between beams, darker than the floor so the house reads as a wall
+draw("house_wall", full, rect(0, 0, 16, 16, "N"),
+    [0, 4, 8, 12].map(x => [vline(x, 0, 16, "M"), vline(x + 1, 0, 16, "n")]),
+    hline(0, 0, 16, "M"), hline(0, 1, 16, "m"), dots("M", [2, 4], [6, 11], [10, 6], [14, 13]))
+
+// striped wallpaper: no horizontal trim, so it also works as a side wall
+draw("plaster_wall", full, rect(0, 0, 16, 16, "c"),
+    [1, 9].map(x => [vline(x, 0, 16, "x"), vline(x + 1, 0, 16, "x")]),
+    dots("C", [5, 3], [13, 11], [5, 11], [13, 3]))
+
+draw("door", full, rect(0, 0, 16, 16, "M"),
+    rect(2, 2, 12, 14, "N"), rect(3, 3, 10, 13, "n"),
+    vline(6, 3, 13, "N"), vline(10, 3, 13, "N"), hline(3, 3, 10, "m"),
+    rect(11, 9, 2, 2, "y"), px(12, 10, "Y"))
+
+// ---------- nature ----------
+
+// A pine over two tiles: the lowest branches and the trunk here, the crown in tree_top above.
+draw("tree_trunk", full,
+    rect(5, 6, 6, 10, "k"), rect(6, 6, 4, 9, "N"), vline(6, 6, 9, "n"), vline(9, 6, 9, "M"),
+    poly([3, 16, 5, 13, 11, 13, 13, 16], "k"), poly([5, 15, 6, 14, 10, 14, 11, 15], "N"),
+    poly([1, 0, 15, 0, 16, 8, 0, 8], "k"),
+    poly([2, 0, 14, 0, 15, 7, 1, 7], "G"), poly([8, 0, 14, 0, 15, 7, 8, 7], "e"),
+    dots("g", [3, 3], [4, 4], [5, 2]), dots("E", [3, 6], [6, 6], [10, 6], [13, 6], [11, 3]))
+
+draw("rock", obj,
+    ellipse(7, 8, 6, 5, "s"), ellipse(8, 10, 5, 3, "S"), ellipse(6, 7, 4, 3, "s"),
+    ellipse(5, 5, 2, 1, "t"), dots("S", [9, 5], [10, 6]))
+
+draw("bush", obj,
+    circ(7, 8, 6, "G"), circ(4, 6, 3, "g"), circ(9, 5, 3, "g"), circ(7, 10, 3, "e"),
+    dots("l", [3, 5], [4, 4], [8, 3], [9, 3], [6, 7]), dots("e", [11, 9], [3, 10]))
+
+draw("flowers", full,
+    vline(3, 9, 4, "e"), vline(11, 7, 4, "e"), vline(7, 12, 3, "e"),
+    dots("G", [2, 11], [12, 9], [8, 13]),
+    [[3, 8, "i"], [11, 6, "y"], [7, 11, "x"]].map(([x, y, c]) =>
+        [px(x - 1, y, c), px(x + 1, y, c), px(x, y - 1, c), px(x, y + 1, c), px(x, y, "Y")]))
+
+// rails run edge to edge so neighbours join
+draw("fence", full,
+    [5, 10].map(y => [rect(0, y - 1, 16, 4, "k"), hline(0, y, 16, "m"), hline(0, y + 1, 16, "N")]),
+    rect(5, 1, 6, 15, "k"), rect(6, 2, 4, 13, "n"), vline(6, 2, 13, "m"), vline(9, 2, 13, "N"), hline(6, 2, 4, "m"))
+
+// ---------- furniture ----------
+
+draw("bed", obj,
+    rect(0, 0, 14, 14, "N"), hline(0, 0, 14, "m"),
+    rect(1, 2, 12, 11, "x"), rect(3, 2, 8, 3, "c"), hline(3, 2, 8, "x"),
+    rect(1, 6, 12, 7, "u"), hline(1, 6, 12, "x"), rect(1, 11, 12, 2, "U"), vline(4, 7, 4, "U"))
+
+draw("table", obj,
+    rect(0, 2, 14, 8, "n"), hline(0, 2, 14, "m"), hline(0, 9, 14, "N"), hline(0, 10, 14, "M"),
+    rect(1, 11, 2, 3, "N"), rect(11, 11, 2, 3, "N"),
+    ellipse(7, 5, 2, 2, "x"), px(7, 5, "c"))
+
+// no border: the rug covers several tiles, so the pattern just repeats
+draw("rug", full, rect(0, 0, 16, 16, "R"),
+    poly([8, 1, 15, 8, 8, 15, 1, 8], "r"), poly([8, 5, 11, 8, 8, 11, 5, 8], "o"),
+    dots("y", [7, 7], [8, 8], [0, 0], [15, 15], [0, 15], [15, 0]))
+
+// ---------- above the player ----------
+
+draw("tree_top", full,
+    poly([8, 0, 13, 8, 11, 8, 16, 16, 0, 16, 5, 8, 3, 8], "k"),
+    poly([8, 2, 11, 7, 9, 7, 14, 16, 2, 16, 7, 7, 5, 7], "G"),
+    poly([8, 2, 11, 7, 9, 7, 14, 16, 8, 16], "e"),
+    dots("g", [7, 4], [6, 5], [6, 11], [5, 12], [4, 13]), dots("l", [7, 3], [6, 10]),
+    dots("E", [8, 8], [9, 9], [4, 15], [11, 14], [7, 15]))
+
+// shingle courses with offset joints
+draw("roof", full, rect(0, 0, 16, 16, "r"),
+    [0, 4, 8, 12].map((y, row) => [
+        hline(0, y, 16, "o"), hline(0, y + 3, 16, "R"),
+        [0, 8].map(x => vline((x + (row % 2 ? 4 : 0)) % 16, y + 1, 2, "R")),
+    ]))
+
+// ---------- farm soil (transparent rim lets the dirt show) ----------
+
+draw("soil_tilled", full, rect(1, 1, 14, 14, "z"),
+    [3, 7, 11].map(y => [hline(2, y - 1, 12, "d"), hline(2, y, 12, "Z"), hline(2, y + 1, 12, "Z")]))
+draw("soil_watered", { base: "soil_tilled", swap: { z: "b", Z: "B", d: "z" } },
+    dots("v", [4, 5], [11, 9]))
+
+// ---------- crops (drawn over the soil) ----------
+
+draw("crop_seed", full,
+    [[4, 6], [10, 8], [6, 11]].map(([x, y]) => [hline(x, y, 2, "a"), hline(x, y + 1, 2, "A")]))
+
+draw("crop_sprout", obj,
+    vline(6, 7, 5, "e"), ellipse(4, 6, 2, 1, "l"), ellipse(9, 6, 2, 1, "g"), px(4, 5, "L"), px(6, 6, "e"))
+
+draw("turnip_growing", obj,
+    vline(6, 7, 5, "e"), ellipse(3, 7, 3, 2, "g"), ellipse(10, 7, 3, 2, "G"), ellipse(6, 4, 2, 3, "l"),
+    dots("L", [6, 2], [2, 6]), ellipse(6, 11, 2, 1, "x"))
+
+draw("turnip_ripe", obj,
+    ellipse(3, 4, 2, 2, "g"), ellipse(10, 4, 2, 2, "G"), ellipse(7, 3, 2, 3, "l"), px(7, 1, "L"),
+    ellipse(7, 9, 5, 4, "h"), ellipse(7, 11, 4, 2, "x"), ellipse(8, 9, 3, 2, "h"),
+    dots("H", [10, 7], [11, 8], [11, 9]), dots("x", [4, 7], [5, 7]))
+
+draw("tomato_growing", obj,
+    vline(6, 2, 11, "e"), vline(7, 2, 11, "G"),
+    ellipse(3, 5, 3, 2, "g"), ellipse(10, 7, 3, 2, "G"), ellipse(4, 10, 2, 1, "g"), ellipse(7, 2, 2, 1, "l"),
+    dots("y", [10, 3], [3, 8]))
+
+draw("tomato_ripe", obj,
+    vline(6, 2, 11, "e"), vline(7, 2, 11, "G"),
+    ellipse(3, 4, 3, 2, "g"), ellipse(10, 5, 3, 2, "G"), ellipse(7, 2, 3, 1, "l"),
+    [[3, 8], [10, 10], [6, 11], [10, 2]].map(([x, y]) =>
+        [circ(x, y, 2, "r"), px(x - 1, y - 1, "o"), px(x + 1, y + 1, "R")]))
+
+// ---------- farm buildings ----------
+
+draw("shipping_bin", obj,
+    rect(0, 3, 14, 11, "n"), rect(0, 2, 14, 4, "m"), hline(0, 2, 14, "x"), hline(0, 6, 14, "M"),
+    vline(3, 7, 7, "N"), vline(10, 7, 7, "N"), hline(0, 13, 14, "N"),
+    rect(5, 8, 4, 3, "y"), hline(5, 10, 4, "Y"))
+
+draw("shop_stall", obj,
+    rect(0, 8, 14, 6, "N"), rect(0, 8, 14, 2, "m"), vline(1, 4, 4, "M"), vline(12, 4, 4, "M"),
+    rect(0, 0, 14, 4, "r"), [2, 7, 12].map(x => rect(x, 0, 2, 4, "x")),
+    [0, 4, 9].map(x => px(x, 4, "R")), [2, 7, 12].map(x => px(x, 4, "c")),
+    circ(4, 7, 1, "r"), circ(7, 7, 1, "h"), circ(10, 7, 1, "y"))
+
+// fence running north-south
+draw("fence_post", full,
+    rect(6, 0, 4, 16, "k"), vline(7, 0, 16, "m"), vline(8, 0, 16, "N"),
+    rect(5, 1, 6, 11, "k"), rect(6, 2, 4, 9, "n"), vline(6, 2, 9, "m"), vline(9, 2, 9, "N"), hline(6, 2, 4, "m"))
+
+// ---------- sheet (same order as TILES) ----------
+
+const ORDER = [
+    "grass", "dirt", "path", "sand", "water", "wood_floor",
+    "house_wall", "plaster_wall", "door", "tree_trunk", "rock", "bush", "fence", "flowers", "bed", "table", "rug",
+    "tree_top", "roof",
+    "soil_tilled", "soil_watered",
+    "crop_seed", "crop_sprout", "turnip_growing", "turnip_ripe", "tomato_growing", "tomato_ripe",
+    "shipping_bin", "shop_stall",
+    "fence_post",
+]
+sheet("tiles", ORDER, { cols: 8, pad: 0 })
+
+// ---------- review board (not shipped): repeats and objects on their ground ----------
+
+const patch = (name, x, y, cols = 3, rows = 3) => tile(name, x, y, cols, rows)
+scene("board", { w: 192, h: 112, bg: "k" },
+    patch("grass", 0, 0), patch("dirt", 48, 0), patch("path", 96, 0), patch("water", 144, 0),
+    patch("roof", 0, 48), patch("house_wall", 48, 48), patch("rug", 96, 48), patch("wood_floor", 144, 48),
+    tile("grass", 0, 96, 12, 1), tile("grass", 0, 80, 1, 1), stamp("tree_top", 0, 80),
+    ...["tree_trunk", "rock", "bush", "flowers", "fence", "fence_post", "shipping_bin", "shop_stall", "bed", "table", "door"]
+        .map((name, i) => stamp(name, i * 16, 96)))

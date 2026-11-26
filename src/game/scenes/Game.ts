@@ -1,13 +1,13 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
-import { GameEvent, SceneKey, START_MAP } from '../config';
+import { GAME_HEIGHT, GameEvent, SceneKey, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
-import { isOverHotbar } from '../state/hotbarLayout';
+import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
@@ -91,10 +91,8 @@ export class Game extends Scene
         this.player = new Player(this, spawn.x, spawn.y);
         this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
 
-        // Camera
-        this.cameras.main
-            .setBounds(0, 0, this.level.widthPx, this.level.heightPx)
-            .startFollow(this.player, true, 0.12, 0.12);
+        // Camera (bounds depend on the zoom, see fitCameraBounds)
+        this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
         // Input
         this.controls = new InputController(this);
@@ -124,6 +122,7 @@ export class Game extends Scene
             const settings = debugStore.getState();
             this.player.speed = settings.playerSpeed;
             this.cameras.main.setZoom(settings.zoom);
+            this.fitCameraBounds();
             this.overlay.apply(settings);
         };
         applySettings();
@@ -213,6 +212,19 @@ export class Game extends Scene
 
         if (!ok && !this.saveFailed) { EventBus.emit(GameEvent.Toast, 'Could not save the game'); }
         this.saveFailed = !ok;
+    }
+
+    /** Keep the camera inside the map; a map smaller than the view is centred, clear of the hotbar if it fits. */
+    private fitCameraBounds ()
+    {
+        const camera = this.cameras.main;
+        const { widthPx, heightPx } = this.level;
+        const padX = Math.max(0, camera.width / camera.zoom - widthPx) / 2;
+        const freeY = Math.max(0, camera.height / camera.zoom - heightPx);
+        const hotbar = (GAME_HEIGHT - BAR_Y) / camera.zoom;
+        const padTop = Math.max(0, freeY - hotbar) / 2;
+
+        camera.setBounds(-padX, -padTop, widthPx + 2 * padX, heightPx + freeY);
     }
 
     update (_time: number, delta: number)

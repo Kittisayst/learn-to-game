@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Built art previews (the used sheet is copied to public/assets)
+art/out

@@ -1,4 +1,4 @@
-// Validate every map in src/game/maps/*.json.
+// Validate every map in src/game/maps/*.json, and that the tileset art matches the tile registry.
 //
 //   npm run map:check            summary + problems (exit code 1 if any map has errors)
 //   npm run map:check -- --show  also print an ASCII overview of each map
@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { analyzeMap } from '../src/game/world/MapData.ts';
 import type { MapJson, ParsedMap } from '../src/game/world/MapData.ts';
+import { TILES } from '../src/game/world/tiles.ts';
 
 const show = process.argv.includes('--show');
 const dir = new URL('../src/game/maps/', import.meta.url);
@@ -50,7 +51,34 @@ if (Object.keys(all).length === 0)
     failed = true;
 }
 
+if (!checkTileset()) { failed = true; }
+
 process.exit(failed ? 1 : 0);
+
+/** The sheet (public/assets/tiles.json, from pxl) must list the tiles in TILES order, 8 per row. */
+function checkTileset (): boolean
+{
+    const sheet = JSON.parse(readFileSync(new URL('../public/assets/tiles.json', import.meta.url), 'utf8')) as
+        { frames: Record<string, { frame: { x: number; y: number } }> };
+
+    const wrong = TILES.filter(({ name }, i) =>
+    {
+        const frame = sheet.frames[name]?.frame;
+        return !frame || frame.x !== (i % 8) * 16 || frame.y !== Math.floor(i / 8) * 16;
+    });
+    const extra = Object.keys(sheet.frames).length - TILES.length;
+
+    if (wrong.length === 0 && extra === 0)
+    {
+        console.log(`✓ tileset (${TILES.length} tiles)`);
+        return true;
+    }
+
+    console.log('✗ tileset: art/tiles.px.js and world/tiles.ts disagree (rebuild the art, see art/README.md)');
+    wrong.forEach(t => console.log(`    error: "${t.name}" is missing from the sheet or in the wrong place`));
+    if (extra > 0) { console.log(`    error: the sheet has ${extra} more tile(s) than TILES`); }
+    return false;
+}
 
 /** '#' solid, 'W' warp, 'S' spawn, '.' walkable. */
 function overview (map: ParsedMap): string

@@ -1,6 +1,12 @@
 import { Math as PMath, Physics, Scene } from 'phaser';
 import { PLAYER_SPEED, TextureKey } from '../config';
-import { FACING_ANGLES, facingFromVector, type Facing } from '../systems/Targeting';
+import { facingFromVector, type Facing } from '../systems/Targeting';
+import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
+
+/** Collision box, centred on the sprite's position (which is near the feet). */
+const BODY = 10;
+/** The sprite's position within its frame, measured from the top. */
+const ANCHOR_Y = 20;
 
 export class Player extends Physics.Arcade.Sprite
 {
@@ -18,7 +24,7 @@ export class Player extends Physics.Arcade.Sprite
 
     constructor (scene: Scene, x: number, y: number)
     {
-        super(scene, x, y, TextureKey.Player);
+        super(scene, x, y, TextureKey.Player, standFrame('down'));
 
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -26,10 +32,11 @@ export class Player extends Physics.Arcade.Sprite
         this.setDepth(10);
         this.setCollideWorldBounds(true);
 
-        // Slightly smaller than the 12px sprite so corners feel forgiving.
+        // The head overlaps the tile above; only a small box around the feet collides.
+        this.setOrigin(0.5, ANCHOR_Y / PLAYER_FRAME.height);
         const body = this.body as Physics.Arcade.Body;
-        body.setSize(10, 10);
-        body.setOffset(1, 1);
+        body.setSize(BODY, BODY);
+        body.setOffset((PLAYER_FRAME.width - BODY) / 2, ANCHOR_Y - BODY / 2);
     }
 
     get isFollowingPath (): boolean
@@ -60,13 +67,20 @@ export class Player extends Physics.Arcade.Sprite
         this.lockedUntil = this.scene.time.now + ms;
         this.clearPath();
         this.setVelocity(0, 0);
+        this.stand();
     }
 
-    /** Turn to face a side right away (no smooth turn). */
+    /** Turn to face a side right away. */
     setFacing (facing: Facing)
     {
         this.facing = facing;
-        this.rotation = FACING_ANGLES[facing];
+        this.stand();
+    }
+
+    private stand ()
+    {
+        this.anims.stop();
+        this.setFrame(standFrame(this.facing));
     }
 
     /**
@@ -116,9 +130,12 @@ export class Player extends Physics.Arcade.Sprite
         if (direction.lengthSq() > 0)
         {
             this.facing = facingFromVector(direction.x, direction.y, this.facing);
-
-            // Turn smoothly toward the movement direction.
-            this.rotation = PMath.Angle.RotateTo(this.rotation, direction.angle(), 0.25);
+            this.anims.play(walkKey(this.facing), true);
+            this.anims.timeScale = this.speed / PLAYER_SPEED; // keep the feet in step
+        }
+        else
+        {
+            this.stand();
         }
     }
 }

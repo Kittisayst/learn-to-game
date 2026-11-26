@@ -2,7 +2,7 @@
 // NOTE: this file must stay free of Phaser imports, because the map checker
 // (scripts/check-maps.ts) runs it under plain Node.
 
-// Tile art is defined for 16px tiles (see world/tiles.ts).
+// Tile art is 16px (see art/tiles.px.js).
 export const TILE_SIZE = 16;
 
 // Logical resolution. The canvas is scaled to fit the window (see main.ts).
@@ -41,8 +41,7 @@ export const SceneKey = {
     Shop: 'Shop',
 } as const;
 
-// Texture keys. Swap the placeholder generator for real sprites later
-// and keep these keys, and the rest of the code won't need to change.
+// Texture keys of the images in public/assets.
 export const TextureKey = {
     Tiles: 'tiles',
     Player: 'player',
