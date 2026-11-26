@@ -28,7 +28,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate';
 
 export interface Outcome
 {
@@ -61,6 +61,8 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     }
     if (tile.objects === 'bed') { return tile.ownBed ? does('sleep', 'Good night') : nothing("That's not your bed"); }
     if (tile.objects === 'shop_stall') { return does('shop', 'Welcome!'); }
+    // A gate of the map's own; one the player put down is handled with their other things.
+    if ((tile.objects === 'gate' || tile.objects === 'gate_open') && !tile.placed) { return does('gate', 'Gate'); }
     if (tile.objects === 'storage_box') { return does('open', 'Storage box'); }
     if (tile.objects === 'shipping_bin')
     {
@@ -85,6 +87,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
             return thing.empty ? does('pickup', `Picked up the ${thing.name}`) : nothing('Empty the chest first');
         }
         if (thing.item === 'chest') { return does('open', 'Chest'); }
+        if (thing.item === 'gate') { return does('gate', 'Gate'); }
         if (thing.item === 'sprinkler') { return nothing('The sprinkler waters its neighbours each morning'); }
     }
 

@@ -131,6 +131,16 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/critters.px.js --out art/out
 Copy-Item art/out/critters.png, art/out/critters.json public/assets/
 ```
 
+## Fences
+
+`fences.px.js` → `public/assets/fences.png` + `fences.json`: four kinds, each with all 16 ways of joining its
+neighbours, and the gate (across and along, open and shut).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/fences.px.js --out art/out
+Copy-Item art/out/fences.png, art/out/fences.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

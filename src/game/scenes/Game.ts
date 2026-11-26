@@ -8,6 +8,7 @@ import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
+import { gates } from '../state/gates';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
@@ -126,6 +127,23 @@ export class Game extends Scene
         {
             if (map !== this.mapName) { return; }
             showBuilt(x, y);
+            this.overlay.redrawCollision();
+        });
+
+        // Gates: shut the ones left shut, and follow changes.
+        const showGate = (x: number, y: number) =>
+        {
+            const tile = this.level.tileInfo(x, y)?.objects;
+            if (tile === 'gate' || tile === 'gate_open') { this.level.setGate(x, y, gates.isShut(this.mapName, x, y)); }
+        };
+        for (let y = 0; y < this.level.rows; y++)
+        {
+            for (let x = 0; x < this.level.cols; x++) { showGate(x, y); }
+        }
+        const unsubscribeGates = gates.subscribe((map, x, y) =>
+        {
+            if (map !== this.mapName) { return; }
+            showGate(x, y);
             this.overlay.redrawCollision();
         });
 
@@ -259,6 +277,7 @@ export class Game extends Scene
             unsubscribeSoil();
             unsubscribeNature();
             unsubscribePlaced();
+            unsubscribeGates();
             EventBus.off(DebugEvent.Teleport, onTeleport);
             EventBus.off(DebugEvent.StopPlayer, onStop);
             EventBus.off(DebugEvent.ResetPlayer, onReset);

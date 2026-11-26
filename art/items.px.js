@@ -124,6 +124,18 @@ sprite("lamp", icon,
     rect(4, 0, 6, 2, "S"), rect(3, 2, 8, 7, "N"), rect(4, 2, 6, 6, "y"), rect(5, 3, 2, 4, "x"), vline(7, 2, 6, "N"),
     rect(6, 9, 2, 4, "n"), hline(4, 13, 6, "N"))
 
+// each fence's icon shows its post and rails
+sprite("hard_fence", { base: "fence", swap: { m: "y", n: "y", N: "N" } })
+sprite("stone_fence", icon,
+    rect(0, 7, 14, 6, "S"), hline(0, 7, 14, "t"), hline(0, 10, 14, "S"), vline(4, 7, 3, "k"), vline(9, 10, 3, "k"),
+    rect(4, 2, 6, 11, "s"), hline(4, 2, 6, "t"), hline(4, 6, 6, "S"), vline(7, 7, 3, "S"), hline(4, 10, 6, "S"))
+sprite("iron_fence", icon,
+    ...[1, 5, 9, 12].flatMap(x => [vline(x, 2, 11, "S"), px(x, 1, "t")]), hline(0, 4, 14, "S"), hline(0, 10, 14, "S"),
+    hline(0, 5, 14, "k"))
+sprite("gate", icon,
+    rect(0, 2, 3, 12, "n"), vline(0, 2, 12, "m"), rect(11, 2, 3, 12, "n"), vline(11, 2, 12, "m"),
+    rect(3, 4, 8, 2, "m"), rect(3, 9, 8, 2, "m"), line(3, 9, 10, 5, "N"))
+
 sprite("stone_path", icon,
     ellipse(4, 3, 3, 2, "s"), ellipse(10, 6, 3, 2, "s"), ellipse(5, 10, 4, 2, "s"),
     hline(2, 2, 4, "t"), hline(8, 5, 4, "t"), hline(2, 9, 5, "t"), px(11, 7, "S"), px(7, 11, "S"))
@@ -195,4 +207,5 @@ sheet("items", [
     "potato_seeds", "pumpkin_seeds", "potato", "pumpkin",
     "lamp",
     "net", "butterfly", "firefly", "cricket",
+    "hard_fence", "stone_fence", "iron_fence", "gate",
 ], { cols: 5, pad: 0 })

@@ -76,6 +76,12 @@ export const TILES: TileDef[] = [
     { name: 'pumpkin_growing' },
     { name: 'pumpkin_ripe' },
     { name: 'lamp', solid: true }, // lights up after dark
+    // more fences and the gate (drawn by world/Fences.ts, like `fence`)
+    { name: 'fence_hard', solid: true },
+    { name: 'fence_stone', solid: true },
+    { name: 'fence_iron', solid: true },
+    { name: 'gate', solid: true },
+    { name: 'gate_open' },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -98,6 +104,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     // objects
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', b: 'bush',
     f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut', k: 'storage_box', L: 'lamp',
+    S: 'fence_stone', h: 'fence_hard', n: 'fence_iron', G: 'gate',
     // above
     Y: 'tree_top', R: 'roof',
 };

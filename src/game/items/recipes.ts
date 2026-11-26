@@ -16,6 +16,10 @@ export const RECIPES: Recipe[] = [
     { item: 'chest', makes: 1, needs: { wood: 10 }, about: 'Stores 36 stacks.' },
     { item: 'sprinkler', makes: 1, needs: { stone: 4, wood: 2, fiber: 4 }, about: 'Waters the 4 tiles around it every morning.' },
     { item: 'fence', makes: 2, needs: { wood: 2 }, about: 'Keeps things tidy.' },
+    { item: 'stone_fence', makes: 2, needs: { stone: 3 }, about: 'A low dry-stone wall.' },
+    { item: 'hard_fence', makes: 2, needs: { wood: 6 }, about: 'Thick golden timber.' },
+    { item: 'iron_fence', makes: 2, needs: { stone: 6, wood: 2 }, about: 'Black railings with points.' },
+    { item: 'gate', makes: 1, needs: { wood: 6 }, about: 'Opens and shuts in any fence.' },
     { item: 'stone_path', makes: 4, needs: { stone: 2 }, about: 'A path to walk on.' },
 ];
 

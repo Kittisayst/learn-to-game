@@ -9,6 +9,7 @@ import { animals, MAX_AFFECTION, MAX_EGGS, MAX_FEED, MAX_HENS, type Coop, type H
 import { clock } from './clock.ts';
 import { collection, type Book, type Entry } from './collection.ts';
 import { energy, MAX_ENERGY } from './energy.ts';
+import { gates } from './gates.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
 import { placed, type Placed } from './placed.ts';
@@ -24,8 +25,8 @@ const KEY = 'top-down-farm.save';
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
-// 9 collection book, 10 energy
-const VERSION = 10;
+// 9 collection book, 10 energy, 11 gates
+const VERSION = 11;
 
 export interface PlayerLocation
 {
@@ -57,6 +58,8 @@ export interface SaveData
     upgrades: Record<string, number>;
     collection: Book;
     energy: number;
+    /** Shut gates, by "map:x,y". */
+    gates: string[];
     player: PlayerLocation;
 }
 
@@ -88,6 +91,7 @@ export const saveGame = {
             upgrades: upgrades.snapshot(),
             collection: collection.snapshot(),
             energy: energy.value,
+            gates: gates.snapshot(),
             player,
         };
 
@@ -143,6 +147,7 @@ export const saveGame = {
         upgrades.restore(data.upgrades);
         collection.restore(data.collection);
         energy.restore(data.energy);
+        gates.restore(data.gates);
     },
 
     /** Erase the save and reset the game stores. */
@@ -164,6 +169,7 @@ export const saveGame = {
         upgrades.reset();
         collection.reset();
         energy.reset();
+        gates.reset();
     },
 };
 
@@ -201,7 +207,10 @@ export function parseSave (raw: string): SaveData | null
     if (json.version < 8) { upgraded = { ...upgraded, upgrades: {} }; }
     if (json.version < 9) { upgraded = { ...upgraded, collection: { entries: {}, rewarded: false } }; }
     if (json.version < 10) { upgraded = { ...upgraded, energy: MAX_ENERGY }; }
+    if (json.version < 11) { upgraded = { ...upgraded, gates: [] }; }
     const coop = upgraded.animals;
+    const shut = upgraded.gates;
+    if (!Array.isArray(shut)) { return null; }
     const book = upgraded.collection;
     if (!isObject(book) || !isObject(book.entries)) { return null; }
     const tools = upgraded.upgrades;
@@ -250,6 +259,7 @@ export function parseSave (raw: string): SaveData | null
             hasKey(UPGRADABLE, entry[0]) && isInt(entry[1], 1, LEVELS.length))),
         collection: parseBook(book.entries, book.rewarded),
         energy: isInt(upgraded.energy, 0, MAX_ENERGY) ? upgraded.energy : MAX_ENERGY,
+        gates: shut.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
         player: { map: player.map, x: player.x, y: player.y },
     };
 }

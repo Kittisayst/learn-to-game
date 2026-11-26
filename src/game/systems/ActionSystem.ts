@@ -11,6 +11,7 @@ import { getNpc } from '../npcs/npcs';
 import { animals, MAX_FEED, type EggKind } from '../state/animals';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
+import { gates } from '../state/gates';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
@@ -36,7 +37,7 @@ export const EXHAUSTED = "You're exhausted: eat something (F) or sleep";
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -253,8 +254,10 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | null
     {
+        const standing = this.level.tileInfo(tx, ty)?.objects;
+        if (standing === 'gate' || standing === 'gate_open') { return 'gate'; }
         const building = this.level.buildingAt(tx, ty)?.type;
         if (building === 'coop') { return 'coop'; }
         if (building === 'general_store') { return 'shop'; }
@@ -274,6 +277,11 @@ export class ActionSystem
         if (kind === 'coop')
         {
             this.toast(this.collectEggs());
+            return;
+        }
+        if (kind === 'gate')
+        {
+            this.toast(this.swingGate(tx, ty));
             return;
         }
         if (kind === 'shop' || kind === 'smith')
@@ -499,6 +507,7 @@ export class ActionSystem
 
         const { x, y } = this.level.tileCenter(tx, ty);
         placed.remove(this.level.name, tx, ty);
+        gates.set(this.level.name, tx, ty, false);
         sfx.play('chop');
         popItem(this.scene, x, y, thing.item);
     }
@@ -595,6 +604,7 @@ export class ActionSystem
             case 'smith': return this.visit('smith', tx, ty);
             case 'open': this.hooks.openChest(tx, ty); break;
             case 'collect': return this.collectEggs();
+            case 'gate': return this.swingGate(tx, ty);
 
             case 'pet':
             {
@@ -622,6 +632,7 @@ export class ActionSystem
                 if (item)
                 {
                     placed.add(map, tx, ty, item.id);
+                    if (item.id === 'gate') { gates.set(map, tx, ty, true); }
                     hotbar.consumeSelected();
                 }
                 break;
@@ -654,6 +665,23 @@ export class ActionSystem
         }
 
         return undefined;
+    }
+
+    /** Open a shut gate or shut an open one. Not on top of anyone. */
+    private swingGate (tx: number, ty: number): string
+    {
+        const map = this.level.name;
+        const shut = !gates.isShut(map, tx, ty);
+        const here = this.playerTile();
+        if (shut && ((here.x === tx && here.y === ty) || this.level.npcAt(tx, ty) || this.hooks.hens.at(tx, ty)))
+        {
+            sfx.play('deny');
+            return 'Someone is in the way';
+        }
+
+        gates.set(map, tx, ty, shut);
+        sfx.play('door');
+        return shut ? 'Shut the gate' : 'Opened the gate';
     }
 
     /** Empty the nests into the inventory, or say how the coop is doing. Returns the message. */

@@ -39,7 +39,7 @@ The two sides talk through `EventBus` (event names: `DebugEvent` in `game/debug/
 only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
 it cannot live on the scene.
 
-**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship, `animals` = hens, feed and eggs, `upgrades` = tool levels, `collection` = what has been caught, `energy` = strength,
+**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship, `animals` = hens, feed and eggs, `upgrades` = tool levels, `collection` = what has been caught, `energy` = strength, `gates` = shut gates,
 `hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`).
 Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and `nature`
 and redraws changed tiles; the HUD reads the others.

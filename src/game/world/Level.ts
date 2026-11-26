@@ -15,6 +15,7 @@ import { Water } from './Water';
 import { BORDER, createBorder } from './Border';
 import { getBuilding } from './buildings';
 import { createDecor } from './Decor';
+import { Fences, isFenceOrGate, isGate } from './Fences';
 import { createGrassEdges } from './Edges';
 
 /** Depths: ground < soil < crops < objects < (player = 10) < above. Debug overlays sit in between / on top. */
@@ -61,6 +62,9 @@ export class Level implements Grid
     /** Per trunk tile: the shadow of the standing tree, and the stump shown once it is felled. */
     private readonly treeRemains = new Map<string, { shadow: GameObjects.Image; stump: GameObjects.Image }>();
     private readonly decor: Map<string, GameObjects.Image>;
+    private readonly fences: Fences;
+    /** "x,y" of every gate -> whether it is shut. */
+    private readonly shutGates = new Map<string, boolean>();
     private readonly water: Water;
     /** "x,y" -> the clumps drawn on a tall_grass tile. */
     private readonly grass = new Map<string, GameObjects.Image[]>();
@@ -105,6 +109,37 @@ export class Level implements Grid
         this.cropLayer = this.createLayer(scene, empty(), DEPTH.crops, false);
 
         this.solidLayers = [ground, objects];
+
+        this.fences = new Fences(scene, (x, y) => this.fenceTile(x, y));
+        data.objects.forEach((row, y) => row.forEach((id, x) =>
+        {
+            const name = TILES[id]?.name ?? null;
+            if (!isFenceOrGate(name)) { return; }
+            objects.getTileAt(x, y).setAlpha(0); // the tile only blocks
+            if (isGate(name)) { this.setGate(x, y, false); }
+            this.fences.draw(x, y);
+        }));
+    }
+
+    /** The fence or gate standing on a tile, as it looks now. */
+    private fenceTile (tx: number, ty: number): string | null
+    {
+        const key = `${tx},${ty}`;
+        const shut = this.shutGates.get(key);
+        if (shut !== undefined) { return shut ? 'gate' : 'gate_open'; }
+
+        const id = this.data.objects[ty]?.[tx] ?? -1;
+        const name = this.built.get(key) ?? (TILES[id]?.name ?? null);
+        return isFenceOrGate(name) ? name : null;
+    }
+
+    /** Shut or open the gate on a tile. */
+    setGate (tx: number, ty: number, shut: boolean)
+    {
+        this.shutGates.set(`${tx},${ty}`, shut);
+        // An open gate's tile doesn't collide.
+        this.objectLayer.putTileAt(TILE_INDEX[shut ? 'gate' : 'gate_open'], tx, ty).setAlpha(0);
+        this.fences?.refresh(tx, ty);
     }
 
     /**
@@ -395,6 +430,8 @@ export class Level implements Grid
         {
             if (v.standing && v.x === tx && v.y === ty) { return true; }
         }
+        const gate = this.shutGates.get(`${tx},${ty}`);
+        if (gate !== undefined) { return gate; }
         const built = this.built.get(`${tx},${ty}`);
         if (built) { return TILES[TILE_INDEX[built]].solid === true; }
         if (this.cleared.has(`${tx},${ty}`)) { return false; } // resources only ever stand on walkable ground
@@ -447,12 +484,15 @@ export class Level implements Grid
         if (tileName)
         {
             this.built.set(key, tileName);
-            this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
+            const tile = this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
+            if (isFenceOrGate(tileName)) { tile.setAlpha(0); }
         }
         else if (this.built.delete(key))
         {
+            this.shutGates.delete(key);
             this.objectLayer.removeTileAt(tx, ty);
         }
+        this.fences.refresh(tx, ty);
     }
 
     /**
@@ -542,6 +582,8 @@ export class Level implements Grid
         if (this.cleared.has(`${tx},${ty}`)) { info.objects = null; info.solid = false; }
         const built = this.built.get(`${tx},${ty}`);
         if (built) { info.objects = built; info.solid = this.isBlocked(tx, ty); }
+        const gate = this.shutGates.get(`${tx},${ty}`);
+        if (gate !== undefined) { info.objects = gate ? 'gate' : 'gate_open'; info.solid = gate; }
         return info;
     }
 

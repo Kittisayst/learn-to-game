@@ -36,7 +36,9 @@ names (`g` grass, `T` tree trunk, `Y` tree top, ...). To add a tile: **append** 
 position in the tileset image), draw it at the same position in `art/tiles.px.js` (see `art/README.md`), then add
 a legend char.
 
-Fences: `f` for east-west runs and corners, `v` for north-south runs.
+Fences: `f` wood, `h` hardwood, `S` stone, `n` iron (and `v`, an older name for wood). Each joins whatever
+fence or gate is beside it, so just lay them in lines (`world/Fences.ts`, art in `art/fences.px.js`). `G` is a gate:
+in a map it stands open until the player shuts it; one the player puts down starts shut (`state/gates.ts`).
 
 A tree is one `T` (trunk, objects, solid). The game draws a big tree sprite there (48x64: one tile either side and
 three above), so leave room for the crown; only the trunk blocks.

@@ -260,6 +260,13 @@ draw("lamp", full,
     vline(8, 2, 6, "M"), hline(5, 8, 6, "M"), rect(5, 1, 6, 1, "S"),
     rect(6, 9, 4, 7, "k"), vline(7, 9, 6, "n"), vline(8, 9, 6, "N"), hline(5, 15, 6, "k"))
 
+// the other fences and the gate are drawn by art/fences.px.js; these are only stand-ins in the tileset
+draw("fence_hard", { base: "fence", swap: { m: "y", n: "n", N: "Y" } })
+draw("fence_stone", { base: "fence", swap: { m: "t", n: "s", N: "S" } })
+draw("fence_iron", { base: "fence", swap: { m: "S", n: "k", N: "k" } })
+draw("gate", full, rect(1, 4, 14, 10, "k"), rect(2, 5, 12, 8, "n"), hline(2, 7, 12, "N"), hline(2, 11, 12, "N"))
+draw("gate_open", full, rect(1, 3, 4, 12, "k"), rect(2, 4, 2, 10, "n"), rect(12, 3, 3, 12, "k"), rect(13, 4, 1, 10, "n"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -275,6 +282,7 @@ const ORDER = [
     "water_2", "water_3", "water_4",
     "potato_growing", "potato_ripe", "pumpkin_growing", "pumpkin_ripe",
     "lamp",
+    "fence_hard", "fence_stone", "fence_iron", "gate", "gate_open",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

@@ -67,7 +67,11 @@ export const ITEMS = {
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
     sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },
-    fence:        { id: 'fence',        name: 'Fence',        kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence', buyPrice: 15 },
+    fence:        { id: 'fence',        name: 'Wood Fence',   kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence', buyPrice: 15 },
+    hard_fence:   { id: 'hard_fence',   name: 'Hardwood Fence', kind: 'placeable', color: 0xdd9430, useMs: 150, tile: 'fence_hard', buyPrice: 40 },
+    stone_fence:  { id: 'stone_fence',  name: 'Stone Fence',  kind: 'placeable', color: 0x98979f, useMs: 150, tile: 'fence_stone', buyPrice: 25 },
+    iron_fence:   { id: 'iron_fence',   name: 'Iron Fence',   kind: 'placeable', color: 0x585469, useMs: 150, tile: 'fence_iron', buyPrice: 60 },
+    gate:         { id: 'gate',         name: 'Gate',         kind: 'placeable', color: 0xc4824a, useMs: 150, tile: 'gate', buyPrice: 80 },
     stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path', buyPrice: 12 },
 } as const satisfies Record<string, ItemDef>;
 
