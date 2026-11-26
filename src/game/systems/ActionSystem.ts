@@ -53,6 +53,8 @@ export interface ActionHooks
     sleep: () => void;
     /** The player used the shop stall. */
     openShop: () => void;
+    /** The player is coming over to a villager: make them wait. Returns where they will be. */
+    hail: (npcId: string) => { x: number; y: number } | undefined;
     /** The player spoke to a villager. */
     talk: (npcId: string) => void;
     /** The player opened the chest at a tile. */
@@ -134,7 +136,9 @@ export class ActionSystem
     useAt (clickedX: number, clickedY: number)
     {
         if (!this.enabled) { return; }
-        const { x: tx, y: ty } = this.aim(clickedX, clickedY);
+        let { x: tx, y: ty } = this.aim(clickedX, clickedY);
+        const villager = this.level.npcAt(tx, ty);
+        if (villager) { ({ x: tx, y: ty } = this.hooks.hail(villager.id) ?? { x: tx, y: ty }); }
 
         this.cancel();
         const start = this.playerTile();

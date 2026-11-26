@@ -1,9 +1,11 @@
-// The villagers present on the current map: where they stand, and walking between schedule stops.
+// The villagers present on the current map: walking between schedule stops and, once there, strolling
+// around the spot. Each one is standing (idle), strolling, or travelling to a new stop.
 import { GameObjects, Math as PMath, Physics, Scene } from 'phaser';
 import { TextureKey } from '../config';
 import { actorDepth, type Player } from '../entities/Player';
 import { PLAYER_FRAME } from '../entities/playerSprite';
 import { NPCS, stopsAt, type NpcDef, type Stop } from '../npcs/npcs';
+import { pickStroll } from '../npcs/wander';
 import { clock } from '../state/clock';
 import type { Level } from '../world/Level';
 import { findPath, type TilePoint } from './Pathfinder';
@@ -13,6 +15,14 @@ const SPEED = 40; // px / second, an easy stroll
 const FRAME_MS = 160;
 /** How long to wait for the player to step aside before walking around them. */
 const PATIENCE_MS = 1200;
+/** Pause between strolls. */
+const IDLE_MS = { min: 2500, max: 7000 };
+/** A villager this close (tiles) stays put and looks at the player, so they can be spoken to. */
+const NOTICE_RANGE = 2;
+/** How long a villager waits after being clicked on from afar. */
+const HAIL_MS = 8000;
+
+const idleTime = () => IDLE_MS.min + Math.random() * (IDLE_MS.max - IDLE_MS.min);
 
 interface Actor
 {
@@ -28,6 +38,13 @@ interface Actor
     leaving: boolean;
     facing: Facing;
     walked: number;
+    /** Time left before the next stroll. */
+    idle: number;
+    strolling: boolean;
+    /** Time left waiting for the player who hailed them. */
+    held: number;
+    /** Between two tile centres: can't stop until the next one. */
+    midStep: boolean;
 }
 
 export class Villagers
@@ -62,7 +79,28 @@ export class Villagers
             }
         }
 
-        this.actors.forEach(actor => this.walk(actor, delta));
+        this.actors.forEach(actor =>
+        {
+            actor.held = Math.max(0, actor.held - delta);
+            if (actor.path.length > 0) { this.walk(actor, delta); }
+            else { this.loiter(actor, delta); }
+        });
+    }
+
+    /**
+     * The player is coming to talk: stop at the next tile and wait a while.
+     * Returns the tile where the villager will be.
+     */
+    hail (id: string): TilePoint | undefined
+    {
+        const actor = this.actors.get(id);
+        if (!actor || actor.leaving) { return this.level.npcTile(id); }
+
+        actor.held = HAIL_MS;
+        const stop = actor.midStep && actor.path[0] ? actor.path[0] : actor.sprite;
+        const tile = this.level.worldToTile(stop.x, stop.y);
+        this.level.setVillager(id, { ...tile, standing: actor.path.length === 0 });
+        return tile;
     }
 
     /** Turn a villager toward a world position (when spoken to). */
@@ -89,6 +127,7 @@ export class Villagers
         const actor: Actor = {
             def, sprite, block, stop, path: [], goal: tile, waited: 0,
             leaving: false, facing: stop.facing, walked: 0,
+            idle: idleTime(), strolling: false, held: 0, midStep: false,
         };
         this.actors.set(def.id, actor);
         this.stand(actor, stop.facing);
@@ -120,6 +159,8 @@ export class Villagers
 
         actor.stop = now;
         actor.leaving = now.map !== this.level.name;
+        actor.strolling = false;
+        actor.held = 0;
 
         const exit = actor.leaving ? this.level.warps.find(w => w.to === now.map) : undefined;
         const goal = actor.leaving ? exit : now;
@@ -166,8 +207,53 @@ export class Villagers
         actor.waited = 0;
         actor.path = this.level.waypoints(route);
         (actor.block.body as Physics.Arcade.StaticBody).enable = false;
-        const tile = this.level.worldToTile(actor.sprite.x, actor.sprite.y);
+        this.occupyNext(actor);
+    }
+
+    /** A walker counts as being on the tile they are stepping onto. */
+    private occupyNext (actor: Actor)
+    {
+        const target = actor.path[0] ?? actor.sprite;
+        const tile = this.level.worldToTile(target.x, target.y);
         this.level.setVillager(actor.def.id, { ...tile, standing: false });
+    }
+
+    private isPlayerNear (actor: Actor): boolean
+    {
+        const a = this.level.worldToTile(actor.sprite.x, actor.sprite.y);
+        const p = this.level.worldToTile(this.player.x, this.player.y);
+        return Math.max(Math.abs(a.x - p.x), Math.abs(a.y - p.y)) <= NOTICE_RANGE;
+    }
+
+    /** Standing around: watch a nearby player, otherwise now and then amble somewhere close. */
+    private loiter (actor: Actor, delta: number)
+    {
+        if (this.isPlayerNear(actor))
+        {
+            this.face(actor.def.id, this.player.x, this.player.y);
+            actor.idle = Math.max(actor.idle, IDLE_MS.min);
+            return;
+        }
+        if (actor.held > 0) { return; }
+
+        actor.idle -= delta;
+        if (actor.idle > 0) { return; }
+        actor.idle = idleTime();
+
+        const player = this.level.worldToTile(this.player.x, this.player.y);
+        const target = pickStroll({
+            grid: this.level.walkGrid(),
+            home: actor.stop,
+            from: this.level.worldToTile(actor.sprite.x, actor.sprite.y),
+            radius: actor.stop.roam,
+            // Don't stop in a doorway or on the player.
+            avoid: (x, y) => (x === player.x && y === player.y)
+                || this.level.warps.some(w => Math.abs(w.x - x) + Math.abs(w.y - y) <= 1),
+        });
+        if (!target) { return; }
+
+        this.setOff(actor, target);
+        actor.strolling = true;
     }
 
     private walk (actor: Actor, delta: number)
@@ -176,11 +262,21 @@ export class Villagers
         if (!next) { return; }
 
         const { sprite, def } = actor;
+
+        // A tile centre is a good place to stop: when hailed, or to greet someone met mid-stroll.
+        if (!actor.midStep && (actor.held > 0 || (actor.strolling && this.isPlayerNear(actor))))
+        {
+            if (actor.held === 0) { this.stand(actor, actor.facing); }
+            else { this.level.setVillager(def.id, { ...this.level.worldToTile(sprite.x, sprite.y), standing: false }); }
+            this.face(def.id, this.player.x, this.player.y);
+            return;
+        }
+
         const nextTile = this.level.worldToTile(next.x, next.y);
         const playerTile = this.level.worldToTile(this.player.x, this.player.y);
 
         // Wait politely if the player is in the way, then go around.
-        if (playerTile.x === nextTile.x && playerTile.y === nextTile.y)
+        if (!actor.midStep && playerTile.x === nextTile.x && playerTile.y === nextTile.y)
         {
             sprite.setFrame(`${def.id}_${actor.facing}`);
             actor.waited += delta;
@@ -204,10 +300,12 @@ export class Villagers
         {
             sprite.setPosition(next.x, next.y);
             actor.path.shift();
+            actor.midStep = false;
         }
         else
         {
             sprite.setPosition(sprite.x + (dx / distance) * stride, sprite.y + (dy / distance) * stride);
+            actor.midStep = true;
         }
         sprite.setDepth(actorDepth(sprite.y));
 
@@ -218,17 +316,19 @@ export class Villagers
         if (actor.path.length === 0)
         {
             if (actor.leaving) { this.remove(actor); }
-            else { this.stand(actor, actor.stop.facing); }
+            else { this.stand(actor, actor.strolling ? actor.facing : actor.stop.facing); }
             return;
         }
 
-        const tile = this.level.worldToTile(sprite.x, sprite.y);
-        this.level.setVillager(def.id, { ...tile, standing: false });
+        this.occupyNext(actor);
     }
 
     private stand (actor: Actor, facing: Facing)
     {
         actor.path = [];
+        actor.strolling = false;
+        actor.midStep = false;
+        actor.idle = idleTime();
         actor.facing = facing;
         actor.sprite.setFrame(`${actor.def.id}_${facing}`).setDepth(actorDepth(actor.sprite.y));
 

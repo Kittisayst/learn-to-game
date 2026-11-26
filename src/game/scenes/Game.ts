@@ -153,6 +153,7 @@ export class Game extends Scene
             sleep: () => this.endDay(false),
             openShop: () => this.openShop(),
             talk: npcId => this.talk(npcId),
+            hail: npcId => this.villagers.hail(npcId),
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
         });
 

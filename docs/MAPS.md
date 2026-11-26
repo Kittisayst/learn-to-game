@@ -44,7 +44,8 @@ Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one ro
 
 ## Villagers and dialogue
 
-Villagers follow a daily `schedule` in `npcs/npcs.ts` (time, map, tile, facing). They walk between stops, and
+Villagers follow a daily `schedule` in `npcs/npcs.ts` (time, map, tile, facing, and `roam`: how far they stroll
+around the spot while there). They walk between stops, and
 between maps through a warp, so consecutive stops on different maps need warps both ways. A standing villager
 blocks its tile. To add one: an entry with a schedule, frames `<id>_<facing>`, `_a` and `_b` in `art/npcs.px.js`, `dialogue/<id>.json`, and the lines in
 `dialogue/strings.en.json` (including `<id>.gift_loved` and `<id>.gift_liked`).

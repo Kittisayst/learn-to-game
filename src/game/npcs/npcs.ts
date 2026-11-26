@@ -12,6 +12,8 @@ export interface Stop
     x: number;
     y: number;
     facing: 'up' | 'down' | 'left' | 'right';
+    /** While idle, stroll up to this many tiles from the spot (0 = stand still). */
+    roam: number;
 }
 
 export interface NpcDef
@@ -27,35 +29,35 @@ export interface NpcDef
     schedule: Stop[];
 }
 
-const at = (hour: number, map: string, x: number, y: number, facing: Stop['facing'] = 'down'): Stop =>
-    ({ from: hour * 60, map, x, y, facing });
+const at = (hour: number, map: string, x: number, y: number, roam: number, facing: Stop['facing'] = 'down'): Stop =>
+    ({ from: hour * 60, map, x, y, facing, roam });
 
 export const NPCS: Record<string, NpcDef> = {
     mali: {
         id: 'mali', name: 'Mali', loves: ['turnip'],
         schedule: [
-            at(6, 'village', 9, 9),             // in her garden
-            at(12, 'village', 13, 10, 'right'), // lunch in the square
-            at(15, 'village', 9, 9),
-            at(19, 'house_mali', 4, 3),
+            at(6, 'village', 9, 9, 3),                // in her garden
+            at(12, 'village', 13, 10, 1, 'right'),   // lunch in the square
+            at(15, 'village', 9, 9, 3),
+            at(19, 'house_mali', 4, 3, 2),
         ],
     },
     kham: {
         id: 'kham', name: 'Uncle Kham', loves: ['tomato'],
         schedule: [
-            at(6, 'village', 22, 12),           // by his fence
-            at(11, 'house_kham', 4, 4),
-            at(13, 'village', 22, 12),
-            at(18, 'house_kham', 4, 4),
+            at(6, 'village', 22, 12, 3),              // by his fence
+            at(11, 'house_kham', 4, 4, 2),
+            at(13, 'village', 22, 12, 3),
+            at(18, 'house_kham', 4, 4, 2),
         ],
     },
     noy: {
         id: 'noy', name: 'Noy', loves: ['fiber'],
         schedule: [
-            at(6, 'village', 12, 15, 'left'),   // at the pond
-            at(14, 'farm', 21, 14, 'up'),       // visits your farm
-            at(17, 'village', 17, 10),
-            at(19, 'house_kham', 8, 4),
+            at(6, 'village', 12, 15, 4, 'left'),      // at the pond
+            at(14, 'farm', 21, 14, 3, 'up'),          // visits your farm
+            at(17, 'village', 17, 10, 3),
+            at(19, 'house_kham', 8, 4, 1),
         ],
     },
 };
