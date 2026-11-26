@@ -19,6 +19,10 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Grass, 'assets/grass.png', 'assets/grass.json');
         this.load.atlas(TextureKey.Water, 'assets/water.png', 'assets/water.json');
         this.load.atlas(TextureKey.Edges, 'assets/edges.png', 'assets/edges.json');
+        this.load.atlas(TextureKey.Decor, 'assets/decor.png', 'assets/decor.json');
+        this.load.image(TextureKey.ShadowActor, 'assets/shadow_actor.png');
+        this.load.image(TextureKey.ShadowTree, 'assets/shadow_tree.png');
+        this.load.image(TextureKey.ShadowStall, 'assets/shadow_stall.png');
         loadPlayerSprite(this);
     }
 

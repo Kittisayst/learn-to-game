@@ -1,6 +1,6 @@
 import { Animations, Math as PMath, Physics, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
-import { PLAYER_SPEED, TextureKey } from '../config';
+import { PLAYER_SPEED, SHADOW_DEPTH, TextureKey } from '../config';
 import { facingFromVector, type Facing } from '../systems/Targeting';
 import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
 
@@ -44,6 +44,13 @@ export class Player extends Physics.Arcade.Sprite
         const body = this.body as Physics.Arcade.Body;
         body.setSize(BODY, BODY);
         body.setOffset((PLAYER_FRAME.width - BODY) / 2, ANCHOR_Y - BODY / 2);
+
+        // The shadow follows after physics has moved us.
+        const shadow = scene.add.image(x, y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
+        const follow = () => shadow.setPosition(Math.round(this.x), Math.round(this.y) + 3);
+        scene.events.on('postupdate', follow);
+        this.once('destroy', () => scene.events.off('postupdate', follow));
+        scene.events.once('shutdown', () => scene.events.off('postupdate', follow));
 
         // Walk cycle frames 1 and 3 are the two footfalls.
         this.on(Animations.Events.ANIMATION_UPDATE, (_anim: unknown, frame: Animations.AnimationFrame) =>

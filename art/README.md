@@ -83,6 +83,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/edges.px.js --out art/out
 Copy-Item art/out/edges.png, art/out/edges.json public/assets/
 ```
 
+## Clutter, stump and shadows
+
+`decor.px.js` → `public/assets/decor.png` + `decor.json` and `shadow_*.png`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/decor.px.js --out art/out
+Copy-Item art/out/decor.png, art/out/decor.json, art/out/sprites/shadow_*.png public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

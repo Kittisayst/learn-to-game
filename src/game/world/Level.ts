@@ -1,5 +1,5 @@
 import { GameObjects, Math as PMath, Scene, Tilemaps } from 'phaser';
-import { TextureKey, TILE_SIZE } from '../config';
+import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import { cropTile } from '../items/crops';
 import { actorDepth } from '../entities/Player';
 import { getResource } from '../items/resources';
@@ -8,6 +8,7 @@ import type { Grid, TilePoint } from '../systems/Pathfinder';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
 import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 import { Water } from './Water';
+import { createDecor } from './Decor';
 import { createGrassEdges } from './Edges';
 
 /** Depths: ground < soil < crops < objects < (player = 10) < above. Debug overlays sit in between / on top. */
@@ -44,6 +45,9 @@ export class Level implements Grid
     /** "x,y" of a trunk -> the big tree drawn there. */
     private readonly trees = new Map<string, GameObjects.Image>();
     private readonly stalls: GameObjects.Image[] = [];
+    /** Per trunk tile: the shadow of the standing tree, and the stump shown once it is felled. */
+    private readonly treeRemains = new Map<string, { shadow: GameObjects.Image; stump: GameObjects.Image }>();
+    private readonly decor: Map<string, GameObjects.Image>;
     private readonly water: Water;
     /** "x,y" -> the clumps drawn on a tall_grass tile. */
     private readonly grass = new Map<string, GameObjects.Image[]>();
@@ -75,6 +79,7 @@ export class Level implements Grid
         this.createGrass(scene);
         this.water = new Water(scene, data, ground);
         createGrassEdges(scene, data);
+        this.decor = createDecor(scene, data);
 
         // Farm layers start empty; filled from the soil state via showSoil.
         const empty = () => data.ground.map(row => row.map(() => -1));
@@ -100,6 +105,12 @@ export class Level implements Grid
                 .setOrigin(0.5, 1)
                 .setDepth(actorDepth(center.y));
             this.trees.set(`${x},${y}`, tree);
+            this.treeRemains.set(`${x},${y}`, {
+                shadow: scene.add.image(center.x, center.y + 5, TextureKey.ShadowTree).setDepth(SHADOW_DEPTH),
+                stump: scene.add.image(center.x, center.y, TextureKey.Decor, 'stump')
+                    .setDepth(SHADOW_DEPTH + 0.1)
+                    .setVisible(false),
+            });
         }));
     }
 
@@ -177,6 +188,7 @@ export class Level implements Grid
             if (!isStall(x - 1, y) || !isStall(x + 1, y)) { return; } // one sprite, from the middle tile
 
             const center = this.tileCenter(x, y);
+            scene.add.image(center.x, (y + 1) * TILE_SIZE - 2, TextureKey.ShadowStall).setDepth(SHADOW_DEPTH);
             this.stalls.push(scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.ShopStall)
                 .setOrigin(0.5, 1)
                 .setDepth(actorDepth(center.y)));
@@ -256,6 +268,9 @@ export class Level implements Grid
 
         const tree = this.trees.get(`${tx},${ty}`);
         tree?.setVisible(!cleared);
+        const remains = this.treeRemains.get(`${tx},${ty}`);
+        remains?.shadow.setVisible(!cleared);
+        remains?.stump.setVisible(cleared);
         const clumps = this.grass.get(`${tx},${ty}`);
         clumps?.forEach(clump => clump.setVisible(!cleared));
 
@@ -276,6 +291,8 @@ export class Level implements Grid
     setBuilt (tx: number, ty: number, tileName: string | null)
     {
         const key = `${tx},${ty}`;
+        this.treeRemains.get(key)?.stump.setVisible(!tileName && this.cleared.has(key));
+        this.decor.get(key)?.setVisible(!tileName);
         // Something built where grass now grows (an older save) flattens it.
         this.grass.get(key)?.forEach(clump => clump.setVisible(!tileName && !this.cleared.has(key)));
 

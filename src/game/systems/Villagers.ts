@@ -1,7 +1,7 @@
 // The villagers present on the current map: walking between schedule stops and, once there, strolling
 // around the spot. Each one is standing (idle), strolling, or travelling to a new stop.
 import { GameObjects, Math as PMath, Physics, Scene } from 'phaser';
-import { TextureKey } from '../config';
+import { SHADOW_DEPTH, TextureKey } from '../config';
 import { actorDepth, type Player } from '../entities/Player';
 import { PLAYER_FRAME } from '../entities/playerSprite';
 import { NPCS, stopsAt, type NpcDef, type Stop } from '../npcs/npcs';
@@ -28,6 +28,7 @@ interface Actor
 {
     def: NpcDef;
     sprite: GameObjects.Image;
+    shadow: GameObjects.Image;
     /** Solid while standing; walkers can be passed. */
     block: GameObjects.Zone;
     stop: Stop;
@@ -126,12 +127,13 @@ export class Villagers
             .setOrigin(0.5, 20 / PLAYER_FRAME.height) // same anchor as the player
             .setDepth(actorDepth(y));
 
+        const shadow = this.scene.add.image(x, y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
         const block = this.scene.add.zone(x, y, 10, 10);
         this.scene.physics.add.existing(block, true);
         this.scene.physics.add.collider(this.player, block);
 
         const actor: Actor = {
-            def, sprite, block, stop, path: [], goal: tile, waited: 0,
+            def, sprite, shadow, block, stop, path: [], goal: tile, waited: 0,
             leaving: false, facing: stop.facing, walked: 0,
             idle: idleTime(), strolling: false, held: 0, midStep: false,
         };
@@ -144,6 +146,7 @@ export class Villagers
     {
         this.level.setVillager(actor.def.id, null);
         actor.sprite.destroy();
+        actor.shadow.destroy();
         actor.block.destroy();
         this.actors.delete(actor.def.id);
     }
@@ -314,6 +317,7 @@ export class Villagers
             actor.midStep = true;
         }
         sprite.setDepth(actorDepth(sprite.y));
+        actor.shadow.setPosition(sprite.x, sprite.y + 3);
 
         actor.walked += delta;
         const pose = ['_a', '', '_b', ''][Math.floor(actor.walked / FRAME_MS) % 4];
@@ -340,6 +344,7 @@ export class Villagers
 
         const body = actor.block.body as Physics.Arcade.StaticBody;
         actor.block.setPosition(actor.sprite.x, actor.sprite.y);
+        actor.shadow.setPosition(actor.sprite.x, actor.sprite.y + 3);
         body.updateFromGameObject();
         body.enable = true;
 

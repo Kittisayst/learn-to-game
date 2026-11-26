@@ -93,6 +93,9 @@ least 3 tiles wide.
 Where `grass` meets `dirt`, `path` or `sand` the grass is drawn spilling over the edge (`world/Edges.ts`,
 `art/edges.px.js`), so lay ground out in plain rectangles or blobs and don't worry about borders.
 
+Sticks, pebbles, mushrooms and tufts are scattered over empty `grass`, `path` and `sand` automatically
+(`world/Decor.ts`); they are decoration only. A felled tree leaves a stump until it grows back.
+
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a

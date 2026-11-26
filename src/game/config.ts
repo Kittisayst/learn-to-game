@@ -4,6 +4,8 @@
 
 // Tile art is 16px (see art/tiles.px.js).
 export const TILE_SIZE = 16;
+/** Shadows lie on the ground: over soil and crops, under objects and characters. */
+export const SHADOW_DEPTH = 0.8;
 
 // Logical resolution. The canvas is scaled to fit the window (see main.ts).
 export const GAME_WIDTH = 960;
@@ -66,6 +68,11 @@ export const TextureKey = {
     Water: 'water',
     /** Atlas of grass fringes over bare ground. */
     Edges: 'edges',
+    /** Atlas of ground clutter and the tree stump. */
+    Decor: 'decor',
+    ShadowActor: 'shadow-actor',
+    ShadowTree: 'shadow-tree',
+    ShadowStall: 'shadow-stall',
     /** Atlas of villagers, frames "<npc id>_<facing>". */
     Npcs: 'npcs',
 } as const;
