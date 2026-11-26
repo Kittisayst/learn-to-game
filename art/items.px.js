@@ -148,6 +148,25 @@ sprite("large_egg", icon,
     ellipse(7, 7, 5, 6, "x"), ellipse(8, 9, 4, 4, "c"), ellipse(7, 6, 4, 4, "x"), px(5, 3, "t"), px(4, 4, "t"),
     px(4, 5, "t"), px(11, 1, "y"), px(12, 2, "y"), px(11, 3, "y"), px(10, 2, "y"))
 
+// a long handle and a hoop of netting
+sprite("net", icon, ...handle(7, 6),
+    ring(9, 4, 4, "n"), line(7, 3, 11, 3, "c"), line(7, 5, 11, 5, "c"), line(8, 2, 8, 7, "x"), line(10, 2, 10, 6, "x"),
+    ring(9, 4, 4, "m"))
+
+// what the net brings home
+sprite("butterfly", icon,
+    ellipse(4, 5, 3, 3, "y"), ellipse(10, 5, 3, 3, "y"), ellipse(4, 10, 2, 2, "o"), ellipse(10, 10, 2, 2, "o"),
+    px(3, 4, "x"), px(11, 4, "x"), vline(7, 3, 9, "k"), line(7, 3, 5, 0, "k"), line(7, 3, 9, 0, "k"))
+
+sprite("firefly", icon,
+    ellipse(7, 9, 4, 4, "y"), ellipse(7, 9, 2, 2, "x"), ellipse(7, 4, 2, 2, "N"), vline(7, 2, 5, "N"),
+    ellipse(3, 5, 2, 1, "t"), ellipse(11, 5, 2, 1, "t"), line(6, 2, 4, 0, "S"), line(8, 2, 10, 0, "S"))
+
+sprite("cricket", icon,
+    ellipse(8, 8, 5, 3, "G"), hline(6, 6, 6, "l"), circ(3, 8, 2, "g"), px(2, 7, "k"),
+    line(3, 6, 1, 1, "G"), line(4, 6, 7, 1, "G"), line(10, 10, 12, 4, "G"), line(12, 4, 13, 12, "G"),
+    vline(5, 11, 2, "G"), vline(8, 11, 2, "G"))
+
 // grip bottom-left, tip top-right, the line hanging from the tip
 sprite("fishing_rod", icon,
     line(1, 12, 12, 1, "n", 2), line(1, 12, 12, 1, "m"), line(1, 13, 3, 11, "r", 2), circ(5, 10, 1, "s"),
@@ -175,4 +194,5 @@ sheet("items", [
     "fishing_rod", "carp", "perch", "catfish", "old_boot",
     "potato_seeds", "pumpkin_seeds", "potato", "pumpkin",
     "lamp",
+    "net", "butterfly", "firefly", "cricket",
 ], { cols: 5, pad: 0 })

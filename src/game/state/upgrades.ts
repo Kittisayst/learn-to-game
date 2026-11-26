@@ -24,6 +24,7 @@ export const UPGRADABLE: Record<string, [string, string]> = {
     axe: ['one swing fewer per tree', 'two swings fewer per tree'],
     pickaxe: ['one swing fewer per rock', 'breaks a rock in one swing'],
     fishing_rod: ['wider catch zone', 'much wider catch zone'],
+    net: ['catches from farther', 'catches from much farther'],
 };
 
 type Listener = () => void;

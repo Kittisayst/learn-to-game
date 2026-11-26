@@ -28,8 +28,8 @@ export interface Species
     /** Ms before another appears after it is gone. */
     respawn: [number, number];
     variants: string[];
-    /** For catching, later: the item you get and how hard it is (0..1). */
-    catch?: { item: string; difficulty: number };
+    /** What the net gives you. Kinds without it need something else (not built yet). */
+    catch?: { item: string };
 }
 
 const HOUR = 60;
@@ -43,17 +43,17 @@ export const SPECIES: Species[] = [
     {
         id: 'butterfly', name: 'Butterfly', move: 'butterfly', habitat: 'flower', from: 8 * HOUR, to: 17 * HOUR, max: 5,
         scare: 2, calm: 3.5, speed: 18, fleeSpeed: 52, escape: 'relocate', respawn: [5000, 15000],
-        variants: ['orange', 'purple', 'sky'],
+        variants: ['orange', 'purple', 'sky'], catch: { item: 'butterfly' },
     },
     {
         id: 'firefly', name: 'Firefly', move: 'firefly', habitat: 'water', from: 19 * HOUR, to: 26 * HOUR, max: 12,
         scare: 1.5, calm: 3, speed: 7, fleeSpeed: 30, escape: 'relocate', respawn: [3000, 10000],
-        variants: ['firefly'],
+        variants: ['firefly'], catch: { item: 'firefly' },
     },
     {
         id: 'cricket', name: 'Cricket', move: 'cricket', habitat: 'grass', from: 18 * HOUR, to: 26 * HOUR, max: 6,
         scare: 2, calm: 3.5, speed: 40, fleeSpeed: 70, escape: 'hop', respawn: [8000, 20000],
-        variants: ['cricket'],
+        variants: ['cricket'], catch: { item: 'cricket' },
     },
     {
         id: 'bat', name: 'Bat', move: 'bat', habitat: 'tree', from: 19 * HOUR, to: 26 * HOUR, max: 3,

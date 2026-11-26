@@ -15,6 +15,8 @@ export const GAME_HEIGHT = 540;
 export const DEFAULT_ZOOM = 3;
 
 export const PLAYER_SPEED = 90; // px / second (~5.5 tiles/s)
+/** Holding Shift: this much of the speed, and creatures notice at this much of their usual distance. */
+export const SNEAK = { speed: 0.4, noticed: 0.5 };
 
 export const START_MAP = 'farm';
 /** The player's house: its bed ends the day, and passing out wakes you there. */

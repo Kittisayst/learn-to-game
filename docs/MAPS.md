@@ -79,8 +79,11 @@ and shop item the player can place), building windows (listed per type in `world
 Birds and butterflies by day; fireflies, crickets and bats by night, on outdoor maps. They live where the map has
 their habitat: birds and bats in trees, butterflies at `flowers` and daisies, fireflies over water near the bank,
 crickets in tall grass. They flee the player and villagers. Kinds, hours and numbers are in `critters/species.ts`,
-behaviour in `critters/brain.ts` (pure), drawing and sounds in `systems/Critters.ts`. Nothing is saved. Catching them
-is planned (see `docs/plans/`).
+behaviour in `critters/brain.ts` (pure), drawing and sounds in `systems/Critters.ts`. Nothing about them is saved.
+
+**Catching:** the `net` (general store; the blacksmith lengthens its reach) takes butterflies, fireflies and
+crickets, which can be sold (`systems/NetCatching.ts`). Only a creature that hasn't noticed you can be caught:
+holding Shift walks slowly and halves how near they notice. Birds and bats are planned (see `docs/plans/`).
 
 ## Layers and depth
 

@@ -318,8 +318,8 @@ export class Level implements Grid
         }));
         this.data.ground.forEach((row, y) => row.forEach((id, x) =>
         {
-            const bank = TILES[id].water && [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]]
-                .some(([dx, dy]) => isLand(x + dx, y + dy));
+            // only water right beside the bank: a net can reach there
+            const bank = TILES[id].water && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isLand(x + dx, y + dy));
             if (bank) { spots.water.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 0.75) * TILE_SIZE, z: 9 }); }
         }));
         return spots;

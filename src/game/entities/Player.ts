@@ -1,6 +1,6 @@
 import { Animations, Math as PMath, Physics, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
-import { PLAYER_SPEED, SHADOW_DEPTH, TextureKey } from '../config';
+import { PLAYER_SPEED, SHADOW_DEPTH, SNEAK, TextureKey } from '../config';
 import { facingFromVector, type Facing } from '../systems/Targeting';
 import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
 
@@ -19,6 +19,8 @@ export class Player extends Physics.Arcade.Sprite
 {
     /** Pixels per second. Public so debug tools can tweak it. */
     speed = PLAYER_SPEED;
+    /** Creeping along: slower, and quieter to creatures. */
+    sneaking = false;
 
     /** Remaining waypoints (world px) for click-to-move. Empty = not following a path. */
     readonly path: PMath.Vector2[] = [];
@@ -132,7 +134,7 @@ export class Player extends Physics.Arcade.Sprite
         }
 
         // Arcade physics steps at a fixed 60 fps, so one step moves speed/60 px.
-        const arriveRadius = Math.max(2, this.speed / 60);
+        const arriveRadius = Math.max(2, this.speed * (this.sneaking ? SNEAK.speed : 1) / 60);
 
         while (this.path.length > 0)
         {
@@ -154,13 +156,14 @@ export class Player extends Physics.Arcade.Sprite
     /** Apply a normalized direction vector. */
     private drive (direction: PMath.Vector2)
     {
-        this.setVelocity(direction.x * this.speed, direction.y * this.speed);
+        const speed = this.speed * (this.sneaking ? SNEAK.speed : 1);
+        this.setVelocity(direction.x * speed, direction.y * speed);
 
         if (direction.lengthSq() > 0)
         {
             this.facing = facingFromVector(direction.x, direction.y, this.facing);
             this.anims.play(walkKey(this.facing), true);
-            this.anims.timeScale = this.speed / PLAYER_SPEED; // keep the feet in step
+            this.anims.timeScale = speed / PLAYER_SPEED; // keep the feet in step
         }
         else
         {

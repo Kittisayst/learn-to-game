@@ -24,6 +24,7 @@ import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } 
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import type { Fishing } from './Fishing';
 import type { Hens } from './Hens';
+import type { NetCatching } from './NetCatching';
 import { AREA_EFFECT, toolArea } from './ToolArea';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
 
@@ -76,6 +77,7 @@ export interface ActionHooks
     openChest: (tx: number, ty: number) => void;
     fishing: Fishing;
     hens: Hens;
+    net: NetCatching;
 }
 
 /**
@@ -147,6 +149,8 @@ export class ActionSystem
         if (!target) { return; }
 
         this.cancel();
+        // With the net, E swings unless there is something else to do here.
+        if (this.hooks.net.holding && !this.outcomeAt(target.tx, target.ty).effect) { this.hooks.net.swingToward(); return; }
         this.perform(target.tx, target.ty);
     }
 
@@ -163,6 +167,13 @@ export class ActionSystem
         this.cancel();
         const start = this.playerTile();
         if (this.outcomeAt(tx, ty).effect === 'cast') { this.castAt(start, tx, ty); return; }
+        // The net swings where you click, unless there is something else to do there.
+        if (this.hooks.net.holding && !this.outcomeAt(tx, ty).effect)
+        {
+            const { x, y } = this.level.tileCenter(tx, ty);
+            this.hooks.net.swingToward(x, y);
+            return;
+        }
         const near = isWithinReach(start, { x: tx, y: ty }, TOOL_REACH);
 
         if (near && !this.player.isLocked)
@@ -758,7 +769,7 @@ export class ActionSystem
     {
         const g = this.highlight;
         g.clear();
-        if (this.hooks.fishing.active) { return; }
+        if (this.hooks.fishing.active || this.hooks.net.holding) { return; }
 
         const item = hotbar.selectedItem();
         const pulse = 0.5 + 0.5 * Math.sin(this.scene.time.now / 160);

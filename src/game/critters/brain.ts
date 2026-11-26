@@ -10,6 +10,8 @@ const HOPS = 3;
 
 export interface Spot { x: number; y: number; z: number }
 export interface Point { x: number; y: number }
+/** Someone creatures fear. `scale` shrinks how near they must be to matter (0.5 = sneaking). */
+export interface Threat extends Point { scale?: number }
 
 /** `stay` on a goal means it becomes the creature's home. */
 interface Goal extends Spot { stay?: boolean }
@@ -38,7 +40,7 @@ export interface Surroundings
     /** The habitat spots of its kind that exist now. */
     spots: Spot[];
     /** Whoever frightens creatures: the player and villagers. */
-    threats: Point[];
+    threats: Threat[];
     /** It is this kind's time of day. */
     active: boolean;
     /** Spots off screen, preferred when turning up. */
@@ -48,8 +50,12 @@ export interface Surroundings
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export const nearestThreat = (at: Point, threats: Point[]): number =>
-    threats.reduce((best, threat) => Math.min(best, distance(at, threat)), Infinity);
+/** Distance to the nearest threat as the creature feels it: a quiet one seems farther off. */
+export const nearestThreat = (at: Point, threats: Threat[]): number =>
+    threats.reduce((best, threat) => Math.min(best, distance(at, threat) / (threat.scale ?? 1)), Infinity);
+
+/** It hasn't noticed anything: a net can still get it. */
+export const isCalm = (critter: Critter): boolean => critter.mode === 'rest' || critter.mode === 'move';
 
 const between = (low: number, high: number, random: () => number) => low + random() * (high - low);
 const pick = <T>(list: T[], random: () => number): T => list[Math.floor(random() * list.length)];
@@ -58,6 +64,7 @@ function restTime (species: Species, random: () => number): number
 {
     if (species.move === 'bat') { return between(1500, 6000, random); }
     if (species.move === 'firefly') { return between(100, 900, random); }
+    if (species.move === 'butterfly') { return between(2000, 6000, random); }
     return between(800, 3500, random);
 }
 
@@ -141,7 +148,8 @@ export function stepCritter (critter: Critter, species: Species, around: Surroun
     }
 }
 
-function vanish (critter: Critter, species: Species, random: () => number)
+/** Gone from the world for a while: flown off, hidden or caught. */
+export function vanish (critter: Critter, species: Species, random: () => number = Math.random)
 {
     critter.mode = 'gone';
     critter.goal = null;

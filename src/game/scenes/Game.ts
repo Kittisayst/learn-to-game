@@ -1,7 +1,7 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GAME_HEIGHT, GameEvent, HOME_MAP, SceneKey, START_MAP } from '../config';
+import { GAME_HEIGHT, GameEvent, HOME_MAP, SceneKey, SNEAK, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
@@ -22,6 +22,7 @@ import { Critters } from '../systems/Critters';
 import { Fishing } from '../systems/Fishing';
 import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
+import { NetCatching } from '../systems/NetCatching';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { facingFromVector } from '../systems/Targeting';
@@ -58,6 +59,8 @@ export class Game extends Scene
     private hens: Hens;
     private lighting: Lighting;
     private critters: Critters;
+    private net: NetCatching;
+    private sneakKey: Input.Keyboard.Key | undefined;
 
     private mapName = START_MAP;
     private spawnName = 'default';
@@ -137,6 +140,8 @@ export class Game extends Scene
         this.fishing = new Fishing(this, this.level, this.player);
         this.lighting = new Lighting(this, this.level, this.player);
         this.critters = new Critters(this, this.level);
+        this.net = new NetCatching(this, this.level, this.player, this.critters);
+        this.sneakKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SHIFT, false);
 
         // Camera (bounds depend on the zoom, see fitCameraBounds)
         this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -172,6 +177,7 @@ export class Game extends Scene
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
             fishing: this.fishing,
             hens: this.hens,
+            net: this.net,
         });
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
@@ -304,6 +310,7 @@ export class Game extends Scene
     {
         this.actions.cancel();
         this.fishing.cancel();
+        this.net.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
         this.save();
@@ -362,9 +369,11 @@ export class Game extends Scene
     {
         this.level.animate(time);
         const direction = this.controls.direction;
+        this.player.sneaking = this.sneakKey?.isDown ?? false;
         if (direction.lengthSq() > 0)
         {
             this.actions.cancel(); // keyboard overrides walking to a tile
+            this.net.cancel();
             if (this.fishing.isWaiting) { this.fishing.cancel(); }
         }
         if (this.fishing.active) { direction.set(0, 0); } // stand still while a fish is on
@@ -377,7 +386,9 @@ export class Game extends Scene
         this.fishing.update(delta);
         this.lighting.update(time);
         // The player first: creature sounds are heard from there.
-        this.critters.update(delta, [this.player, ...this.villagers.positions()]);
+        const { x, y } = this.player;
+        this.critters.update(delta, [{ x, y, scale: this.player.sneaking ? SNEAK.noticed : 1 }, ...this.villagers.positions()]);
+        this.net.update();
         this.level.fadeTall(this.player.x, this.player.y);
         if (this.level.stir('player', this.player.x, this.player.y)) { sfx.play('rustle'); }
         [...this.villagers.positions(), ...this.hens.positions()].forEach(v => this.level.stir(v.id, v.x, v.y));
@@ -431,6 +442,7 @@ export class Game extends Scene
         this.actions.enabled = false;
         this.actions.cancel();
         this.fishing.cancel();
+        this.net.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
     }
@@ -488,6 +500,12 @@ export class Game extends Scene
 
         if (pointer.rightButtonDown())
         {
+            if (this.net.holding)
+            {
+                const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+                this.actions.cancel();
+                if (this.net.clickAt(point.x, point.y)) { return; }
+            }
             const tile = this.getHoverTile();
             if (tile) { this.actions.useAt(tile.tx, tile.ty); }
             return;
@@ -509,6 +527,7 @@ export class Game extends Scene
         if (!tiles) { return; } // solid or unreachable: ignore the click, like Stardew
 
         this.actions.cancel();
+        this.net.cancel();
         this.player.setPath(this.level.waypoints(tiles));
     }
 

@@ -3,7 +3,9 @@
 import { BlendModes, GameObjects, Math as PMath, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
-import { nearestThreat, stepCritter, turnUp, type Critter, type Point, type Spot, type Surroundings } from '../critters/brain';
+import {
+    isCalm, nearestThreat, stepCritter, turnUp, vanish, type Critter, type Point, type Spot, type Surroundings, type Threat,
+} from '../critters/brain';
 import { isAbout, SPECIES, type Habitat, type Species } from '../critters/species';
 import { actorDepth } from '../entities/Player';
 import { clock } from '../state/clock';
@@ -35,6 +37,18 @@ interface Actor
     was: Critter['mode'];
 }
 
+/** A creature the net is after. */
+export interface Quarry
+{
+    species: Species;
+    /** Where it is drawn, and the spot on the ground below it. */
+    at: () => Point;
+    ground: () => Point;
+    isCalm: () => boolean;
+    /** Remove it from the world. */
+    take: () => void;
+}
+
 export class Critters
 {
     private readonly actors: Actor[] = [];
@@ -51,8 +65,47 @@ export class Critters
         }
     }
 
-    /** `threats`: where the player and villagers are. */
-    update (delta: number, threats: Point[])
+    /** The creature drawn at a world point, if any. */
+    pick (x: number, y: number): Quarry | null
+    {
+        return this.closest(actor => PMath.Distance.Between(x, y, actor.sprite.x, actor.sprite.y), 9);
+    }
+
+    /** The calm creature whose ground spot is nearest a point, within `radius`. */
+    pickNear (x: number, y: number, radius: number): Quarry | null
+    {
+        return this.closest(actor => (isCalm(actor.mind!) ? PMath.Distance.Between(x, y, actor.mind!.x, actor.mind!.y) : Infinity), radius);
+    }
+
+    private closest (distance: (actor: Actor) => number, within: number): Quarry | null
+    {
+        let best: Actor | null = null;
+        let bestDistance = within;
+        for (const actor of this.actors)
+        {
+            if (!actor.mind || actor.mind.mode === 'gone') { continue; }
+            const d = distance(actor);
+            if (d <= bestDistance) { best = actor; bestDistance = d; }
+        }
+        if (!best) { return null; }
+
+        const actor = best;
+        const mind = actor.mind!;
+        return {
+            species: actor.species,
+            at: () => ({ x: actor.sprite.x, y: actor.sprite.y }),
+            ground: () => ({ x: mind.x, y: mind.y }),
+            isCalm: () => isCalm(mind),
+            take: () =>
+            {
+                vanish(mind, actor.species);
+                this.draw(actor, 0, glowAt(clock.minutes));
+            },
+        };
+    }
+
+    /** `threats`: where the player (first) and villagers are. */
+    update (delta: number, threats: Threat[])
     {
         if (this.actors.length === 0) { return; }
 
@@ -205,7 +258,7 @@ export class Critters
         }
     }
 
-    private sound (actor: Actor, delta: number, threats: Point[])
+    private sound (actor: Actor, delta: number, threats: Threat[])
     {
         const { mind, species } = actor;
         if (!mind) { return; }
@@ -235,9 +288,10 @@ export class Critters
     }
 
     /** 1 beside the player, fading to nothing at the edge of earshot. The player is the first threat. */
-    private loudness (at: Point, threats: Point[]): number
+    private loudness (at: Point, threats: Threat[]): number
     {
-        return Math.max(0, 1 - nearestThreat(at, threats.slice(0, 1)) / EARSHOT);
+        const { x, y } = threats[0];
+        return Math.max(0, 1 - nearestThreat(at, [{ x, y }]) / EARSHOT);
     }
 
     /** A little rising note, so a chirping cricket can be found in the dark. */
