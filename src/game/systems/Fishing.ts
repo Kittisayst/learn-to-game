@@ -8,6 +8,7 @@ import type { Player } from '../entities/Player';
 import { FISH, pickFish, type FishDef } from '../items/fish';
 import { getItem } from '../items/items';
 import { clock } from '../state/clock';
+import { collection } from '../state/collection';
 import { hotbar } from '../state/hotbar';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
@@ -176,7 +177,8 @@ export class Fishing
         sfx.play('harvest');
         burst(this.scene, this.target.x, this.target.y, SPLASH, 10);
         popItem(this.scene, this.player.x, this.player.y - 18, this.fish.item);
-        this.toast(`Caught: ${getItem(this.fish.item)!.name}!`);
+        const news = collection.record(this.fish.item, clock.day);
+        this.toast(`Caught: ${getItem(this.fish.item)!.name}!${news ? `  ${news}` : ''}`);
     }
 
     private draw ()

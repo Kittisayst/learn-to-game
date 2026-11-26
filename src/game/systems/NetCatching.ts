@@ -6,6 +6,8 @@ import { sfx } from '../audio/sfx';
 import { GameEvent, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { getItem } from '../items/items';
+import { clock } from '../state/clock';
+import { collection } from '../state/collection';
 import { hotbar } from '../state/hotbar';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
@@ -219,7 +221,8 @@ export class NetCatching
         sfx.play('harvest');
         burst(this.scene, x, y, [0xf2c94c, 0xffffff, 0x74b2e0], 7);
         popItem(this.scene, x, y, itemId);
-        this.toast(`Caught: ${getItem(itemId)!.name}!`);
+        const news = collection.record(itemId, clock.day);
+        this.toast(`Caught: ${getItem(itemId)!.name}!${news ? `  ${news}` : ''}`);
     }
 
     private distanceTo (quarry: Quarry): number

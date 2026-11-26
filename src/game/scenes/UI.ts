@@ -33,7 +33,7 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk   Right-click: use   E: use in front   Shift: sneak   I: bag   C: craft   ESC: pause   F2: debug', {
+        this.add.text(12, 10, 'Click: walk   Right-click: use   E: use in front   Shift: sneak   I: bag   C: craft   J: book   ESC: pause   F2: debug', {
             ...TEXT_STYLE, fontSize: 16
         });
 

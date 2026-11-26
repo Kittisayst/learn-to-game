@@ -13,6 +13,7 @@ import { TILES } from '../src/game/world/tiles.ts';
 import { BUILDINGS } from '../src/game/world/buildings.ts';
 import { getItem, ITEMS } from '../src/game/items/items.ts';
 import { SHOPS } from '../src/game/items/shops.ts';
+import { COLLECTIBLES } from '../src/game/items/collectibles.ts';
 import { validateGraph, type Graph } from '../src/game/dialogue/runner.ts';
 import { NPCS, type NpcDef } from '../src/game/npcs/npcs.ts';
 import { findPath } from '../src/game/systems/Pathfinder.ts';
@@ -96,6 +97,12 @@ function checkTileset (): boolean
 function checkShops (): boolean
 {
     const wrong = Object.values(SHOPS).flatMap(shop => shop.stock.filter(id => !getItem(id)?.buyPrice));
+    const unknown = COLLECTIBLES.filter(c => !getItem(c.item));
+    if (unknown.length > 0)
+    {
+        console.log(`✗ collection book asks for unknown items: ${unknown.map(c => c.item).join(', ')}`);
+        return false;
+    }
     console.log(wrong.length === 0 ? '✓ shops' : `✗ shops stock items without a buyPrice: ${wrong.join(', ')}`);
     return wrong.length === 0;
 }

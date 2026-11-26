@@ -156,8 +156,8 @@ export class Game extends Scene
             this.scene.pause();
         });
 
-        // I: backpack, C: crafting.
-        for (const [key, menu] of [['I', SceneKey.Inventory], ['C', SceneKey.Crafting]] as const)
+        // I: backpack, C: crafting, J: collection book.
+        for (const [key, menu] of [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book]] as const)
         {
             this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) =>
             {
@@ -212,6 +212,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Pause);
             this.scene.stop(SceneKey.Shop);
             this.scene.stop(SceneKey.Smith);
+            this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Dialogue);
             this.scene.restart({ map: START_MAP, spawn: 'default', toast: 'New game' } satisfies GameSceneData);
         };
@@ -261,6 +262,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Dialogue);
             this.scene.stop(SceneKey.Inventory);
             this.scene.stop(SceneKey.Smith);
+            this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Crafting);
         });
 

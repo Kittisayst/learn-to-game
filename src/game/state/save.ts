@@ -2,10 +2,12 @@
 // what villagers remember, placed objects (with chest contents) and the player location.
 // Whatever is read back is treated as untrusted (hand-edited, old version, removed items). Pure: no Phaser.
 import { CHEST_SIZE, DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE, INVENTORY_SIZE, START_MONEY } from '../config.ts';
+import { COLLECTIBLES } from '../items/collectibles.ts';
 import { CROPS } from '../items/crops.ts';
 import { getItem, ITEMS } from '../items/items.ts';
 import { animals, MAX_AFFECTION, MAX_EGGS, MAX_FEED, MAX_HENS, type Coop, type Hen } from './animals.ts';
 import { clock } from './clock.ts';
+import { collection, type Book, type Entry } from './collection.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
 import { placed, type Placed } from './placed.ts';
@@ -20,7 +22,9 @@ const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 8; // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades
+// 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
+// 9 collection book
+const VERSION = 9;
 
 export interface PlayerLocation
 {
@@ -50,6 +54,7 @@ export interface SaveData
     animals: Coop;
     /** Tool item id -> upgrade level. */
     upgrades: Record<string, number>;
+    collection: Book;
     player: PlayerLocation;
 }
 
@@ -79,6 +84,7 @@ export const saveGame = {
             storage: storage.snapshot(),
             animals: animals.snapshot(),
             upgrades: upgrades.snapshot(),
+            collection: collection.snapshot(),
             player,
         };
 
@@ -132,6 +138,7 @@ export const saveGame = {
         storage.restore(data.storage);
         animals.restore(data.animals);
         upgrades.restore(data.upgrades);
+        collection.restore(data.collection);
     },
 
     /** Erase the save and reset the game stores. */
@@ -151,6 +158,7 @@ export const saveGame = {
         storage.reset();
         animals.reset();
         upgrades.reset();
+        collection.reset();
     },
 };
 
@@ -186,7 +194,10 @@ export function parseSave (raw: string): SaveData | null
 
     const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things, storage: boxes } = upgraded;
     if (json.version < 8) { upgraded = { ...upgraded, upgrades: {} }; }
+    if (json.version < 9) { upgraded = { ...upgraded, collection: { entries: {}, rewarded: false } }; }
     const coop = upgraded.animals;
+    const book = upgraded.collection;
+    if (!isObject(book) || !isObject(book.entries)) { return null; }
     const tools = upgraded.upgrades;
     if (!isObject(tools)) { return null; }
     if (!isObject(coop) || !Array.isArray(coop.hens) || !isObject(coop.eggs)) { return null; }
@@ -231,7 +242,22 @@ export function parseSave (raw: string): SaveData | null
         animals: parseCoop(coop.hens, coop.feed, coop.eggs),
         upgrades: Object.fromEntries(Object.entries(tools).filter((entry): entry is [string, number] =>
             hasKey(UPGRADABLE, entry[0]) && isInt(entry[1], 1, LEVELS.length))),
+        collection: parseBook(book.entries, book.rewarded),
         player: { map: player.map, x: player.x, y: player.y },
+    };
+}
+
+function parseBook (entries: Record<string, unknown>, rewarded: unknown): Book
+{
+    const known = Object.entries(entries).filter((pair): pair is [string, Entry] =>
+    {
+        const entry = pair[1];
+        return COLLECTIBLES.some(c => c.item === pair[0]) && isObject(entry) && isInt(entry.count, 1) && isInt(entry.firstDay, 1);
+    });
+
+    return {
+        entries: Object.fromEntries(known.map(([item, { count, firstDay }]) => [item, { count, firstDay }])),
+        rewarded: rewarded === true,
     };
 }
 

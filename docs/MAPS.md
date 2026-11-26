@@ -81,6 +81,9 @@ their habitat: birds and bats in trees, butterflies at `flowers` and daisies, fi
 crickets in tall grass. They flee the player and villagers. Kinds, hours and numbers are in `critters/species.ts`,
 behaviour in `critters/brain.ts` (pure), drawing and sounds in `systems/Critters.ts`. Nothing about them is saved.
 
+**Collection book** (`J`): the kinds listed in `items/collectibles.ts`, recorded when caught with the net or rod
+(`state/collection.ts`), with a one-time reward for all of them.
+
 **Catching:** the `net` (general store; the blacksmith lengthens its reach) takes butterflies, fireflies and
 crickets, which can be sold (`systems/NetCatching.ts`). Only a creature that hasn't noticed you can be caught:
 holding Shift walks slowly and halves how near they notice. Birds and bats are planned (see `docs/plans/`).
