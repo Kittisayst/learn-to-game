@@ -36,7 +36,8 @@ a legend char.
 
 Fences: `f` for east-west runs and corners, `v` for north-south runs.
 
-Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one row higher.
+A tree is one `T` (trunk, objects, solid). The game draws a big tree sprite there (48x64: one tile either side and
+three above), so leave room for the crown; only the trunk blocks.
 
 ## Layers and depth
 
@@ -74,8 +75,7 @@ map `house` (`HOME_MAP`) at spawn `bed`. Beds on other maps are not usable.
 
 **Gathering:** `tree_trunk` (axe), `rock` (pickaxe), `bush` and `tall_grass` (scythe, legend `a`) on the
 `objects` layer can be gathered for wood, stone or fiber, and grow back after some days (`items/resources.ts`).
-The outermost ring of a map is never gatherable, so it can serve as the boundary. A tree's crown (`tree_top` on
-`above`, one tile up) disappears with its trunk. Which spots are damaged or empty is saved state
+The outermost ring of a map is never gatherable, so it can serve as the boundary. The whole tree sprite goes with its trunk. Which spots are damaged or empty is saved state
 (`state/nature.ts`), keyed by tile coordinates.
 
 **Money:** put produce in a `shipping_bin` tile (paid overnight) and buy seeds at a `shop_stall` tile (both on

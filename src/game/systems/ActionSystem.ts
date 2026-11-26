@@ -20,8 +20,8 @@ import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } 
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
 
-/** Depth just above the ground/soil/crop/object layers and below the player (10). */
-const HIGHLIGHT_DEPTH = 3;
+/** Tile outline and flash: above characters and trees, so a targeted trunk stays marked. */
+const HIGHLIGHT_DEPTH = 11;
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
@@ -313,7 +313,7 @@ export class ActionSystem
         if (resource.tool === 'axe')
         {
             sfx.play('fell');
-            fallTree(this.scene, x, y, this.player.x <= x ? 1 : -1); // away from the player
+            fallTree(this.scene, x, y, this.level.treeKind(tx, ty), this.player.x <= x ? 1 : -1); // away from the player
         }
 
         const count = Math.floor(Math.random() * (resource.max - resource.min + 1)) + resource.min;
@@ -350,12 +350,12 @@ export class ActionSystem
             && (!cell || (itemId === 'sprinkler' && !cell.crop));
     }
 
-    /** Pointing at a villager's head means the villager; with the axe, a tree's crown means its trunk. */
+    /** Pointing at a villager's head means the villager; with the axe, any part of a tree's crown means its trunk. */
     private aim (x: number, y: number): { x: number; y: number }
     {
         if (!this.level.npcAt(x, y) && this.level.npcAt(x, y + 1)) { return { x, y: y + 1 }; }
 
-        return (hotbar.selectedItem()?.id === 'axe' && this.level.trunkBelow(x, y)) || { x, y };
+        return (hotbar.selectedItem()?.id === 'axe' && this.level.trunkFor(x, y)) || { x, y };
     }
 
     private hover (): HoverPoint | null

@@ -2,7 +2,6 @@
 // Purely cosmetic: nothing here changes game state. Everything cleans itself up.
 import { Math as PMath, Scene } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
-import { TILE_INDEX } from '../world/tiles';
 import type { Facing } from './Targeting';
 
 /** Swing timeline as fractions of the whole use time. */
@@ -137,30 +136,16 @@ export function popItem (scene: Scene, x: number, y: number, itemId: string)
     });
 }
 
-/** A felled tree tipping over (the map tiles are already gone). `side` is -1 (left) or 1 (right). */
-export function fallTree (scene: Scene, x: number, y: number, side: number)
+/** A felled tree tipping over (the standing one is already gone). `side` is -1 (left) or 1 (right). */
+export function fallTree (scene: Scene, x: number, y: number, kind: string, side: number)
 {
-    const texture = scene.textures.get(TextureKey.Tiles);
-    for (const name of ['tree_top', 'tree_trunk'])
-    {
-        const index = TILE_INDEX[name];
-        // The tileset is one image, 8 tiles per row; name the two tiles we need as frames.
-        if (!texture.has(name))
-        {
-            texture.add(name, 0, (index % 8) * TILE_SIZE, Math.floor(index / 8) * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-        }
-    }
-
     // Pivot at the foot of the trunk.
-    const tree = scene.add.container(x, y + TILE_SIZE / 2, [
-        scene.add.image(0, -TILE_SIZE / 2, TextureKey.Tiles, 'tree_trunk'),
-        scene.add.image(0, -TILE_SIZE * 1.5, TextureKey.Tiles, 'tree_top'),
-    ]).setDepth(31);
+    const tree = scene.add.image(x, y + TILE_SIZE / 2, TextureKey.Trees, kind).setOrigin(0.5, 1).setDepth(31);
 
     scene.tweens.chain({
         targets: tree,
         tweens: [
-            { rotation: (Math.PI / 2) * side, duration: 550, ease: 'Quad.easeIn' },
+            { rotation: (Math.PI / 2) * side, duration: 650, ease: 'Quad.easeIn' },
             { alpha: 0, duration: 300 },
         ],
         onComplete: () => tree.destroy(),

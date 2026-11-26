@@ -321,6 +321,7 @@ export class Game extends Scene
         this.checkWarps();
         this.passTime(delta);
         this.villagers.update(delta);
+        this.level.fadeTrees(this.player.x, this.player.y);
 
         this.autosaveTimer += delta;
         if (this.autosaveTimer >= AUTOSAVE_MS)

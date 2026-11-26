@@ -1,6 +1,7 @@
-import { Math as PMath, Scene, Tilemaps } from 'phaser';
+import { GameObjects, Math as PMath, Scene, Tilemaps } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
 import { cropTile } from '../items/crops';
+import { actorDepth } from '../entities/Player';
 import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
@@ -9,6 +10,9 @@ import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 
 /** Depths: ground < soil < crops < objects < (player = 10) < above. Debug overlays sit in between / on top. */
 const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as const;
+
+/** A big tree covers its trunk tile, one tile either side and three tiles above. */
+const CROWN = { side: 1, up: 3 };
 
 /** A parsed map turned into Phaser tilemap layers. Also acts as the pathfinding grid. */
 export class Level implements Grid
@@ -27,7 +31,8 @@ export class Level implements Grid
     private readonly soilLayer: Tilemaps.TilemapLayer;
     private readonly cropLayer: Tilemaps.TilemapLayer;
     private readonly objectLayer: Tilemaps.TilemapLayer;
-    private readonly aboveLayer: Tilemaps.TilemapLayer;
+    /** "x,y" of a trunk -> the big tree drawn there. */
+    private readonly trees = new Map<string, GameObjects.Image>();
     /** "x,y" of resources that have been gathered and are currently gone. */
     private readonly cleared = new Set<string>();
     /** "x,y" -> tile name of what the player has put down. */
@@ -47,9 +52,9 @@ export class Level implements Grid
 
         const ground = this.createLayer(scene, data.ground, DEPTH.ground, true);
         const objects = this.createLayer(scene, data.objects, DEPTH.objects, true);
-        const above = this.createLayer(scene, data.above, DEPTH.above, false);
+        this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
-        this.aboveLayer = above;
+        this.createTrees(scene);
 
         // Farm layers start empty; filled from the soil state via showSoil.
         const empty = () => data.ground.map(row => row.map(() => -1));
@@ -57,6 +62,43 @@ export class Level implements Grid
         this.cropLayer = this.createLayer(scene, empty(), DEPTH.crops, false);
 
         this.solidLayers = [ground, objects];
+    }
+
+    /**
+     * A `tree_trunk` tile is where a tree stands: the tile itself only blocks, and a big sprite is drawn
+     * over it, sorted with the characters so one can walk behind it.
+     */
+    private createTrees (scene: Scene)
+    {
+        this.data.objects.forEach((row, y) => row.forEach((id, x) =>
+        {
+            if (id !== TILE_INDEX.tree_trunk) { return; }
+
+            this.objectLayer.getTileAt(x, y).setAlpha(0);
+            const center = this.tileCenter(x, y);
+            const tree = scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.Trees, this.treeKind(x, y))
+                .setOrigin(0.5, 1)
+                .setDepth(actorDepth(center.y));
+            this.trees.set(`${x},${y}`, tree);
+        }));
+    }
+
+    /** Which tree art a spot gets (fixed by position). */
+    treeKind (tx: number, ty: number): 'pine' | 'oak'
+    {
+        return (tx * 7 + ty * 13) % 5 < 3 ? 'pine' : 'oak';
+    }
+
+    /** Per frame: see through a crown that is hiding the player. */
+    fadeTrees (playerX: number, playerY: number)
+    {
+        for (const tree of this.trees.values())
+        {
+            const behind = playerY < tree.y - TILE_SIZE / 2
+                && playerY > tree.y - tree.height + 4 // the head reaches the tip
+                && Math.abs(playerX - tree.x) < tree.width / 2 - 4;
+            tree.setAlpha(PMath.Linear(tree.alpha, behind ? 0.45 : 1, 0.2));
+        }
     }
 
     /** Draw a farm tile as the soil state says (null = untouched ground). */
@@ -89,25 +131,26 @@ export class Level implements Grid
         return tx <= 0 || ty <= 0 || tx >= this.cols - 1 || ty >= this.rows - 1;
     }
 
-    /** Remove (or put back) the resource standing on a tile, with a tree's crown. */
+    /** Remove (or put back) the resource standing on a tile. */
     setCleared (tx: number, ty: number, cleared: boolean)
     {
         const id = this.data.objects[ty]?.[tx] ?? -1;
         // A save can outlive a map edit: only ever touch tiles that really hold a resource.
         if (!getResource(TILES[id]?.name ?? null)) { return; }
 
-        const crown = this.data.above[ty - 1]?.[tx] === TILE_INDEX.tree_top;
+        const tree = this.trees.get(`${tx},${ty}`);
+        tree?.setVisible(!cleared);
+
         if (cleared)
         {
             this.cleared.add(`${tx},${ty}`);
             this.objectLayer.removeTileAt(tx, ty);
-            if (crown) { this.aboveLayer.removeTileAt(tx, ty - 1); }
         }
         else
         {
             this.cleared.delete(`${tx},${ty}`);
-            this.objectLayer.putTileAt(id, tx, ty);
-            if (crown) { this.aboveLayer.putTileAt(TILE_INDEX.tree_top, tx, ty - 1); }
+            const tile = this.objectLayer.putTileAt(id, tx, ty);
+            if (tree) { tile.setAlpha(0); }
         }
     }
 
@@ -126,12 +169,22 @@ export class Level implements Grid
         }
     }
 
-    /** If x,y shows the crown of a standing tree, the tile of its trunk. */
-    trunkBelow (tx: number, ty: number): TilePoint | null
+    /**
+     * If x,y shows part of a standing tree's crown (and nothing else stands there), the tile of that tree's
+     * trunk; the front-most one when crowns overlap.
+     */
+    trunkFor (tx: number, ty: number): TilePoint | null
     {
-        const here = this.tileInfo(tx, ty);
-        const below = this.tileInfo(tx, ty + 1);
-        return here?.above === 'tree_top' && !here.objects && below?.objects === 'tree_trunk' ? { x: tx, y: ty + 1 } : null;
+        if (this.tileInfo(tx, ty)?.objects) { return null; }
+
+        for (let y = ty + CROWN.up; y >= ty; y--)
+        {
+            for (const x of [tx, tx - CROWN.side, tx + CROWN.side])
+            {
+                if (this.trees.has(`${x},${y}`) && !this.cleared.has(`${x},${y}`)) { return { x, y }; }
+            }
+        }
+        return null;
     }
 
     warpAt (tx: number, ty: number): WarpJson | undefined
@@ -203,7 +256,6 @@ export class Level implements Grid
         if (this.cleared.has(`${tx},${ty}`)) { info.objects = null; info.solid = false; }
         const built = this.built.get(`${tx},${ty}`);
         if (built) { info.objects = built; info.solid = this.isBlocked(tx, ty); }
-        if (info.above === 'tree_top' && this.cleared.has(`${tx},${ty + 1}`)) { info.above = null; }
         return info;
     }
 

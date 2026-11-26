@@ -36,6 +36,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/npcs.px.js --out art/out
 Copy-Item art/out/npcs.png, art/out/npcs.json public/assets/
 ```
 
+## Trees
+
+`trees.px.js` → `public/assets/trees.png` + `trees.json` (48x64 frames `pine` and `oak`, anchored at the foot).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/trees.px.js --out art/out
+Copy-Item art/out/trees.png, art/out/trees.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;
