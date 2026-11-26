@@ -64,6 +64,8 @@ export const TILES: TileDef[] = [
     { name: 'chest', solid: true },
     { name: 'sprinkler', solid: true },
     { name: 'stone_path' },
+    // --- later additions ---
+    { name: 'storage_box', solid: true }, // a box that is part of the map; opens like a chest
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -85,7 +87,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     g: 'grass', d: 'dirt', p: 'path', s: 'sand', '~': 'water', w: 'wood_floor',
     // objects
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', b: 'bush',
-    f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut',
+    f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut', k: 'storage_box',
     // above
     Y: 'tree_top', R: 'roof',
 };

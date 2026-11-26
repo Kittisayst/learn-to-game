@@ -5,6 +5,7 @@ import { getItem } from '../items/items';
 import { slotFor, type Container, type Slot } from '../state/containers';
 import { hotbar } from '../state/hotbar';
 import { placed } from '../state/placed';
+import { storage } from '../state/storage';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
 const SIZE = 46;
@@ -14,7 +15,7 @@ const GRID_HEIGHT = 3 * SIZE + 2 * GAP;
 
 export interface InventoryData
 {
-    /** Set when opened from a chest: where it stands. */
+    /** Set when opened from a chest or storage box: where it stands. */
     chest?: { map: string; x: number; y: number };
 }
 
@@ -34,6 +35,7 @@ export class Inventory extends Overlay
 {
     private chest: Container | null = null;
     private held: SlotRef | null = null;
+    private title = 'CHEST';
     private frames: GameObjects.Graphics;
     private cells: (SlotRef & { x: number; y: number; icon: GameObjects.Image; count: GameObjects.Text })[] = [];
     private hint: GameObjects.Text;
@@ -46,7 +48,9 @@ export class Inventory extends Overlay
     init (data: InventoryData)
     {
         const at = data?.chest;
-        this.chest = at ? placed.at(at.map, at.x, at.y)?.contents ?? null : null;
+        // A chest the player put down, otherwise a storage box that is part of the map.
+        this.chest = at ? placed.at(at.map, at.x, at.y)?.contents ?? storage.at(at.map, at.x, at.y) : null;
+        this.title = at && placed.at(at.map, at.x, at.y) ? 'CHEST' : 'STORAGE BOX';
         this.held = null;
         this.cells = [];
     }
@@ -54,7 +58,7 @@ export class Inventory extends Overlay
     create ()
     {
         const height = this.chest ? 2 * GRID_HEIGHT + 150 : GRID_HEIGHT + 130;
-        const { left, top } = this.panel(this.chest ? 'CHEST' : 'BACKPACK', GRID_WIDTH + 40, height);
+        const { left, top } = this.panel(this.chest ? this.title : 'BACKPACK', GRID_WIDTH + 40, height);
         const x0 = left + 20;
         let y = top + 56;
 

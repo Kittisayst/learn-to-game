@@ -415,7 +415,10 @@ export class Game extends Scene
         camera.fade(SLEEP_FADE_MS, 0, 0, 0, true);
     }
 
-    /** Left click: walk to that tile (if reachable). Right click: use the selected tool there (walking up to it). */
+    /**
+     * Left click: walk to that tile (if reachable), or open the box / shop clicked on.
+     * Right click: use the selected tool there (walking up to it).
+     */
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
@@ -429,7 +432,13 @@ export class Game extends Scene
             return;
         }
 
-        if (!pointer.leftButtonDown() || !debugStore.getState().clickToMove) { return; }
+        if (!pointer.leftButtonDown()) { return; }
+
+        // Left click on a box or the shop walks over and opens it.
+        const clicked = this.getHoverTile();
+        if (clicked && this.actions.openAt(clicked.tx, clicked.ty)) { return; }
+
+        if (!debugStore.getState().clickToMove) { return; }
 
         const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         const goal = this.level.worldToTile(world.x, world.y);

@@ -220,6 +220,12 @@ draw("stone_path", full,
     [[1, 1, 6, 5], [9, 2, 6, 5], [2, 8, 6, 7], [10, 9, 5, 6]].map(([x, y, w, h]) =>
         [rect(x, y, w, h, "S"), rect(x, y, w, h - 1, "s"), hline(x, y, w - 1, "t")]))
 
+// the box beside the house: a broad lidded crate with iron bands and a latch
+draw("storage_box", obj,
+    rect(0, 2, 14, 12, "n"), rect(0, 2, 14, 5, "m"), hline(0, 2, 14, "x"), hline(0, 7, 14, "M"),
+    [2, 11].map(x => [vline(x, 2, 12, "S"), vline(x + 1, 2, 12, "s")]),
+    rect(6, 6, 3, 4, "y"), px(7, 8, "Y"), hline(0, 13, 14, "N"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -231,6 +237,7 @@ const ORDER = [
     "shipping_bin", "shop_stall",
     "fence_post", "tall_grass", "window", "door_shut",
     "chest", "sprinkler", "stone_path",
+    "storage_box",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

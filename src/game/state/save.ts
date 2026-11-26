@@ -8,15 +8,17 @@ import { clock } from './clock.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
 import { placed, type Placed } from './placed.ts';
+import type { Container } from './containers.ts';
 import { MAX_FRIENDSHIP, social, type Friend } from './social.ts';
 import { soil, type SoilCell } from './soil.ts';
+import { storage } from './storage.ts';
 import { wallet } from './wallet.ts';
 
 const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 5; // 2 money and shipping bin, 3 gathered resources, 4 villagers, 5 placed objects
+const VERSION = 6; // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes
 
 export interface PlayerLocation
 {
@@ -41,6 +43,8 @@ export interface SaveData
     nature: Record<string, Spot[]>;
     social: { flags: string[]; friends: Record<string, Friend> };
     placed: Record<string, Placed[]>;
+    /** Contents of the maps' storage boxes, by "map:x,y". */
+    storage: Record<string, Container>;
     player: PlayerLocation;
 }
 
@@ -67,6 +71,7 @@ export const saveGame = {
             nature: nature.snapshot(),
             social: social.snapshot(),
             placed: placed.snapshot(),
+            storage: storage.snapshot(),
             player,
         };
 
@@ -117,6 +122,7 @@ export const saveGame = {
         nature.restore(data.nature);
         social.restore(data.social.flags, data.social.friends);
         placed.restore(data.placed);
+        storage.restore(data.storage);
     },
 
     /** Erase the save and reset the game stores. */
@@ -133,6 +139,7 @@ export const saveGame = {
         nature.reset();
         social.reset();
         placed.reset();
+        storage.reset();
     },
 };
 
@@ -163,11 +170,12 @@ export function parseSave (raw: string): SaveData | null
     if (json.version < 3) { upgraded = { ...upgraded, nature: {} }; }
     if (json.version < 4) { upgraded = { ...upgraded, social: { flags: [], friends: {} } }; }
     if (json.version < 5) { upgraded = { ...upgraded, placed: {} }; }
+    if (json.version < 6) { upgraded = { ...upgraded, storage: {} }; }
 
-    const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things } = upgraded;
+    const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things, storage: boxes } = upgraded;
     if (!isInt(money, 0) || !isObject(bin) || !isObject(spots)) { return null; }
     if (!isObject(memory) || !Array.isArray(memory.flags) || !isObject(memory.friends)) { return null; }
-    if (!isObject(things)) { return null; }
+    if (!isObject(things) || !isObject(boxes)) { return null; }
     if (!isInt(day, 1) || !isInt(minutes, DAY_START_MINUTES, DAY_END_MINUTES)) { return null; }
     if (!isInt(selected, 0, HOTBAR_SIZE - 1) || !Array.isArray(slots) || !isObject(farms)) { return null; }
     if (!isObject(player) || typeof player.map !== 'string' || !isInt(player.x, 0) || !isInt(player.y, 0)) { return null; }
@@ -196,6 +204,8 @@ export function parseSave (raw: string): SaveData | null
         },
         placed: Object.fromEntries(Object.entries(things).map(([map, list]) =>
             [map, Array.isArray(list) ? list.map(parsePlaced).filter(p => p !== null) : []])),
+        storage: Object.fromEntries(Object.entries(boxes).map(([key, box]) =>
+            [key, Array.from({ length: CHEST_SIZE }, (_, i) => parseSlot(Array.isArray(box) ? box[i] : null))])),
         player: { map: player.map, x: player.x, y: player.y },
     };
 }

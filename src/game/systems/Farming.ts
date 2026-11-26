@@ -41,12 +41,13 @@ export interface ActingItem
 const nothing = (message: string): Outcome => ({ effect: null, message });
 const does = (effect: Effect, message: string): Outcome => ({ effect, message });
 
-/** `item` is undefined for an empty hand. Villagers, beds, shop stalls and ripe crops work whatever you hold. */
+/** `item` is undefined for an empty hand. Villagers, beds, shop stalls, storage boxes and ripe crops work whatever you hold. */
 export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Outcome
 {
     if (tile.npc) { return does('talk', tile.npc.name); }
     if (tile.objects === 'bed') { return tile.ownBed ? does('sleep', 'Good night') : nothing("That's not your bed"); }
     if (tile.objects === 'shop_stall') { return does('shop', 'Welcome!'); }
+    if (tile.objects === 'storage_box') { return does('open', 'Storage box'); }
     if (tile.objects === 'shipping_bin')
     {
         return item?.kind === 'produce'

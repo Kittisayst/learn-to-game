@@ -44,6 +44,8 @@ export interface HoverPoint
 interface PendingUse extends HoverPoint
 {
     itemId: string | null;
+    /** Opening a box or shop (left click): the held item doesn't matter. */
+    open?: boolean;
 }
 
 export interface ActionHooks
@@ -172,6 +174,56 @@ export class ActionSystem
         this.pending = { tx, ty, itemId: hotbar.selectedItem()?.id ?? null };
     }
 
+    /**
+     * Left click on something that opens (storage box, chest, shop): walk to it and open it, whatever is held.
+     * Returns false if there is nothing to open there.
+     */
+    openAt (clickedX: number, clickedY: number): boolean
+    {
+        const { x: tx, y: ty } = this.aim(clickedX, clickedY);
+        if (!this.enabled || !this.openable(tx, ty)) { return false; }
+
+        this.cancel();
+        const start = this.playerTile();
+        if (isWithinReach(start, { x: tx, y: ty }, TOOL_REACH) && !this.player.isLocked)
+        {
+            this.player.clearPath();
+            this.open(tx, ty);
+            return true;
+        }
+
+        const path = findApproach(this.level.walkGrid(), start, { x: tx, y: ty });
+        if (!path)
+        {
+            this.toast(`Can't reach that tile`);
+            return true;
+        }
+
+        if (path.length > 1) { this.player.setPath(this.level.waypoints(path)); }
+        else { this.player.clearPath(); }
+        this.pending = { tx, ty, itemId: null, open: true };
+        return true;
+    }
+
+    private openable (tx: number, ty: number): 'shop' | 'box' | null
+    {
+        const objects = this.level.tileInfo(tx, ty)?.objects;
+        if (objects === 'shop_stall') { return 'shop'; }
+        return objects === 'storage_box' || placed.at(this.level.name, tx, ty)?.item === 'chest' ? 'box' : null;
+    }
+
+    private open (tx: number, ty: number)
+    {
+        const kind = this.openable(tx, ty);
+        if (!kind) { return; }
+
+        const from = this.playerTile();
+        this.player.setFacing(facingFromVector(tx - from.x, ty - from.y, this.player.facing));
+        sfx.play(kind === 'shop' ? 'shop' : 'ship');
+        if (kind === 'shop') { this.hooks.openShop(); }
+        else { this.hooks.openChest(tx, ty); }
+    }
+
     private runPending ()
     {
         const pending = this.pending;
@@ -181,7 +233,10 @@ export class ActionSystem
 
         // Dropped if the held item was switched on the way, or we stopped short of the tile.
         const inReach = isWithinReach(this.playerTile(), { x: pending.tx, y: pending.ty }, TOOL_REACH);
-        if (inReach && (hotbar.selectedItem()?.id ?? null) === pending.itemId) { this.perform(pending.tx, pending.ty); }
+        if (!inReach) { return; }
+
+        if (pending.open) { this.open(pending.tx, pending.ty); }
+        else if ((hotbar.selectedItem()?.id ?? null) === pending.itemId) { this.perform(pending.tx, pending.ty); }
     }
 
     /** Act on a tile that is within reach. */
