@@ -25,3 +25,7 @@ dist-ssr
 
 # Built art previews (the used sheet is copied to public/assets)
 art/out
+
+# AI agent skills downloaded from elsewhere; skills-lock.json records which ones
+.agents/
+.claude/skills/
