@@ -45,6 +45,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/trees.px.js --out art/out
 Copy-Item art/out/trees.png, art/out/trees.json public/assets/
 ```
 
+## Shop stall
+
+`shop.px.js` → `public/assets/shop.png` (48x48, anchored at the bottom).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/shop.px.js --out art/out
+Copy-Item art/out/sprites/stall.png public/assets/shop.png
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

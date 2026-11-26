@@ -13,6 +13,8 @@ const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as con
 
 /** A big tree covers its trunk tile, one tile either side and three tiles above. */
 const CROWN = { side: 1, up: 3 };
+/** The shop stall is three shop_stall tiles in a row, with its sprite reaching two tiles above them. */
+const STALL_UP = 2;
 
 /** A parsed map turned into Phaser tilemap layers. Also acts as the pathfinding grid. */
 export class Level implements Grid
@@ -33,6 +35,7 @@ export class Level implements Grid
     private readonly objectLayer: Tilemaps.TilemapLayer;
     /** "x,y" of a trunk -> the big tree drawn there. */
     private readonly trees = new Map<string, GameObjects.Image>();
+    private readonly stalls: GameObjects.Image[] = [];
     /** "x,y" of resources that have been gathered and are currently gone. */
     private readonly cleared = new Set<string>();
     /** "x,y" -> tile name of what the player has put down. */
@@ -55,6 +58,7 @@ export class Level implements Grid
         this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
         this.createTrees(scene);
+        this.createStalls(scene);
 
         // Farm layers start empty; filled from the soil state via showSoil.
         const empty = () => data.ground.map(row => row.map(() => -1));
@@ -83,16 +87,44 @@ export class Level implements Grid
         }));
     }
 
+    private createStalls (scene: Scene)
+    {
+        const isStall = (x: number, y: number) => this.data.objects[y]?.[x] === TILE_INDEX.shop_stall;
+
+        this.data.objects.forEach((row, y) => row.forEach((_, x) =>
+        {
+            if (!isStall(x, y)) { return; }
+
+            this.objectLayer.getTileAt(x, y).setAlpha(0); // the tile only blocks
+            if (!isStall(x - 1, y) || !isStall(x + 1, y)) { return; } // one sprite, from the middle tile
+
+            const center = this.tileCenter(x, y);
+            this.stalls.push(scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.ShopStall)
+                .setOrigin(0.5, 1)
+                .setDepth(actorDepth(center.y)));
+        }));
+    }
+
+    /** If x,y shows the upper part of a shop stall, the stall tile below it. */
+    stallFor (tx: number, ty: number): TilePoint | null
+    {
+        for (let y = ty + 1; y <= ty + STALL_UP; y++)
+        {
+            if (this.tileInfo(tx, y)?.objects === 'shop_stall') { return { x: tx, y }; }
+        }
+        return null;
+    }
+
     /** Which tree art a spot gets (fixed by position). */
     treeKind (tx: number, ty: number): 'pine' | 'oak'
     {
         return (tx * 7 + ty * 13) % 5 < 3 ? 'pine' : 'oak';
     }
 
-    /** Per frame: see through a crown that is hiding the player. */
-    fadeTrees (playerX: number, playerY: number)
+    /** Per frame: see through a tree crown or stall that is hiding the player. */
+    fadeTall (playerX: number, playerY: number)
     {
-        for (const tree of this.trees.values())
+        for (const tree of [...this.trees.values(), ...this.stalls])
         {
             const behind = playerY < tree.y - TILE_SIZE / 2
                 && playerY > tree.y - tree.height + 4 // the head reaches the tip

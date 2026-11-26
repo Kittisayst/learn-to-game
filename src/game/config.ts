@@ -59,6 +59,7 @@ export const TextureKey = {
     Items: 'items',
     /** Atlas of the big trees. */
     Trees: 'trees',
+    ShopStall: 'shop-stall',
     /** Atlas of villagers, frames "<npc id>_<facing>". */
     Npcs: 'npcs',
 } as const;

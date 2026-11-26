@@ -350,10 +350,16 @@ export class ActionSystem
             && (!cell || (itemId === 'sprinkler' && !cell.crop));
     }
 
-    /** Pointing at a villager's head means the villager; with the axe, any part of a tree's crown means its trunk. */
+    /**
+     * Pointing at a villager's head means the villager, at a stall's awning the stall; with the axe, any part
+     * of a tree's crown means its trunk.
+     */
     private aim (x: number, y: number): { x: number; y: number }
     {
         if (!this.level.npcAt(x, y) && this.level.npcAt(x, y + 1)) { return { x, y: y + 1 }; }
+
+        const stall = !this.level.npcAt(x, y) && this.level.stallFor(x, y);
+        if (stall) { return stall; }
 
         return (hotbar.selectedItem()?.id === 'axe' && this.level.trunkFor(x, y)) || { x, y };
     }
