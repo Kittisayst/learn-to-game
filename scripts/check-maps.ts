@@ -1,4 +1,4 @@
-// Validate every map in src/game/maps/*.json, and that the tileset art matches the tile registry.
+// Validate every map in src/game/maps/*.json, and that the art matches the tile and item registries.
 //
 //   npm run map:check            summary + problems (exit code 1 if any map has errors)
 //   npm run map:check -- --show  also print an ASCII overview of each map
@@ -9,6 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { analyzeMap } from '../src/game/world/MapData.ts';
 import type { MapJson, ParsedMap } from '../src/game/world/MapData.ts';
 import { TILES } from '../src/game/world/tiles.ts';
+import { ITEMS } from '../src/game/items/items.ts';
 
 const show = process.argv.includes('--show');
 const dir = new URL('../src/game/maps/', import.meta.url);
@@ -52,6 +53,7 @@ if (Object.keys(all).length === 0)
 }
 
 if (!checkTileset()) { failed = true; }
+if (!checkIcons()) { failed = true; }
 
 process.exit(failed ? 1 : 0);
 
@@ -77,6 +79,23 @@ function checkTileset (): boolean
     console.log('✗ tileset: art/tiles.px.js and world/tiles.ts disagree (rebuild the art, see art/README.md)');
     wrong.forEach(t => console.log(`    error: "${t.name}" is missing from the sheet or in the wrong place`));
     if (extra > 0) { console.log(`    error: the sheet has ${extra} more tile(s) than TILES`); }
+    return false;
+}
+
+/** Every item needs an icon frame named after it (public/assets/items.json, from pxl). */
+function checkIcons (): boolean
+{
+    const sheet = JSON.parse(readFileSync(new URL('../public/assets/items.json', import.meta.url), 'utf8')) as
+        { frames: Record<string, unknown> };
+
+    const missing = Object.keys(ITEMS).filter(id => !(id in sheet.frames));
+    if (missing.length === 0)
+    {
+        console.log(`✓ item icons (${Object.keys(ITEMS).length} items)`);
+        return true;
+    }
+
+    console.log(`✗ item icons: no art for ${missing.join(', ')} (see art/README.md)`);
     return false;
 }
 

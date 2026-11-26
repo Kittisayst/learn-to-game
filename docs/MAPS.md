@@ -56,8 +56,8 @@ map `house` at spawn `bed`.
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a
 `buyPrice` shows up in the shop.
 
-**Adding a crop:** an entry in `items/crops.ts`, its seed and produce items in `items/items.ts`, and its stage
-tiles appended to `TILES`.
+**Adding a crop:** an entry in `items/crops.ts`, its seed and produce items in `items/items.ts` (with icons in
+`art/items.px.js`), and its stage tiles appended to `TILES`.
 
 ## Saving
 

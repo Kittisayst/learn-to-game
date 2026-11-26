@@ -27,12 +27,19 @@ Copy-Item art/out/tiles.png, art/out/tiles.json public/assets/
 
 `art/out/_preview/board.png` shows ground tiles repeated and objects side by side.
 
+## Item icons
+
+`items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;
+`npm run map:check` verifies every item has one).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/items.px.js --out art/out
+Copy-Item art/out/items.png, art/out/items.json public/assets/
+```
+
 ## Provenance
 
 Everything here was drawn for this project as pxl code written by Claude (an AI model) at the project owner's
 request. No third-party art is included. Keep this note up to date if outside assets are added (it matters for
 licences and for store AI-content disclosures).
 
-## Still placeholders
-
-Item icons in the hotbar and shop (colored squares with a letter, `items/items.ts`).

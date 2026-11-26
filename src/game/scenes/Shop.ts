@@ -1,5 +1,5 @@
 import { GameObjects, Scene } from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, SceneKey } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { CROPS } from '../items/crops';
 import { ITEMS, type ItemDef } from '../items/items';
 import { wallet } from '../state/wallet';
@@ -58,9 +58,7 @@ export class Shop extends Scene
 
     private createRow (item: ItemDef, index: number, left: number, y: number)
     {
-        this.add.rectangle(left + 40, y + 20, 34, 34, item.color);
-        this.add.text(left + 40, y + 20, item.glyph, { ...TEXT_STYLE, fontSize: 20, stroke: '#000000', strokeThickness: 3 })
-            .setOrigin(0.5);
+        this.add.image(left + 40, y + 20, TextureKey.Items, item.id).setScale(2);
 
         const crop = item.crop ? CROPS[item.crop] : undefined;
         const sells = crop ? (ITEMS as Record<string, ItemDef>)[crop.produce].sellPrice : undefined;

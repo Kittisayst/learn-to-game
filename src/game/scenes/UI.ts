@@ -1,6 +1,6 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
-import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TILE_SIZE } from '../config';
+import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
@@ -14,7 +14,7 @@ export class UI extends Scene
 {
     private info: GameObjects.Text;
     private slotGraphics: GameObjects.Graphics;
-    private glyphs: GameObjects.Text[] = [];
+    private icons: GameObjects.Image[] = [];
     private counts: GameObjects.Text[] = [];
     private calendar: GameObjects.Text;
     private money: GameObjects.Text;
@@ -90,18 +90,16 @@ export class UI extends Scene
     private createHotbar ()
     {
         this.slotGraphics = this.add.graphics();
-        this.glyphs = [];
+        this.icons = [];
         this.counts = [];
 
         for (let i = 0; i < HOTBAR_SIZE; i++)
         {
             const x = BAR_X + i * (SLOT + GAP);
 
+            // 16px art at 2x; hidden while the slot is empty.
+            this.icons.push(this.add.image(x + SLOT / 2, BAR_Y + SLOT / 2, TextureKey.Items).setScale(2).setVisible(false));
             this.add.text(x + 4, BAR_Y + 2, String(i + 1), { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 });
-            this.glyphs.push(
-                this.add.text(x + SLOT / 2, BAR_Y + SLOT / 2 + 2, '', { ...TEXT_STYLE, fontSize: 22, strokeThickness: 4 })
-                    .setOrigin(0.5)
-            );
             this.counts.push(
                 this.add.text(x + SLOT - 3, BAR_Y + SLOT - 1, '', { ...TEXT_STYLE, fontSize: 13 })
                     .setOrigin(1, 1)
@@ -128,16 +126,11 @@ export class UI extends Scene
             g.fillStyle(0x14161f, 0.8);
             g.fillRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
 
-            if (item)
-            {
-                g.fillStyle(item.color, 1);
-                g.fillRoundedRect(x + 8, BAR_Y + 8, SLOT - 16, SLOT - 16, 5);
-            }
-
             g.lineStyle(selected ? 3 : 1, selected ? 0xffe066 : 0x3a4058, 1);
             g.strokeRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
 
-            this.glyphs[i].setText(item?.glyph ?? '');
+            this.icons[i].setVisible(!!item);
+            if (item) { this.icons[i].setFrame(item.id); }
             this.counts[i].setText(item && item.kind !== 'tool' ? String(hotbar.slots[i]?.count) : '');
         }
 

@@ -8,9 +8,8 @@ export interface ItemDef
     id: string;
     name: string;
     kind: ItemKind;
-    /** Placeholder icon: background color + one letter. Replace with real art later. */
+    /** Color of the tile highlight and swing flash. The icon is the frame named `id` in assets/items.png. */
     color: number;
-    glyph: string;
     /** How long the player is locked in place while using it (ms). */
     useMs: number;
     /** Seeds only: which crop (items/crops.ts) they plant. */
@@ -22,17 +21,17 @@ export interface ItemDef
 }
 
 export const ITEMS = {
-    hoe:          { id: 'hoe',          name: 'Hoe',          kind: 'tool', color: 0x9a6b3f, glyph: 'H', useMs: 280 },
-    watering_can: { id: 'watering_can', name: 'Watering Can', kind: 'tool', color: 0x3d7dd8, glyph: 'W', useMs: 320 },
-    axe:          { id: 'axe',          name: 'Axe',          kind: 'tool', color: 0xc0504d, glyph: 'A', useMs: 350 },
-    pickaxe:      { id: 'pickaxe',      name: 'Pickaxe',      kind: 'tool', color: 0x7f8c9a, glyph: 'P', useMs: 350 },
-    scythe:       { id: 'scythe',       name: 'Scythe',       kind: 'tool', color: 0x6aa84f, glyph: 'S', useMs: 250 },
+    hoe:          { id: 'hoe',          name: 'Hoe',          kind: 'tool', color: 0x9a6b3f, useMs: 280 },
+    watering_can: { id: 'watering_can', name: 'Watering Can', kind: 'tool', color: 0x3d7dd8, useMs: 320 },
+    axe:          { id: 'axe',          name: 'Axe',          kind: 'tool', color: 0xc0504d, useMs: 350 },
+    pickaxe:      { id: 'pickaxe',      name: 'Pickaxe',      kind: 'tool', color: 0x7f8c9a, useMs: 350 },
+    scythe:       { id: 'scythe',       name: 'Scythe',       kind: 'tool', color: 0x6aa84f, useMs: 250 },
 
-    turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, glyph: 't', useMs: 150, crop: 'turnip', buyPrice: 20 },
-    tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, glyph: 'm', useMs: 150, crop: 'tomato', buyPrice: 50 },
+    turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
+    tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, useMs: 150, crop: 'tomato', buyPrice: 50 },
 
-    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, glyph: 'T', useMs: 200, sellPrice: 60 },
-    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, glyph: 'M', useMs: 200, sellPrice: 150 },
+    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, sellPrice: 60 },
+    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

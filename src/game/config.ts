@@ -45,4 +45,6 @@ export const SceneKey = {
 export const TextureKey = {
     Tiles: 'tiles',
     Player: 'player',
+    /** Atlas of item icons, one frame per item id. */
+    Items: 'items',
 } as const;

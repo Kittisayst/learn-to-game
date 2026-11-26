@@ -1,0 +1,80 @@
+// Item icons for the hotbar and shop, drawn with pxl. See art/README.md to rebuild.
+// One 16x16 frame per item, named by its id in src/game/items/items.ts (checked by `npm run map:check`).
+// Same direction as the tiles: dark plum outline, light from the top-left.
+
+pal({
+    k: "#2a1c26",                                   // outline
+    n: "#b07d4d", N: "#8d5f3a", m: "#c5935f",       // wood
+    s: "#aaaab4", S: "#74737f", t: "#dcdce4",       // metal
+    u: "#4a79bd", U: "#325490", v: "#74b2e0",       // blue
+    g: "#5e9c48", G: "#4c8640", l: "#74b355",       // leaves
+    c: "#e4d5b5", C: "#c3ae8a", x: "#f4ead2",       // paper
+    r: "#d9432f", R: "#9c2f2a", o: "#f0765a",       // red
+    h: "#b07ac4", H: "#855a9c", y: "#f2c94c",       // turnip, gold
+})
+
+const icon = { w: 14, h: 14, outline: "k" }
+
+/** Diagonal wooden handle from the bottom-left to (x, y). */
+const handle = (x, y) => [line(1, 12, x, y, "n", 2), line(1, 12, x, y, "m")]
+
+// ---------- tools ----------
+
+// a thin neck, then a flat blade turned down at a right angle
+sprite("hoe", icon, ...handle(11, 2),
+    rect(6, 1, 7, 2, "S"), hline(6, 1, 7, "s"),
+    poly([3, 1, 7, 1, 6, 8, 1, 7], "s"), line(3, 1, 6, 1, "t"), line(1, 6, 5, 7, "t"))
+
+// a broad wedge on one side of the handle, red cheek behind a bright edge
+sprite("axe", icon, ...handle(11, 2),
+    poly([8, 0, 12, 3, 9, 6, 8, 5, 6, 9, 1, 4, 5, 1], "s"),
+    poly([8, 0, 12, 3, 9, 6, 6, 3], "r"), line(8, 0, 11, 3, "o"),
+    line(1, 4, 5, 8, "t", 2))
+
+sprite("pickaxe", icon, ...handle(10, 3),
+    line(3, 2, 7, 1, "s", 2), line(7, 1, 11, 3, "s", 2), line(11, 3, 12, 10, "s", 2),
+    line(4, 1, 7, 1, "t"), px(2, 3, "S"), px(12, 11, "S"), line(11, 5, 12, 9, "S"))
+
+// upright snath with a side grip, and one long blade sweeping down to a point
+sprite("scythe", icon,
+    line(11, 13, 11, 1, "n", 2), vline(11, 1, 13, "m"), line(8, 8, 11, 9, "N", 2),
+    poly([13, 0, 6, 0, 2, 3, 0, 10, 4, 5, 8, 4, 13, 3], "s"),
+    line(6, 0, 12, 0, "t"), line(5, 1, 2, 4, "t"), line(4, 5, 11, 3, "S"))
+
+sprite("watering_can", icon,
+    ring(8, 5, 4, "U"),                                          // handle
+    rect(4, 5, 8, 8, "u"), vline(4, 5, 8, "v"), vline(11, 5, 8, "U"), hline(4, 12, 8, "U"),
+    hline(4, 5, 8, "v"), hline(4, 9, 8, "U"),
+    line(4, 10, 1, 5, "u", 2), rect(0, 3, 3, 2, "s"), px(0, 3, "t"),
+    px(0, 7, "v"), px(1, 9, "v"))
+
+// ---------- seeds: a paper packet showing what grows ----------
+
+const packet = [
+    rect(2, 1, 10, 13, "c"), vline(2, 1, 13, "x"), vline(11, 1, 13, "C"), hline(2, 13, 10, "C"),
+    rect(2, 1, 10, 3, "n"), hline(2, 1, 10, "m"), hline(2, 3, 10, "N"),
+]
+
+sprite("turnip_seeds", icon, ...packet,
+    ellipse(7, 9, 3, 3, "h"), ellipse(7, 11, 2, 1, "x"), px(5, 8, "x"), vline(6, 4, 3, "G"), px(5, 5, "l"), px(8, 5, "l"), px(7, 6, "g"))
+
+sprite("tomato_seeds", icon, ...packet,
+    circ(7, 9, 3, "r"), px(5, 8, "o"), px(6, 7, "o"), px(8, 11, "R"), px(9, 10, "R"),
+    hline(5, 6, 5, "G"), vline(7, 4, 2, "g"))
+
+// ---------- produce ----------
+
+sprite("turnip", icon,
+    ellipse(4, 3, 2, 2, "g"), ellipse(10, 3, 2, 2, "G"), ellipse(7, 2, 1, 2, "l"), vline(7, 4, 2, "G"),
+    ellipse(7, 9, 5, 4, "h"), ellipse(7, 11, 4, 2, "x"), ellipse(8, 9, 3, 2, "h"),
+    px(4, 7, "x"), px(5, 7, "x"), px(11, 9, "H"), px(10, 7, "H"), vline(7, 13, 1, "C"))
+
+sprite("tomato", icon,
+    ellipse(7, 8, 6, 5, "r"), ellipse(8, 10, 4, 2, "R"), ellipse(6, 8, 4, 3, "r"),
+    ellipse(4, 6, 1, 1, "o"), px(5, 5, "x"),
+    hline(4, 3, 7, "G"), px(5, 4, "g"), px(9, 4, "g"), vline(7, 0, 3, "g"), px(8, 0, "l"))
+
+sheet("items", [
+    "hoe", "watering_can", "axe", "pickaxe", "scythe",
+    "turnip_seeds", "tomato_seeds", "turnip", "tomato",
+], { cols: 5, pad: 0 })
