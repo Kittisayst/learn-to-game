@@ -1,14 +1,9 @@
-import { GameObjects, Scene } from 'phaser';
+import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
-import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TILE_SIZE } from '../config';
+import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TILE_SIZE } from '../config';
 import { hotbar } from '../state/hotbar';
+import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import type { Game } from './Game';
-
-const SLOT = 48;
-const GAP = 4;
-const BAR_WIDTH = HOTBAR_SIZE * SLOT + (HOTBAR_SIZE - 1) * GAP;
-const BAR_X = (GAME_WIDTH - BAR_WIDTH) / 2;
-const BAR_Y = GAME_HEIGHT - SLOT - 12;
 
 const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 
@@ -49,6 +44,13 @@ export class UI extends Scene
             this.toast.setText(text).setAlpha(1);
             this.tweens.add({ targets: this.toast, alpha: 0, delay: 900, duration: 400 });
         };
+
+        // Click a slot to select it (the Game scene ignores clicks on the bar).
+        this.input.on(Input.Events.POINTER_DOWN, (pointer: Input.Pointer) =>
+        {
+            const slot = slotIndexAt(pointer.x, pointer.y);
+            if (slot >= 0) { hotbar.select(slot); }
+        });
 
         const unsubscribe = hotbar.subscribe(() => this.refreshHotbar());
         EventBus.on(GameEvent.Toast, onToast);

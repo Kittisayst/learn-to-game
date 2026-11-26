@@ -5,6 +5,7 @@ import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { hotbar } from '../state/hotbar';
+import { isOverHotbar } from '../state/hotbarLayout';
 import { ActionSystem } from '../systems/ActionSystem';
 import { InputController } from '../systems/InputController';
 import { findPath, type Grid } from '../systems/Pathfinder';
@@ -169,7 +170,7 @@ export class Game extends Scene
     /** Left click: walk to that tile (if reachable). Right click: use the selected tool. */
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
-        if (this.warping) { return; }
+        if (this.warping || isOverHotbar(pointer.x, pointer.y)) { return; }
 
         this.pointerInside = true;
 
@@ -208,6 +209,8 @@ export class Game extends Scene
         if (!this.pointerInside) { return null; }
 
         const pointer = this.input.activePointer;
+        if (isOverHotbar(pointer.x, pointer.y)) { return null; }
+
         const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         const { x: tx, y: ty } = this.level.worldToTile(world.x, world.y);
 
