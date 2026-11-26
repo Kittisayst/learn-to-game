@@ -1,4 +1,4 @@
-// Money, the shipping bin and buying. Pure: no Phaser.
+// Money, the shipping bin, and buying and selling at the shop. Pure: no Phaser.
 import { START_MONEY } from '../config.ts';
 import { getItem } from '../items/items.ts';
 import { hotbar } from './hotbar.ts';
@@ -56,6 +56,21 @@ export const wallet = {
 
         money -= cost;
         return { ok: true, message: `Bought ${count} ${item.name} for ${cost}g` };
+    },
+
+    /** Sell up to `count` of a carried item to the shop, paid at once. */
+    sell (itemId: string, count: number): { ok: boolean; message: string }
+    {
+        const item = getItem(itemId);
+        if (!item?.sellPrice) { return { ok: false, message: "The shop doesn't buy that" }; }
+
+        const sold = Math.min(count, hotbar.count(itemId));
+        if (sold <= 0) { return { ok: false, message: `You have no ${item.name}` }; }
+
+        const paid = sold * item.sellPrice;
+        hotbar.remove(itemId, sold);
+        money += paid;
+        return { ok: true, message: `Sold ${sold} ${item.name} for ${paid}g` };
     },
 
     snapshotBin (): Record<string, number>

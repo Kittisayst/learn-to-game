@@ -78,7 +78,8 @@ map `house` (`HOME_MAP`) at spawn `bed`. Beds on other maps are not usable.
 The outermost ring of a map is never gatherable, so it can serve as the boundary. The whole tree sprite goes with its trunk. Which spots are damaged or empty is saved state
 (`state/nature.ts`), keyed by tile coordinates.
 
-**Money:** put produce in a `shipping_bin` tile (paid overnight) and buy seeds at a `shop_stall` tile (both on
+**Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
+sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a
 `buyPrice` shows up in the shop.
 
