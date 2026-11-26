@@ -138,6 +138,11 @@ likely. Hens roam the four rows below the coop, one tile wider on each side, and
 rod (it walks within 4 tiles), click / E / space when `!` appears, then hold to raise the catch zone and keep the
 fish inside. Any `water` ground works. Catfish only bite from 17:00.
 
+**Village shops:** `general_store` and `blacksmith` buildings open by clicking them, 08:00-20:00
+(`items/shops.ts`: who stocks what; the farm stall is always open). The blacksmith upgrades tools twice
+(`state/upgrades.ts`: costs and what each level does). An upgraded hoe, can or scythe covers more tiles
+(`systems/ToolArea.ts`); the hotbar shows a copper or gold mark.
+
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a

@@ -22,11 +22,13 @@ export interface FarmTile
     hen: boolean;
     /** This tile is part of the chicken coop. */
     coop: boolean;
+    /** This tile is part of a village shop. */
+    service: 'general' | 'smith' | null;
     water: boolean;
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith';
 
 export interface Outcome
 {
@@ -51,6 +53,8 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
 {
     if (tile.npc) { return does('talk', tile.npc.name); }
     if (tile.hen) { return does('pet', 'Cluck!'); }
+    if (tile.service === 'general') { return does('shop', 'Welcome!'); }
+    if (tile.service === 'smith') { return does('smith', 'Welcome!'); }
     if (tile.coop)
     {
         return item?.id === 'chicken_feed' ? does('feed', 'Filled the trough') : does('collect', 'Coop');

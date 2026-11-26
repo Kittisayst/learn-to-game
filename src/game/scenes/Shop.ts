@@ -4,14 +4,12 @@ import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { CROPS } from '../items/crops';
 import { animals, MAX_HENS } from '../state/animals';
 import { ITEMS, type ItemDef } from '../items/items';
+import { SHOPS, type ShopId } from '../items/shops';
 import { hotbar } from '../state/hotbar';
 import { wallet } from '../state/wallet';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
 const ALL_ITEMS = Object.values(ITEMS) as ItemDef[];
-/** Everything the shop sells, in item order. */
-const STOCK = ALL_ITEMS.filter(item => item.buyPrice);
-
 const WIDTH = 600;
 const ROW = 50;
 /** Rows shown at once; the sell list may need more than one page. */
@@ -20,13 +18,14 @@ const PAGE = 6;
 type Tab = 'buy' | 'sell';
 
 /**
- * The farm shop, with a Buy tab and a Sell tab (Tab key or click). Click a button, or press a row's number
+ * A shop (items/shops.ts), with a Buy tab and a Sell tab (Tab key or click). Click a button, or press a row's number
  * to trade one. Selling here pays at once; the shipping bin still pays overnight.
  */
 export class Shop extends Overlay
 {
     private tab: Tab = 'buy';
     private page = 0;
+    private shop: ShopId = 'farm';
     /** Rows of the current tab. Rebuilt on switching tabs, only relabelled after a trade. */
     private rows: GameObjects.Container;
     private items: ItemDef[] = [];
@@ -43,10 +42,15 @@ export class Shop extends Overlay
         super(SceneKey.Shop);
     }
 
+    init (data: { shop?: ShopId })
+    {
+        this.shop = data.shop ?? 'farm';
+    }
+
     create ()
     {
         const height = 170 + PAGE * ROW;
-        const { left, top } = this.panel('FARM SHOP', WIDTH, height);
+        const { left, top } = this.panel(SHOPS[this.shop].title, WIDTH, height);
         this.left = left;
         this.top = top;
 
@@ -101,7 +105,7 @@ export class Shop extends Overlay
 
         // The sell list is what is carried now; rows stay (at 0) so their numbers don't shift mid-sale.
         const all = tab === 'buy'
-            ? STOCK
+            ? SHOPS[this.shop].stock.map(id => (ITEMS as Record<string, ItemDef>)[id])
             : ALL_ITEMS.filter(item => item.sellPrice && hotbar.count(item.id) > 0);
         const pages = Math.max(1, Math.ceil(all.length / PAGE));
         this.page = (page + pages) % pages;

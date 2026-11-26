@@ -13,13 +13,14 @@ import type { Container } from './containers.ts';
 import { MAX_FRIENDSHIP, social, type Friend } from './social.ts';
 import { soil, type SoilCell } from './soil.ts';
 import { storage } from './storage.ts';
+import { LEVELS, UPGRADABLE, upgrades } from './upgrades.ts';
 import { wallet } from './wallet.ts';
 
 const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 7; // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens
+const VERSION = 8; // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades
 
 export interface PlayerLocation
 {
@@ -47,6 +48,8 @@ export interface SaveData
     /** Contents of the maps' storage boxes, by "map:x,y". */
     storage: Record<string, Container>;
     animals: Coop;
+    /** Tool item id -> upgrade level. */
+    upgrades: Record<string, number>;
     player: PlayerLocation;
 }
 
@@ -75,6 +78,7 @@ export const saveGame = {
             placed: placed.snapshot(),
             storage: storage.snapshot(),
             animals: animals.snapshot(),
+            upgrades: upgrades.snapshot(),
             player,
         };
 
@@ -127,6 +131,7 @@ export const saveGame = {
         placed.restore(data.placed);
         storage.restore(data.storage);
         animals.restore(data.animals);
+        upgrades.restore(data.upgrades);
     },
 
     /** Erase the save and reset the game stores. */
@@ -145,6 +150,7 @@ export const saveGame = {
         placed.reset();
         storage.reset();
         animals.reset();
+        upgrades.reset();
     },
 };
 
@@ -179,7 +185,10 @@ export function parseSave (raw: string): SaveData | null
     if (json.version < 7) { upgraded = { ...upgraded, animals: { hens: [], feed: 0, eggs: {} } }; }
 
     const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things, storage: boxes } = upgraded;
+    if (json.version < 8) { upgraded = { ...upgraded, upgrades: {} }; }
     const coop = upgraded.animals;
+    const tools = upgraded.upgrades;
+    if (!isObject(tools)) { return null; }
     if (!isObject(coop) || !Array.isArray(coop.hens) || !isObject(coop.eggs)) { return null; }
     if (!isInt(money, 0) || !isObject(bin) || !isObject(spots)) { return null; }
     if (!isObject(memory) || !Array.isArray(memory.flags) || !isObject(memory.friends)) { return null; }
@@ -220,6 +229,8 @@ export function parseSave (raw: string): SaveData | null
         storage: Object.fromEntries(Object.entries(boxes).map(([key, box]) =>
             [key, Array.from({ length: CHEST_SIZE }, (_, i) => parseSlot(Array.isArray(box) ? box[i] : null))])),
         animals: parseCoop(coop.hens, coop.feed, coop.eggs),
+        upgrades: Object.fromEntries(Object.entries(tools).filter((entry): entry is [string, number] =>
+            hasKey(UPGRADABLE, entry[0]) && isInt(entry[1], 1, LEVELS.length))),
         player: { map: player.map, x: player.x, y: player.y },
     };
 }

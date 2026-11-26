@@ -26,6 +26,16 @@ export const CROPS: Record<string, CropDef> = {
         stages: ['crop_seed', 'crop_sprout', 'tomato_growing'], ripeTile: 'tomato_ripe',
         produce: 'tomato',
     },
+    potato: {
+        id: 'potato', name: 'Potato', growDays: 4,
+        stages: ['crop_seed', 'crop_sprout', 'potato_growing'], ripeTile: 'potato_ripe',
+        produce: 'potato',
+    },
+    pumpkin: {
+        id: 'pumpkin', name: 'Pumpkin', growDays: 8,
+        stages: ['crop_seed', 'crop_sprout', 'pumpkin_growing'], ripeTile: 'pumpkin_ripe',
+        produce: 'pumpkin',
+    },
 };
 
 export function isRipe (cropId: string, daysGrown: number): boolean

@@ -11,6 +11,7 @@ import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
 import { getItem } from '../items/items';
+import type { ShopId } from '../items/shops';
 import { social } from '../state/social';
 import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
@@ -158,7 +159,8 @@ export class Game extends Scene
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
             sleep: () => this.endDay(false),
-            openShop: () => this.openShop(),
+            openShop: shop => this.openShop(shop),
+            openSmith: () => this.openMenu(SceneKey.Smith),
             talk: npcId => this.talk(npcId),
             hail: npcId => this.villagers.hail(npcId),
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
@@ -197,6 +199,7 @@ export class Game extends Scene
             saveGame.startNew();
             this.scene.stop(SceneKey.Pause);
             this.scene.stop(SceneKey.Shop);
+            this.scene.stop(SceneKey.Smith);
             this.scene.stop(SceneKey.Dialogue);
             this.scene.restart({ map: START_MAP, spawn: 'default', toast: 'New game' } satisfies GameSceneData);
         };
@@ -245,6 +248,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Shop);
             this.scene.stop(SceneKey.Dialogue);
             this.scene.stop(SceneKey.Inventory);
+            this.scene.stop(SceneKey.Smith);
             this.scene.stop(SceneKey.Crafting);
         });
 
@@ -302,12 +306,12 @@ export class Game extends Scene
     }
 
     /** The shop is its own scene; the game (and the clock) waits while it's open. */
-    private openShop ()
+    private openShop (shop: ShopId)
     {
         this.fishing.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
-        this.scene.launch(SceneKey.Shop);
+        this.scene.launch(SceneKey.Shop, { shop });
         this.scene.pause();
     }
 

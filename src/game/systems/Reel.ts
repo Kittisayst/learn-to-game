@@ -28,9 +28,10 @@ export interface ReelState
 
 export type ReelResult = 'caught' | 'lost' | null;
 
-export function createReel (difficulty: number): ReelState
+/** `bonus` widens the catch zone (a better rod). */
+export function createReel (difficulty: number, bonus = 0): ReelState
 {
-    const size = 0.34 - 0.12 * difficulty;
+    const size = 0.34 - 0.12 * difficulty + bonus;
     return { difficulty, size, zone: 0, speed: 0, fish: size / 2, target: 0.5, wait: 0.6, progress: START_PROGRESS };
 }
 

@@ -5,6 +5,7 @@ import { GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, 
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
+import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
 import type { Game } from './Game';
 
@@ -71,11 +72,13 @@ export class UI extends Scene
             this.selected = hotbar.selected;
             this.refreshHotbar();
         });
+        const unsubscribeUpgrades = upgrades.subscribe(() => this.refreshHotbar());
         EventBus.on(GameEvent.Toast, onToast);
 
         this.events.once('shutdown', () =>
         {
             unsubscribe();
+            unsubscribeUpgrades();
             EventBus.off(GameEvent.Toast, onToast);
         });
     }
@@ -136,6 +139,13 @@ export class UI extends Scene
 
             g.lineStyle(selected ? 3 : 1, selected ? 0xffe066 : 0x3a4058, 1);
             g.strokeRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
+
+            const level = item ? upgrades.level(item.id) : 0;
+            if (level > 0)
+            {
+                g.fillStyle(level === 1 ? 0xd08850 : 0xf2c94c, 1);
+                g.fillRect(x + SLOT - 11, BAR_Y + 4, 7, 7);
+            }
 
             this.icons[i].setVisible(!!item);
             if (item) { this.icons[i].setFrame(item.id); }

@@ -8,6 +8,7 @@ import { MainMenu } from './scenes/MainMenu';
 import { Pause } from './scenes/Pause';
 import { Preloader } from './scenes/Preloader';
 import { Shop } from './scenes/Shop';
+import { Smith } from './scenes/Smith';
 import { UI } from './scenes/UI';
 
 //  Find out more information about the Game Config at:
@@ -38,6 +39,7 @@ const config: Phaser.Types.Core.GameConfig = {
         UI,
         Pause,
         Shop,
+        Smith,
         Dialogue,
         Inventory,
         Crafting

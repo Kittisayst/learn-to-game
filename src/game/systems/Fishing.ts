@@ -9,6 +9,7 @@ import { FISH, pickFish, type FishDef } from '../items/fish';
 import { getItem } from '../items/items';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
+import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
 import { burst, popItem } from './Effects';
 import { createReel, isOnFish, stepReel, type ReelState } from './Reel';
@@ -111,7 +112,7 @@ export class Fishing
         {
             this.fish = pickFish(clock.minutes);
             this.phase = 'reeling';
-            this.reel = createReel(this.fish.difficulty);
+            this.reel = createReel(this.fish.difficulty, 0.05 * upgrades.level('fishing_rod'));
             this.fishIcon = this.scene.add.image(0, 0, TextureKey.Items, 'carp').setScale(0.55).setDepth(41);
             sfx.play('splash');
         }

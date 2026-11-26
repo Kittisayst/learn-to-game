@@ -182,6 +182,22 @@ draw("tomato_ripe", obj,
     [[3, 8], [10, 10], [6, 11], [10, 2]].map(([x, y]) =>
         [circ(x, y, 2, "r"), px(x - 1, y - 1, "o"), px(x + 1, y + 1, "R")]))
 
+// broad leaves, then the potatoes pushing out of the ridge
+draw("potato_growing", obj,
+    vline(6, 6, 6, "e"), ellipse(3, 8, 3, 2, "G"), ellipse(10, 8, 3, 2, "g"), ellipse(6, 5, 3, 3, "g"),
+    dots("l", [5, 3], [2, 7], [10, 7]), dots("x", [6, 2], [9, 4]))
+draw("potato_ripe", obj,
+    ellipse(4, 4, 3, 2, "G"), ellipse(10, 4, 3, 2, "g"), ellipse(7, 3, 2, 2, "l"), dots("x", [7, 1], [11, 3], [2, 3]),
+    [[4, 10], [10, 10], [7, 12]].map(([x, y]) => [ellipse(x, y, 2, 2, "a"), px(x - 1, y - 1, "x"), px(x + 1, y + 1, "A")]))
+
+// a sprawling vine; ripe, one fat pumpkin
+draw("pumpkin_growing", obj,
+    ellipse(3, 8, 3, 3, "G"), ellipse(10, 6, 3, 3, "g"), ellipse(7, 10, 3, 2, "e"), line(2, 11, 12, 9, "e"),
+    dots("l", [2, 6], [10, 4]), dots("y", [7, 4], [6, 4], [7, 3]))
+draw("pumpkin_ripe", obj,
+    ellipse(7, 8, 6, 5, "Y"), ellipse(4, 8, 2, 4, "o"), ellipse(7, 8, 2, 4, "Y"), ellipse(6, 7, 1, 3, "y"),
+    vline(3, 6, 5, "o"), vline(10, 5, 7, "R"), rect(6, 1, 2, 3, "e"), ellipse(10, 2, 2, 1, "g"))
+
 // ---------- farm buildings ----------
 
 draw("shipping_bin", obj,
@@ -251,6 +267,7 @@ const ORDER = [
     "chest", "sprinkler", "stone_path",
     "storage_box",
     "water_2", "water_3", "water_4",
+    "potato_growing", "potato_ripe", "pumpkin_growing", "pumpkin_ripe",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

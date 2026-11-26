@@ -35,6 +35,11 @@ export const ITEMS = {
     turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
     tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, useMs: 150, crop: 'tomato', buyPrice: 50 },
 
+    potato_seeds: { id: 'potato_seeds', name: 'Potato Seeds', kind: 'seed', color: 0xc9a26a, useMs: 150, crop: 'potato', buyPrice: 40 },
+    pumpkin_seeds: { id: 'pumpkin_seeds', name: 'Pumpkin Seeds', kind: 'seed', color: 0xe08a3a, useMs: 150, crop: 'pumpkin', buyPrice: 100 },
+
+    potato:       { id: 'potato',       name: 'Potato',       kind: 'produce', color: 0xc9a26a, useMs: 200, sellPrice: 120 },
+    pumpkin:      { id: 'pumpkin',      name: 'Pumpkin',      kind: 'produce', color: 0xe08a3a, useMs: 200, sellPrice: 360 },
     turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, sellPrice: 60 },
     tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150 },
 
@@ -52,10 +57,10 @@ export const ITEMS = {
     catfish:      { id: 'catfish',      name: 'Catfish',      kind: 'produce', color: 0x6a6a7c, useMs: 200, sellPrice: 140 },
     old_boot:     { id: 'old_boot',     name: 'Old Boot',     kind: 'produce', color: 0x7a4c2a, useMs: 200, sellPrice: 2 },
 
-    chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest' },
-    sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler' },
-    fence:        { id: 'fence',        name: 'Fence',        kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence' },
-    stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path' },
+    chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
+    sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },
+    fence:        { id: 'fence',        name: 'Fence',        kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence', buyPrice: 15 },
+    stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path', buyPrice: 12 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

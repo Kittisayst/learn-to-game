@@ -70,6 +70,11 @@ export const TILES: TileDef[] = [
     { name: 'water_2', solid: true, water: true },
     { name: 'water_3', solid: true, water: true },
     { name: 'water_4', solid: true, water: true },
+    // more crops (drawn from game state, not used in map files)
+    { name: 'potato_growing' },
+    { name: 'potato_ripe' },
+    { name: 'pumpkin_growing' },
+    { name: 'pumpkin_ripe' },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));

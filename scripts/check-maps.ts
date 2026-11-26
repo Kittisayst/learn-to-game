@@ -11,7 +11,8 @@ import { analyzeMap } from '../src/game/world/MapData.ts';
 import type { MapJson, ParsedMap } from '../src/game/world/MapData.ts';
 import { TILES } from '../src/game/world/tiles.ts';
 import { BUILDINGS } from '../src/game/world/buildings.ts';
-import { ITEMS } from '../src/game/items/items.ts';
+import { getItem, ITEMS } from '../src/game/items/items.ts';
+import { SHOPS } from '../src/game/items/shops.ts';
 import { validateGraph, type Graph } from '../src/game/dialogue/runner.ts';
 import { NPCS, type NpcDef } from '../src/game/npcs/npcs.ts';
 import { findPath } from '../src/game/systems/Pathfinder.ts';
@@ -61,6 +62,7 @@ if (Object.keys(all).length === 0)
 if (!checkTileset()) { failed = true; }
 if (!checkIcons()) { failed = true; }
 if (!checkBuildings()) { failed = true; }
+if (!checkShops()) { failed = true; }
 if (!checkVillagers()) { failed = true; }
 
 process.exit(failed ? 1 : 0);
@@ -88,6 +90,14 @@ function checkTileset (): boolean
     wrong.forEach(t => console.log(`    error: "${t.name}" is missing from the sheet or in the wrong place`));
     if (extra > 0) { console.log(`    error: the sheet has ${extra} more tile(s) than TILES`); }
     return false;
+}
+
+/** Shops may only stock real items that have a price. */
+function checkShops (): boolean
+{
+    const wrong = Object.values(SHOPS).flatMap(shop => shop.stock.filter(id => !getItem(id)?.buyPrice));
+    console.log(wrong.length === 0 ? '✓ shops' : `✗ shops stock items without a buyPrice: ${wrong.join(', ')}`);
+    return wrong.length === 0;
 }
 
 /** Every building needs art as wide as its footprint (public/assets/buildings.json, from pxl). */

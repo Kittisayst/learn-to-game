@@ -6,6 +6,7 @@ import type { Player } from '../entities/Player';
 import { CROPS, isRipe } from '../items/crops';
 import { getItem, type ItemDef } from '../items/items';
 import { getResource } from '../items/resources';
+import { isOpen, OPENING, type ShopId } from '../items/shops';
 import { getNpc } from '../npcs/npcs';
 import { animals, MAX_FEED, type EggKind } from '../state/animals';
 import { clock } from '../state/clock';
@@ -13,7 +14,9 @@ import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
 import { soil } from '../state/soil';
+import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
+import { getBuilding } from '../world/buildings';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
 import { findApproach, findCastSpot, isWithinReach } from './Approach';
@@ -21,6 +24,7 @@ import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } 
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import type { Fishing } from './Fishing';
 import type { Hens } from './Hens';
+import { AREA_EFFECT, toolArea } from './ToolArea';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
 
 /** Tile outline and flash: above characters and trees, so a targeted trunk stays marked. */
@@ -28,7 +32,10 @@ const HIGHLIGHT_DEPTH = 11;
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'talk', 'place', 'open', 'pet', 'feed', 'collect']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect']);
+
+/** Buildings used by clicking them: any part means the door. */
+const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
 
 /** Tool effects: applied when the swing lands, with this sound and these flying bits. */
 const IMPACTS: Partial<Record<Effect, { sound: SoundName; bits: number[] }>> = {
@@ -58,8 +65,9 @@ export interface ActionHooks
     getHover: () => HoverPoint | null;
     /** The player used a bed. */
     sleep: () => void;
-    /** The player used the shop stall. */
-    openShop: () => void;
+    /** The player used the shop stall or the general store. */
+    openShop: (shop: ShopId) => void;
+    openSmith: () => void;
     /** The player is coming over to a villager: make them wait. Returns where they will be. */
     hail: (npcId: string) => { x: number; y: number } | undefined;
     /** The player spoke to a villager. */
@@ -231,9 +239,12 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'box' | 'coop' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | null
     {
-        if (this.level.buildingAt(tx, ty)?.type === 'coop') { return 'coop'; }
+        const building = this.level.buildingAt(tx, ty)?.type;
+        if (building === 'coop') { return 'coop'; }
+        if (building === 'general_store') { return 'shop'; }
+        if (building === 'blacksmith') { return 'smith'; }
         const objects = this.level.tileInfo(tx, ty)?.objects;
         if (objects === 'shop_stall') { return 'shop'; }
         return objects === 'storage_box' || placed.at(this.level.name, tx, ty)?.item === 'chest' ? 'box' : null;
@@ -251,9 +262,30 @@ export class ActionSystem
             this.toast(this.collectEggs());
             return;
         }
-        sfx.play(kind === 'shop' ? 'shop' : 'ship');
-        if (kind === 'shop') { this.hooks.openShop(); }
-        else { this.hooks.openChest(tx, ty); }
+        if (kind === 'shop' || kind === 'smith')
+        {
+            const closed = this.visit(kind, tx, ty);
+            if (closed) { this.toast(closed); }
+            return;
+        }
+        sfx.play('ship');
+        this.hooks.openChest(tx, ty);
+    }
+
+    /** Go into the shop or smithy at a tile. Returns why not, if the door is locked. */
+    private visit (kind: 'shop' | 'smith', tx: number, ty: number): string | undefined
+    {
+        const building = this.level.buildingAt(tx, ty);
+        if (building && !isOpen(clock.minutes))
+        {
+            sfx.play('deny');
+            return `Closed. Open ${OPENING.from / 60}:00 to ${OPENING.to / 60}:00`;
+        }
+
+        sfx.play('shop');
+        if (kind === 'smith') { this.hooks.openSmith(); }
+        else { this.hooks.openShop(building ? 'general' : 'farm'); }
+        return undefined;
     }
 
     private runPending ()
@@ -320,6 +352,7 @@ export class ActionSystem
         }
 
         const from = this.playerTile();
+        const area = this.areaOf(tx, ty); // taken now: where we stand decides which way it runs
         const { useMs, color } = !item || (outcome.effect && HAND_EFFECTS.has(outcome.effect)) ? HAND : item;
 
         this.player.setFacing(facingFromVector(tx - from.x, ty - from.y, this.player.facing));
@@ -335,7 +368,7 @@ export class ActionSystem
         this.flash(tx, ty, color, useMs);
         if (item?.kind === 'tool' && !(effect && HAND_EFFECTS.has(effect)))
         {
-            this.useTool(item, effect, tx, ty);
+            this.useTool(item, effect, tx, ty, area);
             this.toast(outcome.message);
             return;
         }
@@ -348,7 +381,7 @@ export class ActionSystem
     }
 
     /** Swing (or pour) the tool; the effect on the soil happens when it lands. */
-    private useTool (item: ItemDef, effect: Effect | null, tx: number, ty: number)
+    private useTool (item: ItemDef, effect: Effect | null, tx: number, ty: number, area: { x: number; y: number }[])
     {
         const { x, y } = this.level.tileCenter(tx, ty);
         const pose = { x: this.player.x, y: this.player.y, facing: this.player.facing, itemId: item.id, duration: item.useMs };
@@ -360,9 +393,14 @@ export class ActionSystem
         {
             this.player.pose(true);
 
+            // Every other tile of the area where the same thing can be done.
+            const spread = effect && effect === AREA_EFFECT[item.id]
+                ? area.slice(1).filter(t => this.tileOutcome(t.x, t.y).effect === effect)
+                : [];
+
             if (effect === 'gather')
             {
-                this.gather(tx, ty);
+                [{ x: tx, y: ty }, ...spread].forEach(t => this.gather(t.x, t.y));
                 return;
             }
             if (effect === 'pickup')
@@ -379,6 +417,12 @@ export class ActionSystem
             }
 
             this.apply(effect, tx, ty, item);
+            for (const t of spread)
+            {
+                this.apply(effect, t.x, t.y, item);
+                const at = this.level.tileCenter(t.x, t.y);
+                burst(this.scene, at.x, at.y, effect === 'water' ? [0x5aa2e0, 0xbfe2ff] : impact.bits, 4);
+            }
             sfx.play(impact.sound);
             if (impact.bits.length > 0) { burst(this.scene, x, y, impact.bits); }
         });
@@ -393,14 +437,15 @@ export class ActionSystem
 
         const map = this.level.name;
         const { x, y } = this.level.tileCenter(tx, ty);
-        const felled = nature.hit(map, tx, ty, resource.hits, clock.day + resource.regrowDays);
+        const needed = Math.max(1, resource.hits - upgrades.level(resource.tool));
+        const felled = nature.hit(map, tx, ty, needed, clock.day + resource.regrowDays);
 
         sfx.play(resource.tool === 'axe' ? 'chop' : resource.tool === 'pickaxe' ? 'break' : 'cut');
         burst(this.scene, x, y, resource.chips, felled ? 14 : 6);
 
         if (!felled)
         {
-            this.toast(`${resource.name}: ${resource.hits - nature.hitsAt(map, tx, ty)} more`);
+            this.toast(`${resource.name}: ${needed - nature.hitsAt(map, tx, ty)} more`);
             return;
         }
 
@@ -460,9 +505,10 @@ export class ActionSystem
 
         if (this.hooks.hens.at(x, y)) { return { x, y }; }
 
-        // The coop's walls and roof all mean its front.
-        const coop = [this.level.buildingAt(x, y), this.level.buildingAt(x, y + 1)].find(b => b?.type === 'coop');
-        if (coop) { return { x, y: coop.y + coop.h - 1 }; }
+        // Walls and roof of the coop and the shops all mean the door.
+        const building = [this.level.buildingAt(x, y), this.level.buildingAt(x, y + 1)]
+            .find(b => b && CLICKABLE.includes(b.type));
+        if (building) { return { x: building.x + getBuilding(building.type)!.door!, y: building.y + building.h - 1 }; }
 
         const stall = !this.level.npcAt(x, y) && this.level.stallFor(x, y);
         if (stall) { return stall; }
@@ -502,7 +548,6 @@ export class ActionSystem
                 if (item) { popItem(this.scene, x, y, item.id); }
                 break;
 
-            case 'shop': sfx.play('shop'); break;
             case 'open': sfx.play('ship'); break;
             case 'place':
                 sfx.play('chop');
@@ -522,7 +567,8 @@ export class ActionSystem
             case 'water': soil.water(map, tx, ty); break;
             case 'clear': soil.clear(map, tx, ty); break;
             case 'sleep': this.hooks.sleep(); break;
-            case 'shop': this.hooks.openShop(); break;
+            case 'shop': return this.visit('shop', tx, ty);
+            case 'smith': return this.visit('smith', tx, ty);
             case 'open': this.hooks.openChest(tx, ty); break;
             case 'collect': return this.collectEggs();
 
@@ -621,8 +667,30 @@ export class ActionSystem
         return !!crop && hotbar.canAdd(CROPS[crop.id].produce);
     }
 
-    /** What acting on a tile with the held item would do (does not change anything). */
+    /** The tiles the held tool would cover when used on this one. */
+    private areaOf (tx: number, ty: number): { x: number; y: number }[]
+    {
+        const id = hotbar.selectedItem()?.id ?? '';
+        const from = this.playerTile();
+        const level = AREA_EFFECT[id] ? upgrades.level(id) : 0;
+        return toolArea(level, { x: tx, y: ty }, facingFromVector(tx - from.x, ty - from.y, this.player.facing));
+    }
+
+    /**
+     * What acting on a tile with the held item would do (does not change anything). An upgraded tool also
+     * counts if only the rest of its area has something to do.
+     */
     private outcomeAt (tx: number, ty: number): Outcome
+    {
+        const outcome = this.tileOutcome(tx, ty);
+        const wanted = AREA_EFFECT[hotbar.selectedItem()?.id ?? ''];
+        if (outcome.effect || !wanted) { return outcome; }
+
+        const rest = this.areaOf(tx, ty).slice(1).some(t => this.tileOutcome(t.x, t.y).effect === wanted);
+        return rest ? { effect: wanted, message: '' } : outcome;
+    }
+
+    private tileOutcome (tx: number, ty: number): Outcome
     {
         const info = this.level.tileInfo(tx, ty);
         const ground = info?.ground ?? null;
@@ -643,6 +711,7 @@ export class ActionSystem
             npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
             hen: !!this.hooks.hens.at(tx, ty),
             coop: this.level.buildingAt(tx, ty)?.type === 'coop',
+            service: this.serviceAt(tx, ty),
             water: ground === 'water',
             ground,
             objects: info?.objects ?? null,
@@ -653,6 +722,12 @@ export class ActionSystem
                 ? { name: resource.name, tool: resource.tool, toolName: getItem(resource.tool)!.name }
                 : null,
         });
+    }
+
+    private serviceAt (tx: number, ty: number): 'general' | 'smith' | null
+    {
+        const type = this.level.buildingAt(tx, ty)?.type;
+        return type === 'general_store' ? 'general' : type === 'blacksmith' ? 'smith' : null;
     }
 
     private playerTile ()
@@ -707,8 +782,14 @@ export class ActionSystem
         else { return; }
 
         const px = 1 / this.scene.cameras.main.zoom; // one screen pixel in world units
-        g.lineStyle(2 * px, item?.color ?? HAND.color, alpha);
-        g.strokeRect(tile.tx * TILE_SIZE + px, tile.ty * TILE_SIZE + px, TILE_SIZE - 2 * px, TILE_SIZE - 2 * px);
+        const outline = (x: number, y: number, opacity: number) =>
+        {
+            g.lineStyle(2 * px, item?.color ?? HAND.color, opacity);
+            g.strokeRect(x * TILE_SIZE + px, y * TILE_SIZE + px, TILE_SIZE - 2 * px, TILE_SIZE - 2 * px);
+        };
+        outline(tile.tx, tile.ty, alpha);
+        // The rest of an upgraded tool's area, fainter.
+        this.areaOf(tile.tx, tile.ty).slice(1).forEach(t => outline(t.x, t.y, alpha * 0.5));
     }
 
     private flash (tx: number, ty: number, color: number, duration: number)

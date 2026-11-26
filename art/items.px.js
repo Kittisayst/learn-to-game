@@ -62,7 +62,21 @@ sprite("tomato_seeds", icon, ...packet,
     circ(7, 9, 3, "r"), px(5, 8, "o"), px(6, 7, "o"), px(8, 11, "R"), px(9, 10, "R"),
     hline(5, 6, 5, "G"), vline(7, 4, 2, "g"))
 
+sprite("potato_seeds", icon, ...packet,
+    ellipse(7, 9, 3, 2, "m"), px(6, 8, "x"), px(8, 10, "N"), vline(7, 4, 3, "G"), px(6, 5, "l"), px(8, 5, "l"))
+
+sprite("pumpkin_seeds", icon, ...packet,
+    ellipse(7, 9, 4, 3, "y"), vline(5, 7, 5, "o"), vline(9, 7, 5, "o"), px(5, 8, "x"), rect(6, 4, 2, 2, "G"))
+
 // ---------- produce ----------
+
+sprite("potato", icon,
+    ellipse(6, 8, 5, 4, "m"), ellipse(8, 10, 4, 2, "N"), ellipse(6, 7, 4, 3, "m"), ellipse(10, 5, 3, 3, "m"),
+    px(4, 5, "c"), px(5, 5, "c"), px(10, 3, "c"), px(5, 9, "N"), px(9, 7, "N"), px(11, 5, "N"))
+
+sprite("pumpkin", icon,
+    ellipse(7, 8, 6, 5, "y"), ellipse(3, 8, 2, 4, "o"), ellipse(11, 8, 2, 4, "o"), vline(4, 5, 7, "o"),
+    vline(10, 5, 7, "o"), px(6, 5, "x"), px(6, 6, "x"), rect(6, 0, 2, 4, "G"), px(8, 1, "l"), px(9, 1, "l"))
 
 sprite("turnip", icon,
     ellipse(4, 3, 2, 2, "g"), ellipse(10, 3, 2, 2, "G"), ellipse(7, 2, 1, 2, "l"), vline(7, 4, 2, "G"),
@@ -155,4 +169,5 @@ sheet("items", [
     "chest", "sprinkler", "fence", "stone_path",
     "chicken_feed", "hen", "egg", "large_egg",
     "fishing_rod", "carp", "perch", "catfish", "old_boot",
+    "potato_seeds", "pumpkin_seeds", "potato", "pumpkin",
 ], { cols: 5, pad: 0 })
