@@ -15,18 +15,18 @@ choices were made (read before changing them), `docs/plans/` the feature plans.
 npm run dev-nolog      # dev server on http://localhost:8080
 npm run build-nolog    # production build into dist/
 npx tsc --noEmit       # typecheck (covers src/ only; Vite does not typecheck)
+npm test               # game rules, saves and maps (Node's runner, tests/*.test.ts)
 npm run map:check      # validate maps, tileset order and item icons (add `-- --show` for ASCII maps)
 ```
 
 Use the `-nolog` scripts: plain `dev` / `build` also run `log.js`, which calls an external server.
 
-There is **no test runner**, and `npx eslint` fails (ESLint 9 with only a legacy `.eslintrc.cjs`). To check logic,
-write a throwaway `.ts` script outside the repo, import the pure modules by `file:///` URL, and run it with Node
-(22.18+, type stripping):
+`npm test` covers the Phaser-free modules only; scenes and rendering are checked in a browser (see below). Run one
+file with `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/save.test.ts`. A new rule belongs in a
+pure module with a test; a new saved field must also be listed in `tests/save.test.ts` (a test fails until it is).
+Node strips types without checking them, and `tsc` does not cover `tests/`.
 
-```bash
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON /path/to/check.ts
-```
+`npx eslint` fails (ESLint 9 with only a legacy `.eslintrc.cjs`).
 
 ## Architecture
 
