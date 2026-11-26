@@ -6,7 +6,8 @@ A top-down, Stardew-style farming game: Phaser 4 + React 19 + Vite + TypeScript.
 and has Claude do the implementation, including maps and pixel art.
 
 `README.md` is still the upstream Phaser React template. The project's own docs are `docs/MAPS.md` (maps, tiles,
-farming, money, saving) and `art/README.md` (art sources and rebuilding).
+farming, money, saving) and `art/README.md` (art sources and rebuilding). `docs/adr/` records why the main architectural
+choices were made (read before changing them), `docs/plans/` the feature plans.
 
 ## Commands
 
