@@ -54,6 +54,16 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/shop.px.js --out art/out
 Copy-Item art/out/sprites/stall.png public/assets/shop.png
 ```
 
+## Tall grass
+
+`grass.px.js` → `public/assets/grass.png` + `grass.json` (16x14 clumps). `art/out/_preview/grass_patch.png` shows a
+patch laid out as in the game.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/grass.px.js --out art/out
+Copy-Item art/out/grass.png, art/out/grass.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

@@ -16,6 +16,12 @@ const CROWN = { side: 1, up: 3 };
 /** The shop stall is three shop_stall tiles in a row, with its sprite reaching two tiles above them. */
 const STALL_UP = 2;
 
+/** Where the clumps of one grass tile sit, from its centre: one behind whoever stands there, two in front. */
+const CLUMPS = [{ dx: 1, foot: 1 }, { dx: -4, foot: 8 }, { dx: 4, foot: 7 }];
+
+/** A fixed pseudo-random number for a tile, so looks don't change between visits. */
+const hash = (x: number, y: number): number => ((x * 73856093) ^ (y * 19349663)) >>> 3;
+
 /** A parsed map turned into Phaser tilemap layers. Also acts as the pathfinding grid. */
 export class Level implements Grid
 {
@@ -36,6 +42,10 @@ export class Level implements Grid
     /** "x,y" of a trunk -> the big tree drawn there. */
     private readonly trees = new Map<string, GameObjects.Image>();
     private readonly stalls: GameObjects.Image[] = [];
+    /** "x,y" -> the clumps drawn on a tall_grass tile. */
+    private readonly grass = new Map<string, GameObjects.Image[]>();
+    /** Which tile each walker was last on, so grass rustles once per step into it. */
+    private readonly walkers = new Map<string, string>();
     /** "x,y" of resources that have been gathered and are currently gone. */
     private readonly cleared = new Set<string>();
     /** "x,y" -> tile name of what the player has put down. */
@@ -59,6 +69,7 @@ export class Level implements Grid
         this.objectLayer = objects;
         this.createTrees(scene);
         this.createStalls(scene);
+        this.createGrass(scene);
 
         // Farm layers start empty; filled from the soil state via showSoil.
         const empty = () => data.ground.map(row => row.map(() => -1));
@@ -85,6 +96,68 @@ export class Level implements Grid
                 .setDepth(actorDepth(center.y));
             this.trees.set(`${x},${y}`, tree);
         }));
+    }
+
+    /**
+     * A `tall_grass` tile is drawn as clumps sorted with the characters, so the front one hides their legs.
+     * The tile itself stays invisible.
+     */
+    private createGrass (scene: Scene)
+    {
+        this.data.objects.forEach((row, y) => row.forEach((id, x) =>
+        {
+            if (id !== TILE_INDEX.tall_grass) { return; }
+
+            this.objectLayer.getTileAt(x, y).setAlpha(0);
+            const center = this.tileCenter(x, y);
+            // Blue-green comes in drifts a few tiles across.
+            const blue = hash(x >> 2, y >> 2) % 5 === 0;
+
+            const clumps = CLUMPS.map(({ dx, foot }, i) =>
+            {
+                const seed = hash(x * 2 + i, y);
+                const frame = blue ? ['blue_a', 'blue_b'][seed % 2] : ['green_a', 'green_b', 'green_c'][seed % 3];
+
+                return scene.add.image(center.x + dx + (seed % 3) - 1, center.y + foot, TextureKey.Grass, frame)
+                    .setOrigin(0.5, 1)
+                    .setFlipX((seed & 8) !== 0)
+                    .setDepth(actorDepth(center.y + foot - 5));
+            });
+            this.grass.set(`${x},${y}`, clumps);
+        }));
+    }
+
+    /**
+     * Call each frame for everyone on foot. When they step onto grass it sways away from them.
+     * Returns true on that step.
+     */
+    stir (walker: string, worldX: number, worldY: number): boolean
+    {
+        const { x, y } = this.worldToTile(worldX, worldY);
+        const key = `${x},${y}`;
+        const previous = this.walkers.get(walker);
+        if (previous === key) { return false; }
+        this.walkers.set(walker, key);
+
+        const clumps = this.grass.get(key);
+        if (previous === undefined || !clumps || this.cleared.has(key)) { return false; }
+
+        for (const clump of clumps)
+        {
+            const scene = clump.scene;
+            const away = clump.x >= worldX ? 1 : -1;
+            scene.tweens.killTweensOf(clump);
+            scene.tweens.chain({
+                targets: clump,
+                tweens: [
+                    { angle: 16 * away, duration: 90, ease: 'Sine.easeOut' },
+                    { angle: -9 * away, duration: 150, ease: 'Sine.easeInOut' },
+                    { angle: 4 * away, duration: 130, ease: 'Sine.easeInOut' },
+                    { angle: 0, duration: 120, ease: 'Sine.easeOut' },
+                ],
+            });
+        }
+        return true;
     }
 
     private createStalls (scene: Scene)
@@ -172,6 +245,8 @@ export class Level implements Grid
 
         const tree = this.trees.get(`${tx},${ty}`);
         tree?.setVisible(!cleared);
+        const clumps = this.grass.get(`${tx},${ty}`);
+        clumps?.forEach(clump => clump.setVisible(!cleared));
 
         if (cleared)
         {
@@ -182,7 +257,7 @@ export class Level implements Grid
         {
             this.cleared.delete(`${tx},${ty}`);
             const tile = this.objectLayer.putTileAt(id, tx, ty);
-            if (tree) { tile.setAlpha(0); }
+            if (tree || clumps) { tile.setAlpha(0); }
         }
     }
 
@@ -190,6 +265,9 @@ export class Level implements Grid
     setBuilt (tx: number, ty: number, tileName: string | null)
     {
         const key = `${tx},${ty}`;
+        // Something built where grass now grows (an older save) flattens it.
+        this.grass.get(key)?.forEach(clump => clump.setVisible(!tileName && !this.cleared.has(key)));
+
         if (tileName)
         {
             this.built.set(key, tileName);

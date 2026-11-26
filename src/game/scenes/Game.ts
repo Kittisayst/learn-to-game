@@ -322,6 +322,8 @@ export class Game extends Scene
         this.passTime(delta);
         this.villagers.update(delta);
         this.level.fadeTall(this.player.x, this.player.y);
+        if (this.level.stir('player', this.player.x, this.player.y)) { sfx.play('rustle'); }
+        this.villagers.positions().forEach(v => this.level.stir(v.id, v.x, v.y));
 
         this.autosaveTimer += delta;
         if (this.autosaveTimer >= AUTOSAVE_MS)

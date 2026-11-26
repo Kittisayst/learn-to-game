@@ -372,6 +372,12 @@ export class ActionSystem
         }
 
         const count = Math.floor(Math.random() * (resource.max - resource.min + 1)) + resource.min;
+        if (count === 0)
+        {
+            this.toast(`Cut the ${resource.name.toLowerCase()}`);
+            return;
+        }
+
         hotbar.add(resource.drop, count);
         popItem(this.scene, x, y, resource.drop);
         this.toast(`+${count} ${getItem(resource.drop)?.name}`);

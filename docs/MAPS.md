@@ -83,6 +83,9 @@ The shop stall is three `M` in a row; the game draws one 48x48 stall over them, 
 A `storage_box` tile (legend `k`) is a box that belongs to the map: it opens like a chest (36 slots, saved by its
 position, `state/storage.ts`) and can't be picked up. Left-clicking a box, chest or shop walks over and opens it.
 
+`tall_grass` (`a`) is walkable and drawn as clumps (`art/grass.px.js`) that hide a character's legs and sway when
+stepped into; use it freely in patches.
+
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a

@@ -103,6 +103,12 @@ export class Villagers
         return tile;
     }
 
+    /** Everyone present, with their world positions. */
+    positions (): { id: string; x: number; y: number }[]
+    {
+        return [...this.actors].map(([id, { sprite }]) => ({ id, x: sprite.x, y: sprite.y }));
+    }
+
     /** Turn a villager toward a world position (when spoken to). */
     face (id: string, x: number, y: number)
     {
