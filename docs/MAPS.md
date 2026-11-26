@@ -170,6 +170,10 @@ fish inside. Any `water` ground works. Catfish only bite from 17:00.
 and swinging the net. At 0, tools stop working; walking, harvesting by hand and talking don't. `F` eats the held
 food (`energy` in `items/items.ts`). Sleeping refills it; passing out wakes you with half.
 
+**Weather** (`state/weather.ts`): one day in five is rainy, never the first, and tomorrow's is decided today (shown
+under the money from 18:00). Rain waters all tilled soil, hides birds and butterflies and makes fish bite sooner.
+Drawn by `systems/Rain.ts` on outdoor maps.
+
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a

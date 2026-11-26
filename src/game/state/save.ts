@@ -19,14 +19,15 @@ import { soil, type SoilCell } from './soil.ts';
 import { storage } from './storage.ts';
 import { LEVELS, UPGRADABLE, upgrades } from './upgrades.ts';
 import { wallet } from './wallet.ts';
+import { weather, type Sky, type Weather } from './weather.ts';
 
 const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
-// 9 collection book, 10 energy, 11 gates
-const VERSION = 11;
+// 9 collection book, 10 energy, 11 gates, 12 weather
+const VERSION = 12;
 
 export interface PlayerLocation
 {
@@ -60,6 +61,7 @@ export interface SaveData
     energy: number;
     /** Shut gates, by "map:x,y". */
     gates: string[];
+    weather: Weather;
     player: PlayerLocation;
 }
 
@@ -92,6 +94,7 @@ export const saveGame = {
             collection: collection.snapshot(),
             energy: energy.value,
             gates: gates.snapshot(),
+            weather: weather.snapshot(),
             player,
         };
 
@@ -148,6 +151,7 @@ export const saveGame = {
         collection.restore(data.collection);
         energy.restore(data.energy);
         gates.restore(data.gates);
+        weather.restore(data.weather);
     },
 
     /** Erase the save and reset the game stores. */
@@ -170,6 +174,7 @@ export const saveGame = {
         collection.reset();
         energy.reset();
         gates.reset();
+        weather.reset();
     },
 };
 
@@ -208,7 +213,10 @@ export function parseSave (raw: string): SaveData | null
     if (json.version < 9) { upgraded = { ...upgraded, collection: { entries: {}, rewarded: false } }; }
     if (json.version < 10) { upgraded = { ...upgraded, energy: MAX_ENERGY }; }
     if (json.version < 11) { upgraded = { ...upgraded, gates: [] }; }
+    if (json.version < 12) { upgraded = { ...upgraded, weather: { today: 'sunny', tomorrow: 'sunny' } }; }
     const coop = upgraded.animals;
+    const skies = upgraded.weather;
+    if (!isObject(skies)) { return null; }
     const shut = upgraded.gates;
     if (!Array.isArray(shut)) { return null; }
     const book = upgraded.collection;
@@ -260,9 +268,12 @@ export function parseSave (raw: string): SaveData | null
         collection: parseBook(book.entries, book.rewarded),
         energy: isInt(upgraded.energy, 0, MAX_ENERGY) ? upgraded.energy : MAX_ENERGY,
         gates: shut.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
+        weather: { today: parseSky(skies.today), tomorrow: parseSky(skies.tomorrow) },
         player: { map: player.map, x: player.x, y: player.y },
     };
 }
+
+const parseSky = (value: unknown): Sky => (value === 'rain' ? 'rain' : 'sunny');
 
 function parseBook (entries: Record<string, unknown>, rewarded: unknown): Book
 {

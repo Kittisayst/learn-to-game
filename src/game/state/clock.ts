@@ -5,6 +5,7 @@ import { animals } from './animals.ts';
 import { nature } from './nature.ts';
 import { placed } from './placed.ts';
 import { soil } from './soil.ts';
+import { weather } from './weather.ts';
 import { wallet, type Sales } from './wallet.ts';
 
 let day = 1;
@@ -46,6 +47,8 @@ export const clock = {
         minutes = DAY_START_MINUTES;
         accumulator = 0;
         soil.newDay();
+        weather.advance();
+        if (weather.isRaining) { soil.waterAll(); } // after drying, so the crops grow tonight
         animals.newDay();
         nature.newDay(day, (map, x, y) => soil.at(map, x, y) !== null || placed.at(map, x, y) !== null);
         placed.water(); // after drying, so the crops grow tonight

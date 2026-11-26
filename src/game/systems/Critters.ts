@@ -9,6 +9,7 @@ import {
 import { isAbout, SPECIES, type Habitat, type Species } from '../critters/species';
 import { actorDepth } from '../entities/Player';
 import { clock } from '../state/clock';
+import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
 import { glowAt } from '../world/daylight';
 
@@ -126,7 +127,7 @@ export class Critters
             const around: Surroundings = {
                 spots: this.spots[actor.species.habitat],
                 threats,
-                active: isAbout(actor.species, clock.minutes),
+                active: isAbout(actor.species, clock.minutes, weather.isRaining),
                 // Those already about when the map opens may be in view.
                 unseen: first ? undefined : unseen,
             };

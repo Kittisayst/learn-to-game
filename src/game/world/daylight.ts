@@ -35,6 +35,14 @@ export function skyAt (minutes: number): Sky
     return { r: mix(r1, r2, t), g: mix(g1, g2, t), b: mix(b1, b2, t), a: mix(a1, a2, t) };
 }
 
+/** The same hour under rain cloud: greyer and darker. */
+export function overcast ({ r, g, b, a }: Sky): Sky
+{
+    const cloud = 0.26;
+    const share = cloud / (a + cloud);
+    return { r: mix(r, 54, share), g: mix(g, 66, share), b: mix(b, 98, share), a: Math.min(0.78, a + cloud) };
+}
+
 /** How much lamps and windows show: nothing in daylight, full once it is dark. */
 export function glowAt (minutes: number): number
 {

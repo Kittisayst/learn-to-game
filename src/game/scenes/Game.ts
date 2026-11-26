@@ -19,12 +19,14 @@ import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
+import { weather } from '../state/weather';
 import { ActionSystem } from '../systems/ActionSystem';
 import { Critters } from '../systems/Critters';
 import { Fishing } from '../systems/Fishing';
 import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
 import { NetCatching } from '../systems/NetCatching';
+import { Rain } from '../systems/Rain';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { facingFromVector } from '../systems/Targeting';
@@ -63,6 +65,7 @@ export class Game extends Scene
     private lighting: Lighting;
     private critters: Critters;
     private net: NetCatching;
+    private rain: Rain;
     private sneakKey: Input.Keyboard.Key | undefined;
 
     private mapName = START_MAP;
@@ -159,6 +162,7 @@ export class Game extends Scene
         this.hens = new Hens(this, this.level);
         this.fishing = new Fishing(this, this.level, this.player);
         this.lighting = new Lighting(this, this.level, this.player);
+        this.rain = new Rain(this, this.level);
         this.critters = new Critters(this, this.level);
         this.net = new NetCatching(this, this.level, this.player, this.critters);
         this.sneakKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SHIFT, false);
@@ -437,6 +441,7 @@ export class Game extends Scene
         this.hens.update(delta);
         this.fishing.update(delta);
         this.lighting.update(time);
+        this.rain.update(delta);
         // The player first: creature sounds are heard from there.
         const { x, y } = this.player;
         this.critters.update(delta, [{ x, y, scale: this.player.sneaking ? SNEAK.noticed : 1 }, ...this.villagers.positions()]);
@@ -522,7 +527,8 @@ export class Game extends Scene
             energy.wake(passedOut);
             sfx.play('newday');
             if (sales.total > 0) { sfx.play('coin', 0.9); }
-            const earned = sales.total > 0 ? ` — sold ${sales.count} for ${sales.total}g` : '';
+            const earned = (weather.isRaining ? ' — it is raining' : '')
+                + (sales.total > 0 ? ` — sold ${sales.count} for ${sales.total}g` : '');
 
             if (passedOut)
             {

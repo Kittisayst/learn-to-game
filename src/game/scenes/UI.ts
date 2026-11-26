@@ -8,6 +8,7 @@ import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
+import { weather } from '../state/weather';
 import { isNight } from '../world/daylight';
 import type { Game } from './Game';
 
@@ -22,6 +23,7 @@ export class UI extends Scene
     private counts: GameObjects.Text[] = [];
     private calendar: GameObjects.Text;
     private money: GameObjects.Text;
+    private forecast: GameObjects.Text;
     private sunMoon: GameObjects.Graphics;
     private energyBar: GameObjects.Graphics;
     private energyText: GameObjects.Text;
@@ -48,6 +50,8 @@ export class UI extends Scene
         this.calendar = this.add.text(GAME_WIDTH - 12, 32, '', { ...TEXT_STYLE, fontSize: 20, color: '#ffe066' })
             .setOrigin(1, 0);
         this.sunMoon = this.add.graphics();
+        this.forecast = this.add.text(GAME_WIDTH - 12, 84, '', { ...TEXT_STYLE, fontSize: 14, color: '#bcd4ff' })
+            .setOrigin(1, 0);
         this.energyBar = this.add.graphics();
         this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
         this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
@@ -102,6 +106,8 @@ export class UI extends Scene
         this.calendar.setText(`Day ${clock.day}   ${clock.timeLabel()}`);
         this.drawSunMoon(GAME_WIDTH - 26 - this.calendar.width, 44);
         this.money.setText(`${wallet.money}g`);
+        // From six in the evening, what to expect tomorrow.
+        this.forecast.setText(clock.minutes < 18 * 60 ? '' : `Tomorrow: ${weather.tomorrow === 'rain' ? 'rain' : 'sunny'}`);
 
         this.info.setText(
             `FPS ${Math.round(this.game.loop.actualFps)}  ` +
@@ -130,6 +136,15 @@ export class UI extends Scene
     private drawSunMoon (x: number, y: number)
     {
         const g = this.sunMoon.clear();
+        if (weather.isRaining)
+        {
+            // a cloud with drops
+            g.fillStyle(0x000000).fillCircle(x - 5, y, 7).fillCircle(x + 2, y - 3, 8).fillCircle(x + 8, y + 1, 6);
+            g.fillStyle(0xc9d2e6).fillCircle(x - 5, y, 5).fillCircle(x + 2, y - 3, 6).fillCircle(x + 8, y + 1, 4);
+            g.fillRect(x - 5, y - 1, 14, 6);
+            g.fillStyle(0x5aa2e0).fillRect(x - 5, y + 8, 2, 4).fillRect(x + 1, y + 9, 2, 4).fillRect(x + 7, y + 8, 2, 4);
+            return;
+        }
         if (isNight(clock.minutes))
         {
             g.fillStyle(0x000000).fillCircle(x, y, 10);

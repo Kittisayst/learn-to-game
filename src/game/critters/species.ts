@@ -28,6 +28,8 @@ export interface Species
     /** Ms before another appears after it is gone. */
     respawn: [number, number];
     variants: string[];
+    /** Stays away when it rains. */
+    fairWeather?: boolean;
     /** What the net gives you. Kinds without it need something else (not built yet). */
     catch?: { item: string };
 }
@@ -38,12 +40,12 @@ export const SPECIES: Species[] = [
     {
         id: 'bird', name: 'Bird', move: 'bird', habitat: 'tree', from: 6 * HOUR, to: 18 * HOUR, max: 4,
         scare: 3, calm: 4.5, speed: 36, fleeSpeed: 85, escape: 'leave', respawn: [20000, 60000],
-        variants: ['sparrow', 'bluebird'],
+        variants: ['sparrow', 'bluebird'], fairWeather: true,
     },
     {
         id: 'butterfly', name: 'Butterfly', move: 'butterfly', habitat: 'flower', from: 8 * HOUR, to: 17 * HOUR, max: 5,
         scare: 2, calm: 3.5, speed: 18, fleeSpeed: 52, escape: 'relocate', respawn: [5000, 15000],
-        variants: ['orange', 'purple', 'sky'], catch: { item: 'butterfly' },
+        variants: ['orange', 'purple', 'sky'], catch: { item: 'butterfly' }, fairWeather: true,
     },
     {
         id: 'firefly', name: 'Firefly', move: 'firefly', habitat: 'water', from: 19 * HOUR, to: 26 * HOUR, max: 12,
@@ -62,4 +64,5 @@ export const SPECIES: Species[] = [
     },
 ];
 
-export const isAbout = (species: Species, minutes: number): boolean => minutes >= species.from && minutes < species.to;
+export const isAbout = (species: Species, minutes: number, raining = false): boolean =>
+    minutes >= species.from && minutes < species.to && !(raining && species.fairWeather);

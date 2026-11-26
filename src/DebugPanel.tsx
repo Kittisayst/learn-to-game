@@ -6,6 +6,7 @@ import { hotbar } from './game/state/hotbar';
 import { nature } from './game/state/nature';
 import { soil } from './game/state/soil';
 import { wallet } from './game/state/wallet';
+import { weather } from './game/state/weather';
 import { MAP_NAMES } from './game/world/maps';
 import {
     DEFAULT_DEBUG_SETTINGS,
@@ -158,6 +159,7 @@ export function DebugPanel ()
                     <button onClick={() => soil.clearAll()}>Clear tilled</button>
                     <button onClick={() => wallet.earn(500)}>+500g</button>
                     <button onClick={() => energy.reset()}>Full energy</button>
+                    <button onClick={() => weather.set(weather.isRaining ? 'sunny' : 'rain')}>Rain on/off</button>
                     <button onClick={() => nature.regrowAll()}>Regrow all</button>
                 </div>
             </section>

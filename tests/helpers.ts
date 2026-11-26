@@ -1,5 +1,6 @@
 // Shared by the tests. Run them with `npm test` (Node's own runner; types are stripped, not checked).
 import { saveGame } from '../src/game/state/save.ts';
+import { weather } from '../src/game/state/weather.ts';
 import type { FarmTile } from '../src/game/systems/Farming.ts';
 
 /** An in-memory stand-in for localStorage. */
@@ -13,8 +14,12 @@ export function fakeStore ()
     };
 }
 
-/** Put every state store back to how a new game starts. */
-export const newGame = () => saveGame.startNew(fakeStore());
+/** Put every state store back to how a new game starts, with fine weather ahead so tests don't depend on chance. */
+export function newGame ()
+{
+    saveGame.startNew(fakeStore());
+    weather.restore({ today: 'sunny', tomorrow: 'sunny' });
+}
 
 /** A repeatable random source, so tests about chance give the same answer every time. */
 export function seeded (seed: number): () => number

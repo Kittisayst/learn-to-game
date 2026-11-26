@@ -11,12 +11,13 @@ import { parseSave, saveGame } from '../src/game/state/save.ts';
 import { soil } from '../src/game/state/soil.ts';
 import { upgrades } from '../src/game/state/upgrades.ts';
 import { wallet } from '../src/game/state/wallet.ts';
+import { weather } from '../src/game/state/weather.ts';
 import { fakeStore, newGame } from './helpers.ts';
 
 /** The version in which each field first appeared. */
 const SINCE: Record<string, number> = {
     money: 2, bin: 2, nature: 3, social: 4, placed: 5, storage: 6, animals: 7, upgrades: 8, collection: 9,
-    energy: 10, gates: 11,
+    energy: 10, gates: 11, weather: 12,
 };
 
 /** A save of the game as it stands, as plain JSON. */
@@ -41,6 +42,7 @@ describe('saving', () =>
         collection.record('carp', 2);
         energy.restore(37);
         gates.set('farm', 10, 16, true);
+        weather.restore({ today: 'rain', tomorrow: 'sunny' });
         const saved = written();
         newGame();
 
@@ -56,6 +58,7 @@ describe('saving', () =>
         assert.equal(collection.entry('carp')?.count, 1);
         assert.equal(energy.value, 37);
         assert.equal(gates.isShut('farm', 10, 16), true);
+        assert.equal(weather.isRaining, true);
         assert.deepEqual(data.player, { map: 'farm', x: 3, y: 4 });
     });
 
@@ -107,6 +110,7 @@ describe('saving', () =>
         junk.collection = { entries: { carp: { count: -1, firstDay: 1 }, perch: { count: 2, firstDay: 4 } }, rewarded: 'yes' };
         junk.energy = -5;
         junk.gates = ['farm:1,2', 5, 'nonsense'];
+        junk.weather = { today: 'hail', tomorrow: 'rain' };
 
         const data = parseSave(JSON.stringify(junk));
         assert.ok(data);
@@ -117,6 +121,7 @@ describe('saving', () =>
         assert.equal(data.collection.rewarded, false);
         assert.equal(data.energy, 100);
         assert.deepEqual(data.gates, ['farm:1,2']);
+        assert.deepEqual(data.weather, { today: 'sunny', tomorrow: 'rain' });
     });
 
     test('a broken save is refused', () =>

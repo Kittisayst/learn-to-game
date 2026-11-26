@@ -6,8 +6,9 @@ import { EventBus } from '../EventBus';
 import { GameEvent, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { clock } from '../state/clock';
+import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
-import { glowAt, isLit, skyAt, type LightKind } from '../world/daylight';
+import { glowAt, isLit, overcast, skyAt, type LightKind } from '../world/daylight';
 
 /** Over the world (roofs are at 30), under the reeling bar and debug drawings. */
 const DEPTH = 35;
@@ -69,7 +70,8 @@ export class Lighting
 
     private paint (time: number, minutes: number, glow: number)
     {
-        const sky = skyAt(minutes);
+        let sky = skyAt(minutes);
+        if (weather.isRaining && this.level.outdoors) { sky = overcast(sky); }
         const alpha = sky.a * (this.level.outdoors ? 1 : INDOORS);
         if (alpha < 0.005) { this.overlay.setVisible(false); return; }
 

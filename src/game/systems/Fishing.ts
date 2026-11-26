@@ -12,6 +12,7 @@ import { collection } from '../state/collection';
 import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { upgrades } from '../state/upgrades';
+import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
 import { EXHAUSTED } from './ActionSystem';
 import { burst, popItem } from './Effects';
@@ -101,7 +102,8 @@ export class Fishing
 
         this.phase = 'waiting';
         this.age = 0;
-        this.timer = FLIGHT_MS + PMath.Between(...WAIT_MS);
+        // Fish bite sooner in the rain.
+        this.timer = FLIGHT_MS + PMath.Between(...WAIT_MS) * (weather.isRaining ? 0.5 : 1);
         sfx.play('cast');
         this.scene.time.delayedCall(FLIGHT_MS, () =>
         {

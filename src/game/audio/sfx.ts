@@ -144,7 +144,51 @@ function applySettings ()
     catch { /* not saved; fine */ }
 }
 
+/** The running rain noise, while there is any. */
+let shower: { source: AudioBufferSourceNode; level: GainNode } | null = null;
+
+// A hidden tab stops the game loop but not a looping sound; the next frame starts it again.
+if (typeof document !== 'undefined')
+{
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { sfx.rain(0); } });
+}
+
 export const sfx = {
+    /** Keep the sound of rain going at `loudness` 0..1; 0 stops it. Safe to call every frame. */
+    rain (loudness: number)
+    {
+        try
+        {
+            if (loudness <= 0 || gain() === 0)
+            {
+                shower?.source.stop();
+                shower = null;
+                return;
+            }
+            // Only once the page has made sound (so the browser allows it).
+            if (!context || !master) { return; }
+
+            if (!shower)
+            {
+                const source = context.createBufferSource();
+                source.buffer = noiseBuffer(context);
+                source.loop = true;
+                const filter = context.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 2400;
+                const level = context.createGain();
+                source.connect(filter).connect(level).connect(master);
+                source.start();
+                shower = { source, level };
+            }
+            shower.level.gain.value = 0.12 * loudness;
+        }
+        catch (error)
+        {
+            console.warn('Could not play rain', error);
+        }
+    },
+
     get volume (): number { return volume; },
     get muted (): boolean { return muted; },
 

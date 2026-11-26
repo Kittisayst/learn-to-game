@@ -18,6 +18,7 @@ import { placed } from '../state/placed';
 import { soil } from '../state/soil';
 import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
+import { weather } from '../state/weather';
 import { getBuilding } from '../world/buildings';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
@@ -596,7 +597,10 @@ export class ActionSystem
 
         switch (effect)
         {
-            case 'till': soil.till(map, tx, ty); break;
+            case 'till':
+                soil.till(map, tx, ty);
+                if (weather.isRaining) { soil.water(map, tx, ty); }
+                break;
             case 'water': soil.water(map, tx, ty); break;
             case 'clear': soil.clear(map, tx, ty); break;
             case 'sleep': this.hooks.sleep(); break;
