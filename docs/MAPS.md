@@ -74,6 +74,14 @@ Outdoor maps (`"border": true`) darken through the evening; interiors only a lit
 and shop item the player can place), building windows (listed per type in `world/buildings.ts`; shops go dark at
 20:00, neighbours at midnight), the farm stall, the smithy's forge, and the player.
 
+## Wild creatures
+
+Birds and butterflies by day; fireflies, crickets and bats by night, on outdoor maps. They live where the map has
+their habitat: birds and bats in trees, butterflies at `flowers` and daisies, fireflies over water near the bank,
+crickets in tall grass. They flee the player and villagers. Kinds, hours and numbers are in `critters/species.ts`,
+behaviour in `critters/brain.ts` (pure), drawing and sounds in `systems/Critters.ts`. Nothing is saved. Catching them
+is planned (see `docs/plans/`).
+
 ## Layers and depth
 
 `ground` (0) < `objects` (1) < player (10) < `above` (30). Debug overlays draw on top.

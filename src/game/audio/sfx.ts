@@ -42,6 +42,8 @@ export const SOUNDS = {
     bite: { layers: [tone('square', 1175, 0.08, 0.14), tone('square', 1568, 0.14, 0.14, { at: 0.09 })] },
     chirp: { vary: true, layers: [tone('sine', 2600, 0.07, 0.045, { to: 3400 }), tone('sine', 3000, 0.09, 0.035, { to: 2300, at: 0.11 })] },
     cricket: { vary: true, layers: [tone('square', 4200, 0.03, 0.012), tone('square', 4200, 0.03, 0.012, { at: 0.06 }), tone('square', 4200, 0.03, 0.012, { at: 0.12 })] },
+    flap: { vary: true, layers: [noise('bandpass', 900, 0.05, 0.4, { q: 1.2 }), noise('bandpass', 1200, 0.05, 0.3, { q: 1.2, at: 0.08 }), noise('bandpass', 1500, 0.05, 0.2, { q: 1.2, at: 0.16 })] },
+    squeak: { vary: true, layers: [tone('triangle', 5200, 0.05, 0.05, { to: 6400 }), tone('triangle', 6000, 0.06, 0.04, { to: 4800, at: 0.07 })] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 
@@ -158,10 +160,10 @@ export const sfx = {
         applySettings();
     },
 
-    /** Play a sound now, or `delay` seconds from now. Never throws: sound is optional. */
-    play (name: SoundName, delay = 0)
+    /** Play a sound now, or `delay` seconds from now, at `loudness` 0..1. Never throws: sound is optional. */
+    play (name: SoundName, delay = 0, loudness = 1)
     {
-        if (gain() === 0 || typeof AudioContext === 'undefined') { return; }
+        if (gain() === 0 || loudness <= 0 || typeof AudioContext === 'undefined') { return; }
 
         const now = performance.now();
         if (delay === 0 && now - (lastPlayed.get(name) ?? -Infinity) < MIN_GAP_MS) { return; }
@@ -180,7 +182,15 @@ export const sfx = {
             if (context.state === 'suspended') { void context.resume(); }
 
             const semitones = (SOUNDS[name] as SoundDef).vary ? Math.random() * 2 - 1 : 0;
-            renderSound(context, master!, name, context.currentTime + delay, 2 ** (semitones / 12));
+            let out: AudioNode = master!;
+            if (loudness < 1)
+            {
+                const quieter = context.createGain();
+                quieter.gain.value = loudness;
+                quieter.connect(master!);
+                out = quieter;
+            }
+            renderSound(context, out, name, context.currentTime + delay, 2 ** (semitones / 12));
         }
         catch (error)
         {

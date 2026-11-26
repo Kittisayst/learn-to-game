@@ -4,6 +4,8 @@ import { cropTile } from '../items/crops';
 import { actorDepth } from '../entities/Player';
 import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
+import type { Spot } from '../critters/brain';
+import type { Habitat } from '../critters/species';
 import { drawPane, lampLight, type Light } from '../systems/Lighting';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import type { LightKind } from './daylight';
@@ -278,6 +280,49 @@ export class Level implements Grid
             }
             return [{ glow, kind: def.light ?? 'home' }];
         });
+    }
+
+    /** Where wild creatures live just now: standing trees, flowers, water by the bank and uncut tall grass. */
+    habitats (): Record<Habitat, Spot[]>
+    {
+        const spots: Record<Habitat, Spot[]> = { tree: [], flower: [], water: [], grass: [] };
+        const isLand = (x: number, y: number) =>
+            x >= 0 && y >= 0 && x < this.cols && y < this.rows && !TILES[this.data.ground[y][x]].water;
+
+        for (const key of this.trees.keys())
+        {
+            if (this.cleared.has(key)) { continue; }
+            const [x, y] = key.split(',').map(Number);
+            // among the lower boughs, a little to one side
+            const side = (hash(x, y) % 17) - 8;
+            spots.tree.push({ x: (x + 0.5) * TILE_SIZE + side, y: (y + 1) * TILE_SIZE, z: 30 + (hash(y, x) % 12) });
+        }
+        for (const key of this.grass.keys())
+        {
+            if (this.cleared.has(key) || this.built.has(key)) { continue; }
+            const [x, y] = key.split(',').map(Number);
+            spots.grass.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 1) * TILE_SIZE - 3, z: 0 });
+        }
+        for (const [key, piece] of this.decor)
+        {
+            if (piece.frame.name !== 'daisy' || !piece.visible) { continue; }
+            const [x, y] = key.split(',').map(Number);
+            spots.flower.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 1) * TILE_SIZE - 3, z: 6 });
+        }
+        this.data.objects.forEach((row, y) => row.forEach((id, x) =>
+        {
+            if (id === TILE_INDEX.flowers && !this.built.has(`${x},${y}`))
+            {
+                spots.flower.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 1) * TILE_SIZE - 3, z: 6 });
+            }
+        }));
+        this.data.ground.forEach((row, y) => row.forEach((id, x) =>
+        {
+            const bank = TILES[id].water && [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]]
+                .some(([dx, dy]) => isLand(x + dx, y + dy));
+            if (bank) { spots.water.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 0.75) * TILE_SIZE, z: 9 }); }
+        }));
+        return spots;
     }
 
     /** The first building of a kind on this map: its footprint. */

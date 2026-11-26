@@ -52,6 +52,9 @@ A new interaction usually means a new `Effect`, a rule there, and a case in `Act
 **Timed activities** that span frames (fishing, `systems/Fishing.ts`) own their input while active: `Game` and
 `ActionSystem` forward clicks and E to it. Keep the rules in a pure module (`systems/Reel.ts`) so they can be tested.
 
+**Wild creatures** are not state: `critters/species.ts` (data) and `critters/brain.ts` (pure, testable under Node)
+drive `systems/Critters.ts`; habitats come from `Level.habitats()`.
+
 **Feedback.** `audio/sfx.ts` synthesizes every sound with WebAudio (no audio files; `renderSound` also works on an
 `OfflineAudioContext` to measure levels). `systems/Effects.ts` is cosmetic only. Tool effects are applied when the
 swing lands (`IMPACT_AT`), not on click, so a test must step past `useMs`.

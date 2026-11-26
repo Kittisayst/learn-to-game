@@ -79,6 +79,8 @@ export const TextureKey = {
     Buildings: 'buildings',
     /** Atlas of hen frames, facing left. */
     Chicken: 'chicken',
+    /** Atlas of wild creatures, facing left. */
+    Critters: 'critters',
     ShadowActor: 'shadow-actor',
     ShadowTree: 'shadow-tree',
     ShadowStall: 'shadow-stall',

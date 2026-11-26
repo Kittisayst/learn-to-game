@@ -1,14 +1,13 @@
 // Day and night on screen. A canvas the size of the view is filled with the sky's colour each frame and has
-// holes of light cut out of it around lamps, lit windows and the player; windows also glow, and fireflies come
-// out on summer-like nights. Colours and hours are in world/daylight.ts. Also the ambient birds and crickets.
-import { GameObjects, Math as PMath, Scene, Textures } from 'phaser';
+// holes of light cut out of it around lamps, lit windows and the player; windows also glow.
+// Colours and hours are in world/daylight.ts.
+import { GameObjects, Scene, Textures } from 'phaser';
 import { EventBus } from '../EventBus';
-import { sfx } from '../audio/sfx';
 import { GameEvent, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { clock } from '../state/clock';
 import type { Level } from '../world/Level';
-import { glowAt, isLit, isNight, skyAt, type LightKind } from '../world/daylight';
+import { glowAt, isLit, skyAt, type LightKind } from '../world/daylight';
 
 /** Over the world (roofs are at 30), under the reeling bar and debug drawings. */
 const DEPTH = 35;
@@ -17,7 +16,6 @@ const TEXTURE = 'daylight';
 const MARGIN = 12;
 /** Indoors it only gets this much as dark. */
 const INDOORS = 0.35;
-const FIREFLIES = 16;
 
 export interface Light
 {
@@ -40,8 +38,6 @@ export class Lighting
     private canvas: Textures.CanvasTexture | null = null;
     private readonly overlay: GameObjects.Image;
     private readonly windows: Window[];
-    private readonly flies: { dot: GameObjects.Rectangle; x: number; y: number; phase: number }[] = [];
-    private ambientIn = 3000;
     private lastMinutes = clock.minutes;
 
     constructor (private readonly scene: Scene, private readonly level: Level, private readonly player: Player)
@@ -49,19 +45,10 @@ export class Lighting
         this.overlay = scene.add.image(0, 0, '__DEFAULT').setOrigin(0).setDepth(DEPTH).setVisible(false);
         this.windows = level.createWindowGlows();
 
-        if (level.outdoors)
-        {
-            for (let i = 0; i < FIREFLIES; i++)
-            {
-                const dot = scene.add.rectangle(0, 0, 1.5, 1.5, 0xe8ff8a).setDepth(DEPTH + 1).setVisible(false);
-                this.flies.push({ dot, x: Math.random(), y: Math.random(), phase: Math.random() * 7 });
-            }
-        }
-
         scene.events.once('shutdown', () => this.dispose());
     }
 
-    update (time: number, delta: number)
+    update (time: number)
     {
         const minutes = clock.exactMinutes;
         const glow = glowAt(minutes);
@@ -72,8 +59,6 @@ export class Lighting
         }
 
         this.paint(time, minutes, glow);
-        this.moveFireflies(time, minutes);
-        this.ambience(delta, minutes);
 
         if (this.lastMinutes < 24 * 60 && clock.minutes >= 24 * 60)
         {
@@ -143,42 +128,6 @@ export class Lighting
         this.canvas = this.scene.textures.createCanvas(TEXTURE, width, height)!;
         this.overlay.setTexture(TEXTURE);
         return this.canvas;
-    }
-
-    private moveFireflies (time: number, minutes: number)
-    {
-        const out = isNight(minutes) && minutes < 25 * 60;
-        const view = this.scene.cameras.main.worldView;
-
-        for (const fly of this.flies)
-        {
-            // Fixed places in the world, repeating every 320x200, so walking passes them by.
-            const homeX = fly.x * 320;
-            const homeY = fly.y * 200;
-            const x = homeX + Math.ceil((view.x - homeX) / 320) * 320 + Math.sin(time / 1300 + fly.phase) * 14;
-            const y = homeY + Math.ceil((view.y - homeY) / 200) * 200 + Math.cos(time / 900 + fly.phase * 2) * 9;
-            const blink = PMath.Clamp(Math.sin(time / 600 + fly.phase * 3) * 1.4, 0, 1);
-
-            fly.dot.setPosition(x, y).setAlpha(blink * glowAt(minutes)).setVisible(out);
-        }
-    }
-
-    /** Birds by day and crickets by night, now and then. */
-    private ambience (delta: number, minutes: number)
-    {
-        this.ambientIn -= delta;
-        if (this.ambientIn > 0 || !this.level.outdoors) { return; }
-
-        if (isNight(minutes))
-        {
-            sfx.play('cricket');
-            this.ambientIn = PMath.Between(1500, 4000);
-        }
-        else
-        {
-            if (minutes < 17 * 60) { sfx.play('chirp'); }
-            this.ambientIn = PMath.Between(4000, 11000);
-        }
     }
 
     private dispose ()

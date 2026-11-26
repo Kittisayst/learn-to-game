@@ -122,6 +122,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/chicken.px.js --out art/out
 Copy-Item art/out/chicken.png, art/out/chicken.json public/assets/
 ```
 
+## Wild creatures
+
+`critters.px.js` → `public/assets/critters.png` + `critters.json`: birds, butterflies, cricket, bat, firefly.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/critters.px.js --out art/out
+Copy-Item art/out/critters.png, art/out/critters.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;
