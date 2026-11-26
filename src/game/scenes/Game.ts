@@ -312,8 +312,9 @@ export class Game extends Scene
         camera.setBounds(-padX, -padTop, widthPx + 2 * padX, heightPx + padTop + Math.max(freeY - padTop, hotbar));
     }
 
-    update (_time: number, delta: number)
+    update (time: number, delta: number)
     {
+        this.level.animate(time);
         const direction = this.controls.direction;
         if (direction.lengthSq() > 0) { this.actions.cancel(); } // keyboard overrides walking to a tile
         this.player.updateMovement(direction);

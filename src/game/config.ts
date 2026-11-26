@@ -62,6 +62,10 @@ export const TextureKey = {
     ShopStall: 'shop-stall',
     /** Atlas of tall grass clumps. */
     Grass: 'grass',
+    /** Atlas of pond banks and water plants. */
+    Water: 'water',
+    /** Atlas of grass fringes over bare ground. */
+    Edges: 'edges',
     /** Atlas of villagers, frames "<npc id>_<facing>". */
     Npcs: 'npcs',
 } as const;

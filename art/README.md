@@ -64,6 +64,25 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/grass.px.js --out art/out
 Copy-Item art/out/grass.png, art/out/grass.json public/assets/
 ```
 
+## Water
+
+`water.px.js` → `public/assets/water.png` + `water.json` (16x16 bank pieces and plants). The four water animation
+frames are tiles, in `tiles.px.js`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/water.px.js --out art/out
+Copy-Item art/out/water.png, art/out/water.json public/assets/
+```
+
+## Grass edges
+
+`edges.px.js` → `public/assets/edges.png` + `edges.json` (fringes over dirt, path and sand).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/edges.px.js --out art/out
+Copy-Item art/out/edges.png, art/out/edges.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

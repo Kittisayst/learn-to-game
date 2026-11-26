@@ -86,6 +86,13 @@ position, `state/storage.ts`) and can't be picked up. Left-clicking a box, chest
 `tall_grass` (`a`) is walkable and drawn as clumps (`art/grass.px.js`) that hide a character's legs and sway when
 stepped into; use it freely in patches.
 
+Banks, a darker deep middle, water plants and ripples are added automatically around `water` ground
+(`world/Water.ts`, `world/shore.ts`, `art/water.px.js`); maps only say which tiles are water. Ponds look best at
+least 3 tiles wide.
+
+Where `grass` meets `dirt`, `path` or `sand` the grass is drawn spilling over the edge (`world/Edges.ts`,
+`art/edges.px.js`), so lay ground out in plain rectangles or blobs and don't worry about borders.
+
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a

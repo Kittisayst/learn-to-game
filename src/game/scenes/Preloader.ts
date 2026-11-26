@@ -17,6 +17,8 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Trees, 'assets/trees.png', 'assets/trees.json');
         this.load.image(TextureKey.ShopStall, 'assets/shop.png');
         this.load.atlas(TextureKey.Grass, 'assets/grass.png', 'assets/grass.json');
+        this.load.atlas(TextureKey.Water, 'assets/water.png', 'assets/water.json');
+        this.load.atlas(TextureKey.Edges, 'assets/edges.png', 'assets/edges.json');
         loadPlayerSprite(this);
     }
 

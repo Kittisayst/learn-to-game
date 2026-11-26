@@ -7,6 +7,8 @@ import type { SoilCell } from '../state/soil';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
 import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
+import { Water } from './Water';
+import { createGrassEdges } from './Edges';
 
 /** Depths: ground < soil < crops < objects < (player = 10) < above. Debug overlays sit in between / on top. */
 const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as const;
@@ -42,6 +44,7 @@ export class Level implements Grid
     /** "x,y" of a trunk -> the big tree drawn there. */
     private readonly trees = new Map<string, GameObjects.Image>();
     private readonly stalls: GameObjects.Image[] = [];
+    private readonly water: Water;
     /** "x,y" -> the clumps drawn on a tall_grass tile. */
     private readonly grass = new Map<string, GameObjects.Image[]>();
     /** Which tile each walker was last on, so grass rustles once per step into it. */
@@ -70,6 +73,8 @@ export class Level implements Grid
         this.createTrees(scene);
         this.createStalls(scene);
         this.createGrass(scene);
+        this.water = new Water(scene, data, ground);
+        createGrassEdges(scene, data);
 
         // Farm layers start empty; filled from the soil state via showSoil.
         const empty = () => data.ground.map(row => row.map(() => -1));
@@ -192,6 +197,12 @@ export class Level implements Grid
     treeKind (tx: number, ty: number): 'pine' | 'oak'
     {
         return (tx * 7 + ty * 13) % 5 < 3 ? 'pine' : 'oak';
+    }
+
+    /** Per frame: move the water. */
+    animate (time: number)
+    {
+        this.water.update(time);
     }
 
     /** Per frame: see through a tree crown or stall that is hiding the player. */

@@ -66,6 +66,10 @@ export const TILES: TileDef[] = [
     { name: 'stone_path' },
     // --- later additions ---
     { name: 'storage_box', solid: true }, // a box that is part of the map; opens like a chest
+    // later frames of the water animation (maps use `water`)
+    { name: 'water_2', solid: true, water: true },
+    { name: 'water_3', solid: true, water: true },
+    { name: 'water_4', solid: true, water: true },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));

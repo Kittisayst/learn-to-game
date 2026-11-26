@@ -50,9 +50,18 @@ draw("path", full, rect(0, 0, 16, 16, "p"),
 draw("sand", full, rect(0, 0, 16, 16, "a"),
     dots("A", [3, 4], [4, 4], [11, 9], [12, 9], [7, 13], [13, 2]), dots("x", [6, 7], [14, 12]))
 
-draw("water", full, rect(0, 0, 16, 16, "w"),
-    hline(2, 4, 4, "v"), dots("v", [1, 5], [6, 5]), hline(9, 11, 4, "v"), dots("v", [8, 12], [13, 12]),
-    hline(10, 2, 3, "W"), hline(2, 10, 3, "W"), hline(6, 15, 3, "W"))
+// Four frames of drifting ripples: crests slide sideways and breathe. The game cycles them.
+const waterFrame = (name, phase) => {
+    const at = (x) => (x + phase * 2) % 16
+    const sway = [0, 1, 0, -1][phase]
+    const crest = (x, y, w) => Array.from({ length: w }, (_, i) =>
+        px(at(x + i), y + (i === 0 || i === w - 1 ? 1 : 0) , "v"))
+    const trough = (x, y) => [0, 1, 2].map(i => px((x - phase * 2 + i + 32) % 16, y, "W"))
+    draw(name, full, rect(0, 0, 16, 16, "w"),
+        crest(1, 4 + sway, phase % 2 ? 4 : 6), crest(8, 11 - sway, phase % 2 ? 6 : 4),
+        trough(10, 2), trough(2, 9), trough(7, 14))
+}
+waterFrame("water", 0)
 
 // long boards, with just one butt joint per tile so it doesn't read as brickwork
 draw("wood_floor", full, rect(0, 0, 16, 16, "n"),
@@ -226,6 +235,9 @@ draw("storage_box", obj,
     [2, 11].map(x => [vline(x, 2, 12, "S"), vline(x + 1, 2, 12, "s")]),
     rect(6, 6, 3, 4, "y"), px(7, 8, "Y"), hline(0, 13, 14, "N"))
 
+// later frames of the water animation
+for (const phase of [1, 2, 3]) waterFrame(`water_${phase + 1}`, phase)
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -238,6 +250,7 @@ const ORDER = [
     "fence_post", "tall_grass", "window", "door_shut",
     "chest", "sprinkler", "stone_path",
     "storage_box",
+    "water_2", "water_3", "water_4",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 
