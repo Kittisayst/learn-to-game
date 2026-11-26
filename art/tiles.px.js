@@ -191,6 +191,13 @@ draw("fence_post", full,
     rect(6, 0, 4, 16, "k"), vline(7, 0, 16, "m"), vline(8, 0, 16, "N"),
     rect(5, 1, 6, 11, "k"), rect(6, 2, 4, 9, "n"), vline(6, 2, 9, "m"), vline(9, 2, 9, "N"), hline(6, 2, 4, "m"))
 
+// tufts taller than the grass floor, so they read as something to cut
+draw("tall_grass", full,
+    [[2, 15, 7], [4, 14, 4], [7, 15, 5], [10, 14, 6], [13, 15, 4], [9, 12, 3]].map(([x, y, h]) => [
+        line(x, y, x - 2, y - h, "E"), line(x, y, x, y - h - 2, "G"), line(x, y, x + 2, y - h, "e"),
+        px(x, y - h - 2, "L"), px(x - 2, y - h, "l"),
+    ]))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -200,7 +207,7 @@ const ORDER = [
     "soil_tilled", "soil_watered",
     "crop_seed", "crop_sprout", "turnip_growing", "turnip_ripe", "tomato_growing", "tomato_ripe",
     "shipping_bin", "shop_stall",
-    "fence_post",
+    "fence_post", "tall_grass",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

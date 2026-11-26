@@ -1,10 +1,11 @@
 import { Math as PMath, Scene, Tilemaps } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
 import { cropTile } from '../items/crops';
+import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
-import { SOLID_TILE_INDICES, TILE_INDEX } from './tiles';
+import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 
 /** Depths: ground < soil < crops < objects < (player = 10) < above. Debug overlays sit in between / on top. */
 const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as const;
@@ -25,6 +26,10 @@ export class Level implements Grid
     private readonly data: ParsedMap;
     private readonly soilLayer: Tilemaps.TilemapLayer;
     private readonly cropLayer: Tilemaps.TilemapLayer;
+    private readonly objectLayer: Tilemaps.TilemapLayer;
+    private readonly aboveLayer: Tilemaps.TilemapLayer;
+    /** "x,y" of resources that have been gathered and are currently gone. */
+    private readonly cleared = new Set<string>();
 
     constructor (scene: Scene, data: ParsedMap)
     {
@@ -38,7 +43,9 @@ export class Level implements Grid
 
         const ground = this.createLayer(scene, data.ground, DEPTH.ground, true);
         const objects = this.createLayer(scene, data.objects, DEPTH.objects, true);
-        this.createLayer(scene, data.above, DEPTH.above, false);
+        const above = this.createLayer(scene, data.above, DEPTH.above, false);
+        this.objectLayer = objects;
+        this.aboveLayer = above;
 
         // Farm layers start empty; filled from the soil state via showSoil.
         const empty = () => data.ground.map(row => row.map(() => -1));
@@ -62,7 +69,44 @@ export class Level implements Grid
     isBlocked (tx: number, ty: number): boolean
     {
         if (tx < 0 || ty < 0 || tx >= this.cols || ty >= this.rows) { return true; }
+        if (this.cleared.has(`${tx},${ty}`)) { return false; } // resources only ever stand on walkable ground
         return this.data.solid[ty][tx];
+    }
+
+    /** The outermost ring of the map: its bushes and trees are the boundary and can't be gathered. */
+    isEdge (tx: number, ty: number): boolean
+    {
+        return tx <= 0 || ty <= 0 || tx >= this.cols - 1 || ty >= this.rows - 1;
+    }
+
+    /** Remove (or put back) the resource standing on a tile, with a tree's crown. */
+    setCleared (tx: number, ty: number, cleared: boolean)
+    {
+        const id = this.data.objects[ty]?.[tx] ?? -1;
+        // A save can outlive a map edit: only ever touch tiles that really hold a resource.
+        if (!getResource(TILES[id]?.name ?? null)) { return; }
+
+        const crown = this.data.above[ty - 1]?.[tx] === TILE_INDEX.tree_top;
+        if (cleared)
+        {
+            this.cleared.add(`${tx},${ty}`);
+            this.objectLayer.removeTileAt(tx, ty);
+            if (crown) { this.aboveLayer.removeTileAt(tx, ty - 1); }
+        }
+        else
+        {
+            this.cleared.delete(`${tx},${ty}`);
+            this.objectLayer.putTileAt(id, tx, ty);
+            if (crown) { this.aboveLayer.putTileAt(TILE_INDEX.tree_top, tx, ty - 1); }
+        }
+    }
+
+    /** If x,y shows the crown of a standing tree, the tile of its trunk. */
+    trunkBelow (tx: number, ty: number): TilePoint | null
+    {
+        const here = this.tileInfo(tx, ty);
+        const below = this.tileInfo(tx, ty + 1);
+        return here?.above === 'tree_top' && !here.objects && below?.objects === 'tree_trunk' ? { x: tx, y: ty + 1 } : null;
     }
 
     warpAt (tx: number, ty: number): WarpJson | undefined
@@ -107,7 +151,12 @@ export class Level implements Grid
 
     tileInfo (tx: number, ty: number): TileInfo | null
     {
-        return tileInfoAt(this.data, tx, ty);
+        const info = tileInfoAt(this.data, tx, ty);
+        if (!info) { return null; }
+
+        if (this.cleared.has(`${tx},${ty}`)) { info.objects = null; info.solid = false; }
+        if (info.above === 'tree_top' && this.cleared.has(`${tx},${ty + 1}`)) { info.above = null; }
+        return info;
     }
 
     worldToTile (x: number, y: number): TilePoint

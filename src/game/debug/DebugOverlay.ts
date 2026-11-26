@@ -114,6 +114,13 @@ export class DebugOverlay
         for (let y = 0; y <= rows; y++) { g.lineBetween(0, y * TILE_SIZE, widthPx, y * TILE_SIZE); }
     }
 
+    /** Call after solid tiles change (a tree felled or grown back). */
+    redrawCollision ()
+    {
+        this.collision.clear();
+        this.drawCollision();
+    }
+
     private drawCollision ()
     {
         const g = this.collision;

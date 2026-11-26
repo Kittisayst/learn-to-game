@@ -38,15 +38,15 @@ The two sides talk through `EventBus` (event names: `DebugEvent` in `game/debug/
 only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
 it cannot live on the scene.
 
-**State** lives in `game/state/` as module singletons (`clock`, `soil`, `hotbar` = the inventory, `wallet`).
-Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and redraws
-changed tiles; the HUD reads the others.
+**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `hotbar` = the 12-slot inventory, `wallet`).
+Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and `nature`
+and redraws changed tiles; the HUD reads the others.
 
 **Acting on a tile** is split so rules stay testable:
 `systems/ActionSystem.ts` (input, targeting, walk-then-act, applying effects) asks
 `systems/Farming.ts` `resolveAction(item, tile)` (pure: returns an `Effect` plus message, changes nothing).
 A new interaction usually means a new `Effect`, a rule there, and a case in `ActionSystem.apply`.
-`clock.nextDay()` is the one place a day rolls over (crop growth, soil drying, shipping payout).
+`clock.nextDay()` is the one place a day rolls over (crop growth, soil drying, regrowth, shipping payout).
 
 **Feedback.** `audio/sfx.ts` synthesizes every sound with WebAudio (no audio files; `renderSound` also works on an
 `OfflineAudioContext` to measure levels). `systems/Effects.ts` is cosmetic only. Tool effects are applied when the

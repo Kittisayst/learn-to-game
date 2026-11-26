@@ -32,6 +32,10 @@ export const ITEMS = {
 
     turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, sellPrice: 60 },
     tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150 },
+
+    wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 10 },
+    stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, sellPrice: 8 },
+    fiber:        { id: 'fiber',        name: 'Fiber',        kind: 'produce', color: 0x74b355, useMs: 200, sellPrice: 4 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

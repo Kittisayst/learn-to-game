@@ -8,9 +8,11 @@ export interface FarmTile
     tillable: boolean;
     soil: 'tilled' | 'watered' | null;
     crop: { name: string; ripe: boolean } | null;
+    /** Something gatherable standing here (a tree, a rock, ...), with the tool it needs. */
+    resource: { name: string; tool: string; toolName: string } | null;
 }
 
-export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop';
+export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather';
 
 export interface Outcome
 {
@@ -39,8 +41,16 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     {
         return item?.kind === 'produce'
             ? does('ship', `Shipped ${item.name}`)
-            : nothing('Hold a crop to ship it');
+            : nothing('Hold something to ship (crops, wood, ...)');
     }
+
+    const gathering = tile.resource;
+    if (gathering && item?.kind === 'tool')
+    {
+        if (item.id === gathering.tool) { return does('gather', gathering.name); }
+        if (item.id !== 'hoe' && item.id !== 'watering_can') { return nothing(`${gathering.name}: needs the ${gathering.toolName}`); }
+    }
+    if (gathering && !item) { return nothing(`${gathering.name}: needs the ${gathering.toolName}`); }
 
     // The pickaxe digs things up instead of picking them.
     if (tile.crop?.ripe && item?.id !== 'pickaxe') { return does('harvest', `Harvested ${tile.crop.name}`); }

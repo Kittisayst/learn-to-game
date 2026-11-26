@@ -148,6 +148,7 @@ html, body {
 
 .debug-panel .buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 

@@ -74,7 +74,26 @@ sprite("tomato", icon,
     ellipse(4, 6, 1, 1, "o"), px(5, 5, "x"),
     hline(4, 3, 7, "G"), px(5, 4, "g"), px(9, 4, "g"), vline(7, 0, 3, "g"), px(8, 0, "l"))
 
+// ---------- materials ----------
+
+// a short log seen from the cut end
+sprite("wood", icon,
+    rect(3, 3, 10, 8, "N"), hline(3, 3, 10, "m"), hline(3, 10, 10, "k"), hline(5, 6, 7, "n"), hline(6, 8, 6, "n"),
+    ellipse(3, 7, 3, 4, "c"), ellipse(3, 7, 2, 2, "m"), px(3, 7, "N"))
+
+sprite("stone", icon,
+    ellipse(5, 9, 5, 4, "S"), ellipse(5, 8, 4, 3, "s"), px(3, 6, "t"), px(4, 6, "t"),
+    ellipse(10, 6, 3, 3, "S"), ellipse(10, 5, 2, 2, "s"), px(9, 4, "t"),
+    ellipse(9, 11, 3, 2, "s"), hline(7, 12, 5, "S"))
+
+// a tied bundle of cut stems
+sprite("fiber", icon,
+    line(3, 13, 7, 6, "G"), line(7, 6, 11, 0, "l"), line(6, 13, 7, 6, "g"), line(7, 6, 7, 0, "l"),
+    line(9, 13, 7, 6, "G"), line(7, 6, 3, 1, "g"), line(11, 12, 7, 7, "g"), line(7, 7, 13, 3, "l"),
+    rect(5, 7, 5, 2, "y"))
+
 sheet("items", [
     "hoe", "watering_can", "axe", "pickaxe", "scythe",
     "turnip_seeds", "tomato_seeds", "turnip", "tomato",
+    "wood", "stone", "fiber",
 ], { cols: 5, pad: 0 })

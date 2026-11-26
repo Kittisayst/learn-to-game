@@ -1,10 +1,12 @@
-// Save / load: one slot in localStorage holding the clock, inventory, money, farm and player location.
+// Save / load: one slot in localStorage holding the clock, inventory, money, farm, felled trees/rocks
+// and player location.
 // Whatever is read back is treated as untrusted (hand-edited, old version, removed items). Pure: no Phaser.
 import { DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE, START_MONEY } from '../config.ts';
 import { CROPS } from '../items/crops.ts';
 import { getItem, ITEMS } from '../items/items.ts';
 import { clock } from './clock.ts';
 import { hotbar, type Slot } from './hotbar.ts';
+import { nature, type Spot } from './nature.ts';
 import { soil, type SoilCell } from './soil.ts';
 import { wallet } from './wallet.ts';
 
@@ -12,7 +14,7 @@ const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 2; // 2 added money and the shipping bin
+const VERSION = 3; // 2 added money and the shipping bin, 3 gathered resources
 
 export interface PlayerLocation
 {
@@ -33,6 +35,8 @@ export interface SaveData
     money: number;
     /** Shipped today, paid overnight: item id -> count. */
     bin: Record<string, number>;
+    /** Hit or missing trees, rocks, etc. per map. */
+    nature: Record<string, Spot[]>;
     player: PlayerLocation;
 }
 
@@ -56,6 +60,7 @@ export const saveGame = {
             farms: soil.snapshot(),
             money: wallet.money,
             bin: wallet.snapshotBin(),
+            nature: nature.snapshot(),
             player,
         };
 
@@ -103,6 +108,7 @@ export const saveGame = {
         hotbar.restore(data.slots, data.selected);
         soil.restore(data.farms);
         wallet.restore(data.money, data.bin);
+        nature.restore(data.nature);
     },
 
     /** Erase the save and reset the game stores. */
@@ -116,6 +122,7 @@ export const saveGame = {
         hotbar.reset();
         soil.reset();
         wallet.reset();
+        nature.reset();
     },
 };
 
@@ -138,13 +145,15 @@ export function parseSave (raw: string): SaveData | null
     try { json = JSON.parse(raw); }
     catch { return null; }
 
-    if (!isObject(json) || (json.version !== 1 && json.version !== VERSION)) { return null; }
+    if (!isObject(json) || !isInt(json.version, 1, VERSION)) { return null; }
 
-    // Version 1 predates money.
-    const upgraded = json.version === 1 ? { ...json, money: START_MONEY, bin: {} } : json;
+    // Fill in what older versions didn't have.
+    let upgraded = json;
+    if (json.version < 2) { upgraded = { ...upgraded, money: START_MONEY, bin: {} }; }
+    if (json.version < 3) { upgraded = { ...upgraded, nature: {} }; }
 
-    const { day, minutes, selected, slots, farms, player, money, bin } = upgraded as Record<string, unknown>;
-    if (!isInt(money, 0) || !isObject(bin)) { return null; }
+    const { day, minutes, selected, slots, farms, player, money, bin, nature: spots } = upgraded;
+    if (!isInt(money, 0) || !isObject(bin) || !isObject(spots)) { return null; }
     if (!isInt(day, 1) || !isInt(minutes, DAY_START_MINUTES, DAY_END_MINUTES)) { return null; }
     if (!isInt(selected, 0, HOTBAR_SIZE - 1) || !Array.isArray(slots) || !isObject(farms)) { return null; }
     if (!isObject(player) || typeof player.map !== 'string' || !isInt(player.x, 0) || !isInt(player.y, 0)) { return null; }
@@ -165,6 +174,8 @@ export function parseSave (raw: string): SaveData | null
         farms: parsedFarms,
         money,
         bin: parseBin(bin),
+        nature: Object.fromEntries(Object.entries(spots).map(([map, list]) =>
+            [map, Array.isArray(list) ? list.map(parseSpot).filter(spot => spot !== null) : []])),
         player: { map: player.map, x: player.x, y: player.y },
     };
 }
@@ -174,6 +185,14 @@ function parseBin (bin: Record<string, unknown>): Record<string, number>
 {
     return Object.fromEntries(Object.entries(bin).filter((entry): entry is [string, number] =>
         hasKey(ITEMS, entry[0]) && getItem(entry[0])?.sellPrice !== undefined && isInt(entry[1], 1)));
+}
+
+function parseSpot (value: unknown): Spot | null
+{
+    if (!isObject(value) || !isInt(value.x, 0) || !isInt(value.y, 0) || !isInt(value.hits, 0)) { return null; }
+    if (value.regrowDay !== null && !isInt(value.regrowDay, 1)) { return null; }
+
+    return { x: value.x, y: value.y, hits: value.hits, regrowDay: value.regrowDay };
 }
 
 function parseSlot (value: unknown): Slot | null

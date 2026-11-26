@@ -8,6 +8,7 @@ import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
+import { nature } from '../state/nature';
 import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
@@ -82,6 +83,15 @@ export class Game extends Scene
         const unsubscribeSoil = soil.subscribe((map, x, y) =>
         {
             if (map === this.mapName) { this.level.showSoil(x, y, soil.at(map, x, y)); }
+        });
+
+        // Likewise for felled trees, broken rocks, etc.
+        nature.gone(this.mapName).forEach(s => this.level.setCleared(s.x, s.y, true));
+        const unsubscribeNature = nature.subscribe((map, x, y) =>
+        {
+            if (map !== this.mapName) { return; }
+            this.level.setCleared(x, y, nature.isGone(map, x, y));
+            this.overlay.redrawCollision();
         });
 
         // Player
@@ -176,6 +186,7 @@ export class Game extends Scene
         {
             unsubscribe();
             unsubscribeSoil();
+            unsubscribeNature();
             EventBus.off(DebugEvent.Teleport, onTeleport);
             EventBus.off(DebugEvent.StopPlayer, onStop);
             EventBus.off(DebugEvent.ResetPlayer, onReset);

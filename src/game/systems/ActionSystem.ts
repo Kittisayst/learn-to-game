@@ -1,17 +1,20 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx, type SoundName } from '../audio/sfx';
-import { GameEvent, TILE_SIZE, TOOL_REACH } from '../config';
+import { GameEvent, HOTBAR_KEYS, TILE_SIZE, TOOL_REACH } from '../config';
 import type { Player } from '../entities/Player';
 import { CROPS, isRipe } from '../items/crops';
-import type { ItemDef } from '../items/items';
+import { getItem, type ItemDef } from '../items/items';
+import { getResource } from '../items/resources';
+import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
+import { nature } from '../state/nature';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
 import { findApproach, isWithinReach } from './Approach';
-import { burst, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
+import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
 
@@ -51,7 +54,7 @@ export interface ActionHooks
 }
 
 /**
- * Player actions: hotbar selection (1-9 / wheel), which tile is targeted, and acting on it.
+ * Player actions: hotbar selection (number row / wheel), which tile is targeted, and acting on it.
  * - `useAt` (right click): act on a given tile, walking next to it first if needed.
  * - `use` (E): act on the tile at hand (hovered within reach, else in front).
  * What happens on a tile is decided by the rules in `Farming.ts`.
@@ -80,8 +83,8 @@ export class ActionSystem
         {
             if (event.repeat || isTyping(event)) { return; }
 
-            const slot = Number(event.key);
-            if (event.key.length === 1 && slot >= 1 && slot <= 9) { hotbar.select(slot - 1); }
+            const slot = event.key.length === 1 ? HOTBAR_KEYS.indexOf(event.key) : -1;
+            if (slot >= 0) { hotbar.select(slot); }
         });
 
         scene.input.keyboard?.on('keydown-E', (event: KeyboardEvent) =>
@@ -122,9 +125,10 @@ export class ActionSystem
     }
 
     /** Act on a specific tile, walking next to it first if it's out of reach. */
-    useAt (tx: number, ty: number)
+    useAt (clickedX: number, clickedY: number)
     {
         if (!this.enabled) { return; }
+        const { x: tx, y: ty } = this.aim(clickedX, clickedY);
 
         this.cancel();
         const start = this.playerTile();
@@ -195,6 +199,14 @@ export class ActionSystem
             return;
         }
 
+        const resource = outcome.effect === 'gather' ? getResource(this.level.tileInfo(tx, ty)?.objects ?? null) : undefined;
+        if (resource && !hotbar.canAdd(resource.drop))
+        {
+            sfx.play('deny');
+            this.toast('Inventory full');
+            return;
+        }
+
         const from = this.playerTile();
         const { useMs, color } = !item || (outcome.effect && HAND_EFFECTS.has(outcome.effect)) ? HAND : item;
 
@@ -230,6 +242,12 @@ export class ActionSystem
         {
             this.player.pose(true);
 
+            if (effect === 'gather')
+            {
+                this.gather(tx, ty);
+                return;
+            }
+
             const impact = effect ? IMPACTS[effect] : undefined;
             if (!effect || !impact)
             {
@@ -242,6 +260,52 @@ export class ActionSystem
             if (impact.bits.length > 0) { burst(this.scene, x, y, impact.bits); }
         });
         this.scene.time.delayedCall(item.useMs, () => this.player.pose(false));
+    }
+
+    /** One swing at a tree, rock, bush...; the last one brings it down and gives the goods. */
+    private gather (tx: number, ty: number)
+    {
+        const resource = getResource(this.level.tileInfo(tx, ty)?.objects ?? null);
+        if (!resource) { return; }
+
+        const map = this.level.name;
+        const { x, y } = this.level.tileCenter(tx, ty);
+        const felled = nature.hit(map, tx, ty, resource.hits, clock.day + resource.regrowDays);
+
+        sfx.play(resource.tool === 'axe' ? 'chop' : resource.tool === 'pickaxe' ? 'break' : 'cut');
+        burst(this.scene, x, y, resource.chips, felled ? 14 : 6);
+
+        if (!felled)
+        {
+            this.toast(`${resource.name}: ${resource.hits - nature.hitsAt(map, tx, ty)} more`);
+            return;
+        }
+
+        if (resource.tool === 'axe')
+        {
+            sfx.play('fell');
+            fallTree(this.scene, x, y, this.player.x <= x ? 1 : -1); // away from the player
+        }
+
+        const count = Math.floor(Math.random() * (resource.max - resource.min + 1)) + resource.min;
+        hotbar.add(resource.drop, count);
+        popItem(this.scene, x, y, resource.drop);
+        this.toast(`+${count} ${getItem(resource.drop)?.name}`);
+    }
+
+    /** With the axe in hand, pointing at a tree's crown means its trunk. */
+    private aim (x: number, y: number): { x: number; y: number }
+    {
+        return (hotbar.selectedItem()?.id === 'axe' && this.level.trunkBelow(x, y)) || { x, y };
+    }
+
+    private hover (): HoverPoint | null
+    {
+        const hover = this.hooks.getHover();
+        if (!hover) { return null; }
+
+        const { x, y } = this.aim(hover.tx, hover.ty);
+        return { tx: x, ty: y };
     }
 
     /** Feedback for everything that isn't a tool swing. */
@@ -327,6 +391,7 @@ export class ActionSystem
         const ground = info?.ground ?? null;
         const cell = soil.at(this.level.name, tx, ty);
         const crop = cell?.crop;
+        const resource = this.level.isEdge(tx, ty) ? undefined : getResource(info?.objects ?? null);
 
         return resolveAction(hotbar.selectedItem(), {
             ground,
@@ -334,6 +399,9 @@ export class ActionSystem
             tillable: ground !== null && isTillable(ground),
             soil: cell?.state ?? null,
             crop: crop ? { name: CROPS[crop.id].name, ripe: isRipe(crop.id, crop.days) } : null,
+            resource: resource
+                ? { name: resource.name, tool: resource.tool, toolName: getItem(resource.tool)!.name }
+                : null,
         });
     }
 
@@ -344,7 +412,7 @@ export class ActionSystem
 
     private computeTarget (): Target | null
     {
-        const hover = this.hooks.getHover();
+        const hover = this.hover();
 
         return pickTarget({
             player: this.playerTile(),
@@ -368,7 +436,7 @@ export class ActionSystem
 
         const item = hotbar.selectedItem();
         const pulse = 0.5 + 0.5 * Math.sin(this.scene.time.now / 160);
-        const hover = this.hooks.getHover();
+        const hover = this.hover();
         const farHover = hover
             && !isWithinReach(this.playerTile(), { x: hover.tx, y: hover.ty }, TOOL_REACH)
             && this.outcomeAt(hover.tx, hover.ty).effect

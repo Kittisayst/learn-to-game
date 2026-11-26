@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EventBus } from './game/EventBus';
 import { clock } from './game/state/clock';
 import { hotbar } from './game/state/hotbar';
+import { nature } from './game/state/nature';
 import { soil } from './game/state/soil';
 import { wallet } from './game/state/wallet';
 import { MAP_NAMES } from './game/world/maps';
@@ -154,6 +155,7 @@ export function DebugPanel ()
                     </button>
                     <button onClick={() => soil.clearAll()}>Clear tilled</button>
                     <button onClick={() => wallet.earn(500)}>+500g</button>
+                    <button onClick={() => nature.regrowAll()}>Regrow all</button>
                 </div>
             </section>
 

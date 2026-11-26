@@ -1,7 +1,7 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
+import { GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
@@ -30,7 +30,7 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk   Right-click: use / harvest / talk   E: use in front   1-9 / Wheel: select   ESC: pause   F2: debug', {
+        this.add.text(12, 10, 'Click: walk   Right-click: use / harvest / talk   E: use in front   1-0 - = / Wheel: select   ESC: pause   F2: debug', {
             ...TEXT_STYLE, fontSize: 16
         });
 
@@ -107,7 +107,7 @@ export class UI extends Scene
 
             // 16px art at 2x; hidden while the slot is empty.
             this.icons.push(this.add.image(x + SLOT / 2, BAR_Y + SLOT / 2, TextureKey.Items).setScale(2).setVisible(false));
-            this.add.text(x + 4, BAR_Y + 2, String(i + 1), { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 });
+            this.add.text(x + 4, BAR_Y + 2, HOTBAR_KEYS[i], { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 });
             this.counts.push(
                 this.add.text(x + SLOT - 3, BAR_Y + SLOT - 1, '', { ...TEXT_STYLE, fontSize: 13 })
                     .setOrigin(1, 1)

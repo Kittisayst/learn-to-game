@@ -19,7 +19,9 @@ export const START_MAP = 'farm';
 // How many tiles away (Chebyshev, from the player's tile) a tool can reach. Farther tiles are walked to first.
 export const TOOL_REACH = 1;
 
-export const HOTBAR_SIZE = 9;
+export const HOTBAR_SIZE = 12;
+/** Keyboard keys that select hotbar slots, in order. */
+export const HOTBAR_KEYS = '1234567890-=';
 export const START_MONEY = 500;
 
 // Day cycle. Minutes are counted from midnight, so 26:00 = 2 a.m.
