@@ -53,6 +53,14 @@ export const TILES: TileDef[] = [
     // --- farm soil (drawn from game state, not used in map files) ---
     { name: 'soil_tilled', draw: [R(1, 1, 14, 14, '#6e4f30'), R(2, 3, 12, 2, '#503820'), R(2, 7, 12, 2, '#503820'), R(2, 11, 12, 2, '#503820')] },
     { name: 'soil_watered', draw: [R(1, 1, 14, 14, '#46322a'), R(2, 3, 12, 2, '#2b1f22'), R(2, 7, 12, 2, '#2b1f22'), R(2, 11, 12, 2, '#2b1f22'), R(4, 5, 2, 1, '#6d7fa8'), R(10, 9, 2, 1, '#6d7fa8')] },
+
+    // --- crops (drawn from game state over the soil, not used in map files) ---
+    { name: 'crop_seed', draw: [C(5, 6, 1, '#e8d9a0'), C(11, 8, 1, '#e8d9a0'), C(7, 11, 1, '#e8d9a0')] },
+    { name: 'crop_sprout', draw: [R(7, 8, 2, 5, '#4fa83c'), C(5, 8, 2, '#6cc653'), C(11, 8, 2, '#6cc653')] },
+    { name: 'turnip_growing', draw: [R(7, 6, 2, 7, '#3f8a3a'), C(4, 7, 3, '#4fa83c'), C(12, 7, 3, '#4fa83c'), C(8, 4, 3, '#6cc653')] },
+    { name: 'turnip_ripe', draw: [C(4, 5, 3, '#4fa83c'), C(12, 5, 3, '#4fa83c'), C(8, 3, 3, '#6cc653'), C(8, 11, 5, '#a86fc0'), C(8, 13, 3, '#f2e9f5')] },
+    { name: 'tomato_growing', draw: [R(7, 3, 2, 11, '#3f8a3a'), C(5, 6, 3, '#4fa83c'), C(11, 9, 3, '#4fa83c'), C(8, 4, 2, '#6cc653')] },
+    { name: 'tomato_ripe', draw: [R(7, 2, 2, 12, '#3f8a3a'), C(5, 5, 3, '#4fa83c'), C(11, 7, 3, '#4fa83c'), C(5, 9, 3, '#d63a28'), C(11, 11, 3, '#d63a28'), C(9, 4, 2, '#e85a3a')] },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));

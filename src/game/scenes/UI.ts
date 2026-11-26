@@ -1,6 +1,7 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TILE_SIZE } from '../config';
+import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import type { Game } from './Game';
@@ -13,6 +14,8 @@ export class UI extends Scene
     private info: GameObjects.Text;
     private slotGraphics: GameObjects.Graphics;
     private glyphs: GameObjects.Text[] = [];
+    private counts: GameObjects.Text[] = [];
+    private calendar: GameObjects.Text;
     private itemName: GameObjects.Text;
     private toast: GameObjects.Text;
 
@@ -23,7 +26,7 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk   Right-click: use tool (walks there)   E: use in front   1-9 / Wheel: select   ESC: pause   F2: debug', {
+        this.add.text(12, 10, 'Click: walk   Right-click: use / harvest / sleep   E: use in front   1-9 / Wheel: select   ESC: pause   F2: debug', {
             ...TEXT_STYLE, fontSize: 16
         });
 
@@ -31,6 +34,9 @@ export class UI extends Scene
             fontFamily: 'monospace', fontSize: 14, color: '#9ad1ff',
             stroke: '#000000', strokeThickness: 3
         });
+
+        this.calendar = this.add.text(GAME_WIDTH - 12, 32, '', { ...TEXT_STYLE, fontSize: 20, color: '#ffe066' })
+            .setOrigin(1, 0);
 
         this.createHotbar();
 
@@ -67,6 +73,8 @@ export class UI extends Scene
         const game = this.scene.get(SceneKey.Game) as Game;
         const { x, y } = game.player;
 
+        this.calendar.setText(`Day ${clock.day}   ${clock.timeLabel()}`);
+
         this.info.setText(
             `FPS ${Math.round(this.game.loop.actualFps)}  ` +
             `pos ${Math.round(x)},${Math.round(y)}  ` +
@@ -78,6 +86,7 @@ export class UI extends Scene
     {
         this.slotGraphics = this.add.graphics();
         this.glyphs = [];
+        this.counts = [];
 
         for (let i = 0; i < HOTBAR_SIZE; i++)
         {
@@ -87,6 +96,10 @@ export class UI extends Scene
             this.glyphs.push(
                 this.add.text(x + SLOT / 2, BAR_Y + SLOT / 2 + 2, '', { ...TEXT_STYLE, fontSize: 22, strokeThickness: 4 })
                     .setOrigin(0.5)
+            );
+            this.counts.push(
+                this.add.text(x + SLOT - 3, BAR_Y + SLOT - 1, '', { ...TEXT_STYLE, fontSize: 13 })
+                    .setOrigin(1, 1)
             );
         }
 
@@ -120,6 +133,7 @@ export class UI extends Scene
             g.strokeRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
 
             this.glyphs[i].setText(item?.glyph ?? '');
+            this.counts[i].setText(item && item.kind !== 'tool' ? String(hotbar.slots[i]?.count) : '');
         }
 
         this.itemName.setText(hotbar.selectedItem()?.name ?? '');

@@ -39,12 +39,18 @@ Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one ro
 
 `ground` (0) < `objects` (1) < player (10) < `above` (30). Debug overlays draw on top.
 
-## Farm soil
+## Farm soil and crops
 
 Maps only say **where** farming is possible: a ground tile flagged `tillable` (currently `dirt`) with nothing on
-the `objects` layer can be hoed. Tilled/watered soil is game state (`src/game/state/soil.ts`, per map), never
-written into the map file. The `soil_*` tiles are drawn from that state; don't use them in maps.
-Tool rules are in `src/game/systems/Farming.ts`.
+the `objects` layer can be hoed. Tilled/watered soil and crops are game state (`src/game/state/soil.ts`, per map),
+never written into the map file. The `soil_*` and crop tiles are drawn from that state; don't use them in maps.
+Rules for tools, planting, harvesting and beds are in `src/game/systems/Farming.ts`.
+
+A `bed` tile on the `objects` layer lets the player sleep (ends the day). Passing out at 02:00 wakes the player in
+map `house` at spawn `bed`.
+
+**Adding a crop:** an entry in `items/crops.ts`, its seed and produce items in `items/items.ts`, and its stage
+tiles appended to `TILES`.
 
 ## Checker
 
@@ -54,4 +60,4 @@ It exits with code 1 on any error. The game runs the same validation when it loa
 
 ## Not yet implemented
 
-NPCs and interactable objects (`npcs`, `interactables` lists), saving soil state, multiple tilesets/real art.
+NPCs and interactable objects (`npcs`, `interactables` lists), saving the game (soil, inventory, clock), multiple tilesets/real art.

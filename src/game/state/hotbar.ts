@@ -1,15 +1,29 @@
-import { HOTBAR_SIZE } from '../config';
-import { getItem, type ItemDef } from '../items/items';
+import { HOTBAR_SIZE } from '../config.ts';
+import { getItem, type ItemDef } from '../items/items.ts';
 
 /**
- * The player's hotbar. Module-level store (like debugStore) so the selection survives
- * scene restarts (map warps) and the HUD can subscribe to it.
+ * The player's inventory, shown as the hotbar. Module-level store (like debugStore) so it survives
+ * scene restarts (map warps) and the HUD can subscribe to it. Pure: no Phaser.
  */
 type Listener = () => void;
 
-const DEFAULT_SLOTS: (string | null)[] = ['hoe', 'watering_can', 'axe', 'pickaxe', 'scythe'];
+export interface Slot
+{
+    id: string;
+    count: number;
+}
 
-let slots: (string | null)[] = Array.from({ length: HOTBAR_SIZE }, (_, i) => DEFAULT_SLOTS[i] ?? null);
+const START_ITEMS: Slot[] = [
+    { id: 'hoe', count: 1 },
+    { id: 'watering_can', count: 1 },
+    { id: 'axe', count: 1 },
+    { id: 'pickaxe', count: 1 },
+    { id: 'scythe', count: 1 },
+    { id: 'turnip_seeds', count: 10 },
+    { id: 'tomato_seeds', count: 5 },
+];
+
+let slots: (Slot | null)[] = Array.from({ length: HOTBAR_SIZE }, (_, i) => START_ITEMS[i] ? { ...START_ITEMS[i] } : null);
 let selected = 0;
 const listeners = new Set<Listener>();
 
@@ -18,21 +32,32 @@ function emit ()
     listeners.forEach(listener => listener());
 }
 
+/** Slot an item would go into: an existing stack (tools don't stack), else the first empty one, else -1. */
+function slotFor (itemId: string): number
+{
+    if (getItem(itemId)?.kind !== 'tool')
+    {
+        const stack = slots.findIndex(slot => slot?.id === itemId);
+        if (stack >= 0) { return stack; }
+    }
+
+    return slots.indexOf(null);
+}
+
 export const hotbar = {
-    get slots (): readonly (string | null)[] { return slots; },
+    get slots (): readonly (Readonly<Slot> | null)[] { return slots; },
     get selected (): number { return selected; },
 
     /** The item in the selected slot, if any. */
     selectedItem (): ItemDef | undefined
     {
-        const id = slots[selected];
-        return id ? getItem(id) : undefined;
+        return this.itemAt(selected);
     },
 
     itemAt (index: number): ItemDef | undefined
     {
-        const id = slots[index];
-        return id ? getItem(id) : undefined;
+        const slot = slots[index];
+        return slot ? getItem(slot.id) : undefined;
     },
 
     select (index: number)
@@ -49,10 +74,30 @@ export const hotbar = {
         emit();
     },
 
-    setSlot (index: number, itemId: string | null)
+    canAdd (itemId: string): boolean
     {
-        if (index < 0 || index >= slots.length) { return; }
-        slots = slots.map((id, i) => (i === index ? itemId : id));
+        return slotFor(itemId) >= 0;
+    },
+
+    /** Put items in the inventory. Returns false if there is no room. */
+    add (itemId: string, count = 1): boolean
+    {
+        const index = slotFor(itemId);
+        if (index < 0) { return false; }
+
+        const slot = slots[index];
+        slots[index] = { id: itemId, count: (slot?.count ?? 0) + count };
+        emit();
+        return true;
+    },
+
+    /** Use up one of the selected item; the slot empties at zero. */
+    consumeSelected ()
+    {
+        const slot = slots[selected];
+        if (!slot) { return; }
+
+        slots[selected] = slot.count > 1 ? { id: slot.id, count: slot.count - 1 } : null;
         emit();
     },
 

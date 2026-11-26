@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EventBus } from './game/EventBus';
+import { clock } from './game/state/clock';
+import { hotbar } from './game/state/hotbar';
 import { soil } from './game/state/soil';
 import { MAP_NAMES } from './game/world/maps';
 import {
@@ -99,9 +101,18 @@ export function DebugPanel ()
                         onChange={e => debugStore.setState({ zoom: Number(e.target.value) })}
                     />
                 </label>
+                <label className="slider">
+                    <span>Time speed <b>{settings.timeScale}×</b></span>
+                    <input
+                        type="range" min={0} max={20} step={1}
+                        value={settings.timeScale}
+                        onChange={e => debugStore.setState({ timeScale: Number(e.target.value) })}
+                    />
+                </label>
                 <button onClick={() => debugStore.setState({
                     playerSpeed: DEFAULT_DEBUG_SETTINGS.playerSpeed,
                     zoom: DEFAULT_DEBUG_SETTINGS.zoom,
+                    timeScale: DEFAULT_DEBUG_SETTINGS.timeScale,
                 })}>
                     Reset tuning
                 </button>
@@ -123,7 +134,14 @@ export function DebugPanel ()
             <section>
                 <h3>Farm</h3>
                 <div className="buttons">
-                    <button onClick={() => soil.dryAll()}>Dry soil</button>
+                    <button onClick={() => clock.nextDay()}>Next day</button>
+                    <button onClick={() => clock.skip(60)}>+1 hour</button>
+                    <button onClick={() => soil.waterAll()}>Water all</button>
+                </div>
+                <div className="buttons">
+                    <button onClick={() => { hotbar.add('turnip_seeds', 10); hotbar.add('tomato_seeds', 10); }}>
+                        +10 seeds
+                    </button>
                     <button onClick={() => soil.clearAll()}>Clear tilled</button>
                 </div>
             </section>
@@ -159,7 +177,8 @@ export function DebugPanel ()
                     <pre>
 {`fps      ${Math.round(stats.fps)}
 map      ${stats.map}
-pos      ${Math.round(stats.x)}, ${Math.round(stats.y)}
+day      ${stats.day}  ${stats.time}
+pos     ${Math.round(stats.x)}, ${Math.round(stats.y)}
 tile     ${stats.tx}, ${stats.ty}
 path     ${stats.pathLength} waypoints
 facing   ${stats.facing}
@@ -170,6 +189,7 @@ cursor   ${stats.hover ? `${stats.hover.tx}, ${stats.hover.ty}${stats.hover.bloc
  objects ${stats.hover?.info?.objects ?? '-'}
  above   ${stats.hover?.info?.above ?? '-'}
  soil    ${stats.hover?.soil ?? '-'}
+ crop    ${stats.hover?.crop ?? '-'}
  warp    ${stats.hover?.info?.warp ?? '-'}`}
                     </pre>
                 ) : (

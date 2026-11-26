@@ -1,5 +1,4 @@
-// What each tool does to a farm tile. Pure rules (no Phaser, no state changes) so they're easy to test.
-import type { SoilChange, SoilState } from '../state/soil';
+// What happens when the player acts on a tile. Pure rules (no Phaser, no state changes) so they're easy to test.
 
 export interface FarmTile
 {
@@ -7,40 +6,66 @@ export interface FarmTile
     objects: string | null;
     /** The ground tile can be hoed (see `tillable` in world/tiles.ts). */
     tillable: boolean;
-    soil: SoilState | null;
+    soil: 'tilled' | 'watered' | null;
+    crop: { name: string; ripe: boolean } | null;
 }
 
-export interface ToolOutcome
+export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep';
+
+export interface Outcome
 {
-    /** Soil change to apply, or null if the swing does nothing. */
-    change: SoilChange | null;
+    /** What to do, or null if the action achieves nothing. */
+    effect: Effect | null;
     /** Short HUD message. */
     message: string;
 }
 
-const nothing = (message: string): ToolOutcome => ({ change: null, message });
-
-export function resolveTool (tool: { id: string; name: string }, tile: FarmTile): ToolOutcome
+export interface ActingItem
 {
-    switch (tool.id)
+    id: string;
+    name: string;
+    kind: 'tool' | 'seed' | 'produce';
+}
+
+const nothing = (message: string): Outcome => ({ effect: null, message });
+const does = (effect: Effect, message: string): Outcome => ({ effect, message });
+
+/** `item` is undefined for an empty hand. Beds and ripe crops work whatever you hold. */
+export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Outcome
+{
+    if (tile.objects === 'bed') { return does('sleep', 'Good night'); }
+
+    // The pickaxe digs things up instead of picking them.
+    if (tile.crop?.ripe && item?.id !== 'pickaxe') { return does('harvest', `Harvested ${tile.crop.name}`); }
+
+    if (!item) { return nothing(tile.crop ? `${tile.crop.name} is not ready yet` : 'Nothing here'); }
+
+    if (item.kind === 'seed')
+    {
+        if (!tile.soil) { return nothing('Till the soil first'); }
+        if (tile.crop) { return nothing('Something is already planted'); }
+        return does('plant', `Planted ${item.name}`);
+    }
+
+    switch (item.id)
     {
         case 'hoe':
             if (tile.soil) { return nothing('Already tilled'); }
             if (tile.objects) { return nothing(`Can't till: ${label(tile.objects)} is in the way`); }
             if (!tile.tillable) { return nothing(`Can't till ${label(tile.ground ?? 'this')}`); }
-            return { change: 'till', message: 'Tilled the soil' };
+            return does('till', 'Tilled the soil');
 
         case 'watering_can':
             if (!tile.soil) { return nothing('Nothing to water here'); }
             if (tile.soil === 'watered') { return nothing('Already watered'); }
-            return { change: 'water', message: 'Watered' };
+            return does('water', 'Watered');
 
         case 'pickaxe':
-            if (tile.soil) { return { change: 'clear', message: 'Removed tilled soil' }; }
+            if (tile.soil) { return does('clear', tile.crop ? `Dug up the ${tile.crop.name}` : 'Removed tilled soil'); }
             return nothing('Nothing to break here');
 
         default:
-            return nothing(`${tool.name}: nothing to do here`);
+            return nothing(`${item.name}: nothing to do here`);
     }
 }
 

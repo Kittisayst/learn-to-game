@@ -1,38 +1,45 @@
-// Farm soil state, per map. Kept apart from the map files (maps stay static data), so it survives
+// Farm soil and crops, per map. Kept apart from the map files (maps stay static data), so it survives
 // scene restarts (warps) and can later be saved/loaded as is. Pure: no Phaser.
+import { CROPS } from '../items/crops.ts';
 
 export type SoilState = 'tilled' | 'watered';
-export type SoilChange = 'till' | 'water' | 'clear';
 
-interface SoilCell
+export interface Crop
+{
+    id: string;
+    /** Watered nights so far (capped at the crop's growDays). */
+    days: number;
+}
+
+export interface SoilCell
 {
     x: number;
     y: number;
     state: SoilState;
+    crop: Crop | null;
 }
 
-/** Called once per changed tile; read the new state with `soil.stateAt`. */
+/** Called once per changed tile; read the new value with `soil.at`. */
 type Listener = (map: string, x: number, y: number) => void;
 
 const farms = new Map<string, Map<string, SoilCell>>();
 const listeners = new Set<Listener>();
-
-function cellsOf (map: string): Map<string, SoilCell>
-{
-    let cells = farms.get(map);
-    if (!cells) { farms.set(map, cells = new Map()); }
-    return cells;
-}
 
 function emit (map: string, x: number, y: number)
 {
     listeners.forEach(listener => listener(map, x, y));
 }
 
+function find (map: string, x: number, y: number): SoilCell | undefined
+{
+    return farms.get(map)?.get(`${x},${y}`);
+}
+
 export const soil = {
-    stateAt (map: string, x: number, y: number): SoilState | null
+    /** The tilled tile at x,y, or null for untouched ground. */
+    at (map: string, x: number, y: number): Readonly<SoilCell> | null
     {
-        return farms.get(map)?.get(`${x},${y}`)?.state ?? null;
+        return find(map, x, y) ?? null;
     },
 
     /** All tilled tiles of a map. */
@@ -41,37 +48,73 @@ export const soil = {
         return [...(farms.get(map)?.values() ?? [])];
     },
 
-    apply (map: string, x: number, y: number, change: SoilChange)
+    till (map: string, x: number, y: number)
     {
-        const cells = cellsOf(map);
-        const key = `${x},${y}`;
+        if (find(map, x, y)) { return; }
 
-        if (change === 'clear') { cells.delete(key); }
-        else { cells.set(key, { x, y, state: change === 'water' ? 'watered' : 'tilled' }); }
+        let cells = farms.get(map);
+        if (!cells) { farms.set(map, cells = new Map()); }
 
+        cells.set(`${x},${y}`, { x, y, state: 'tilled', crop: null });
         emit(map, x, y);
     },
 
-    /** A new day: watered soil dries out (stays tilled). */
-    dryAll ()
+    water (map: string, x: number, y: number)
+    {
+        const cell = find(map, x, y);
+        if (!cell) { return; }
+
+        cell.state = 'watered';
+        emit(map, x, y);
+    },
+
+    plant (map: string, x: number, y: number, cropId: string)
+    {
+        const cell = find(map, x, y);
+        if (!cell || cell.crop) { return; }
+
+        cell.crop = { id: cropId, days: 0 };
+        emit(map, x, y);
+    },
+
+    /** Remove the crop, keep the tilled soil. */
+    removeCrop (map: string, x: number, y: number)
+    {
+        const cell = find(map, x, y);
+        if (!cell?.crop) { return; }
+
+        cell.crop = null;
+        emit(map, x, y);
+    },
+
+    /** Back to untouched ground (crop included). */
+    clear (map: string, x: number, y: number)
+    {
+        if (farms.get(map)?.delete(`${x},${y}`)) { emit(map, x, y); }
+    },
+
+    /** Overnight: watered crops grow a day, then all soil dries out. */
+    newDay ()
     {
         farms.forEach((cells, map) => cells.forEach(cell =>
         {
             if (cell.state !== 'watered') { return; }
+
+            if (cell.crop) { cell.crop.days = Math.min(cell.crop.days + 1, CROPS[cell.crop.id].growDays); }
             cell.state = 'tilled';
             emit(map, cell.x, cell.y);
         }));
     },
 
+    waterAll ()
+    {
+        farms.forEach((cells, map) => cells.forEach(cell => this.water(map, cell.x, cell.y)));
+    },
+
     /** Remove all tilled soil on every map. */
     clearAll ()
     {
-        farms.forEach((cells, map) =>
-        {
-            const removed = [...cells.values()];
-            cells.clear();
-            removed.forEach(cell => emit(map, cell.x, cell.y));
-        });
+        farms.forEach((cells, map) => cells.forEach(cell => this.clear(map, cell.x, cell.y)));
     },
 
     subscribe (listener: Listener): () => void

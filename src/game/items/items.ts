@@ -1,7 +1,7 @@
 // Item registry. Pure data (no Phaser) so it can be shared by HUD, logic and the checker.
-// Add new items by appending to ITEMS; hotbar slots refer to them by id.
+// Add new items by appending to ITEMS; inventory slots refer to them by id.
 
-export type ItemKind = 'tool';
+export type ItemKind = 'tool' | 'seed' | 'produce';
 
 export interface ItemDef
 {
@@ -13,6 +13,8 @@ export interface ItemDef
     glyph: string;
     /** How long the player is locked in place while using it (ms). */
     useMs: number;
+    /** Seeds only: which crop (items/crops.ts) they plant. */
+    crop?: string;
 }
 
 export const ITEMS = {
@@ -21,6 +23,12 @@ export const ITEMS = {
     axe:          { id: 'axe',          name: 'Axe',          kind: 'tool', color: 0xc0504d, glyph: 'A', useMs: 350 },
     pickaxe:      { id: 'pickaxe',      name: 'Pickaxe',      kind: 'tool', color: 0x7f8c9a, glyph: 'P', useMs: 350 },
     scythe:       { id: 'scythe',       name: 'Scythe',       kind: 'tool', color: 0x6aa84f, glyph: 'S', useMs: 250 },
+
+    turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, glyph: 't', useMs: 150, crop: 'turnip' },
+    tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, glyph: 'm', useMs: 150, crop: 'tomato' },
+
+    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, glyph: 'T', useMs: 200 },
+    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, glyph: 'M', useMs: 200 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

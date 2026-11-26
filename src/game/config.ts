@@ -21,6 +21,11 @@ export const TOOL_REACH = 1;
 
 export const HOTBAR_SIZE = 9;
 
+// Day cycle. Minutes are counted from midnight, so 26:00 = 2 a.m.
+export const DAY_START_MINUTES = 6 * 60;
+export const DAY_END_MINUTES = 26 * 60; // pass out if still up
+export const MS_PER_TEN_MINUTES = 7000; // real time, as in Stardew (a full day is 14 min)
+
 /** EventBus names for gameplay -> HUD messages. */
 export const GameEvent = {
     Toast: 'game-toast', // Game -> UI: (text: string)

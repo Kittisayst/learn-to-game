@@ -1,12 +1,13 @@
 import { Math as PMath, Scene, Tilemaps } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
-import type { SoilState } from '../state/soil';
+import { cropTile } from '../items/crops';
+import type { SoilCell } from '../state/soil';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
 import { SOLID_TILE_INDICES, TILE_INDEX } from './tiles';
 
-/** Depths: ground < soil < objects < (player = 10) < above. Debug overlays sit in between / on top. */
-const DEPTH = { ground: 0, soil: 0.5, objects: 1, above: 30 } as const;
+/** Depths: ground < soil < crops < objects < (player = 10) < above. Debug overlays sit in between / on top. */
+const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as const;
 
 /** A parsed map turned into Phaser tilemap layers. Also acts as the pathfinding grid. */
 export class Level implements Grid
@@ -23,6 +24,7 @@ export class Level implements Grid
 
     private readonly data: ParsedMap;
     private readonly soilLayer: Tilemaps.TilemapLayer;
+    private readonly cropLayer: Tilemaps.TilemapLayer;
 
     constructor (scene: Scene, data: ParsedMap)
     {
@@ -38,18 +40,22 @@ export class Level implements Grid
         const objects = this.createLayer(scene, data.objects, DEPTH.objects, true);
         this.createLayer(scene, data.above, DEPTH.above, false);
 
-        // Starts empty; filled from the soil state via setSoil.
-        const empty = data.ground.map(row => row.map(() => -1));
-        this.soilLayer = this.createLayer(scene, empty, DEPTH.soil, false);
+        // Farm layers start empty; filled from the soil state via showSoil.
+        const empty = () => data.ground.map(row => row.map(() => -1));
+        this.soilLayer = this.createLayer(scene, empty(), DEPTH.soil, false);
+        this.cropLayer = this.createLayer(scene, empty(), DEPTH.crops, false);
 
         this.solidLayers = [ground, objects];
     }
 
-    /** Show (or remove) tilled soil on a tile. */
-    setSoil (tx: number, ty: number, state: SoilState | null)
+    /** Draw a farm tile as the soil state says (null = untouched ground). */
+    showSoil (tx: number, ty: number, cell: Readonly<SoilCell> | null)
     {
-        if (state) { this.soilLayer.putTileAt(TILE_INDEX[`soil_${state}`], tx, ty); }
+        if (cell) { this.soilLayer.putTileAt(TILE_INDEX[`soil_${cell.state}`], tx, ty); }
         else { this.soilLayer.removeTileAt(tx, ty); }
+
+        if (cell?.crop) { this.cropLayer.putTileAt(TILE_INDEX[cropTile(cell.crop.id, cell.crop.days)], tx, ty); }
+        else { this.cropLayer.removeTileAt(tx, ty); }
     }
 
     /** Out-of-bounds counts as solid. */

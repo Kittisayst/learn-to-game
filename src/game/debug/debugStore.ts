@@ -17,6 +17,7 @@ export interface DebugSettings
     showPhysics: boolean;    // Arcade physics bodies
     playerSpeed: number;
     zoom: number;
+    timeScale: number;       // in-game clock speed (0 = frozen)
 }
 
 export const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
@@ -29,6 +30,7 @@ export const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
     showPhysics: false,
     playerSpeed: PLAYER_SPEED,
     zoom: DEFAULT_ZOOM,
+    timeScale: 1,
 };
 
 /** Live numbers the Game scene publishes ~10x/second for the panel. */
@@ -40,7 +42,16 @@ export interface DebugStats
     y: number;
     tx: number;
     ty: number;
-    hover: { tx: number; ty: number; blocked: boolean; info: TileInfo | null; soil: SoilState | null } | null;
+    hover: {
+        tx: number;
+        ty: number;
+        blocked: boolean;
+        info: TileInfo | null;
+        soil: SoilState | null;
+        crop: string | null;
+    } | null;
+    day: number;
+    time: string;
     pathLength: number;
     facing: string;
     tool: string | null;

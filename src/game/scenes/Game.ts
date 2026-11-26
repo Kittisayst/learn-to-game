@@ -1,9 +1,11 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
-import { SceneKey, START_MAP } from '../config';
+import { GameEvent, SceneKey, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
+import { CROPS } from '../items/crops';
+import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { isOverHotbar } from '../state/hotbarLayout';
 import { soil } from '../state/soil';
@@ -16,12 +18,15 @@ import { loadMap } from '../world/maps';
 
 const STATS_INTERVAL_MS = 100;
 const FADE_MS = 180;
+const SLEEP_FADE_MS = 600;
 
 /** Data passed when (re)starting this scene: which map to enter and where. */
 export interface GameSceneData
 {
     map?: string;
     spawn?: string;
+    /** HUD message to show once the scene is up. */
+    toast?: string;
 }
 
 export class Game extends Scene
@@ -34,7 +39,8 @@ export class Game extends Scene
 
     private mapName = START_MAP;
     private spawnName = 'default';
-    private warping = false;
+    /** True during a fade (warp or end of day): input and time are on hold. */
+    private busy = false;
     private pointerInside = false;
     private statsTimer = 0;
 
@@ -47,12 +53,12 @@ export class Game extends Scene
     {
         this.mapName = data?.map ?? START_MAP;
         this.spawnName = data?.spawn ?? 'default';
-        this.warping = false;
+        this.busy = false;
         this.pointerInside = false;
         this.statsTimer = 0;
     }
 
-    create ()
+    create (data: GameSceneData)
     {
         this.cameras.main.setBackgroundColor('#1a1c2c');
         this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
@@ -62,10 +68,10 @@ export class Game extends Scene
         this.physics.world.setBounds(0, 0, this.level.widthPx, this.level.heightPx);
 
         // Soil lives in the state store; draw what's there and follow changes.
-        soil.cells(this.mapName).forEach(c => this.level.setSoil(c.x, c.y, c.state));
+        soil.cells(this.mapName).forEach(c => this.level.showSoil(c.x, c.y, c));
         const unsubscribeSoil = soil.subscribe((map, x, y) =>
         {
-            if (map === this.mapName) { this.level.setSoil(x, y, soil.stateAt(map, x, y)); }
+            if (map === this.mapName) { this.level.showSoil(x, y, soil.at(map, x, y)); }
         });
 
         // Player
@@ -88,7 +94,10 @@ export class Game extends Scene
         });
 
         this.input.mouse?.disableContextMenu(); // right click = use tool
-        this.actions = new ActionSystem(this, this.level, this.player, () => this.getHoverTile());
+        this.actions = new ActionSystem(this, this.level, this.player, {
+            getHover: () => this.getHoverTile(),
+            sleep: () => this.endDay(false),
+        });
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
         this.input.on('gameout', () => { this.pointerInside = false; });
@@ -119,6 +128,9 @@ export class Game extends Scene
         // HUD runs as its own scene on top of this one.
         this.scene.launch(SceneKey.UI);
 
+        const message = data?.toast;
+        if (message) { this.time.delayedCall(SLEEP_FADE_MS / 2, () => EventBus.emit(GameEvent.Toast, message)); }
+
         this.events.once('shutdown', () =>
         {
             unsubscribe();
@@ -140,6 +152,7 @@ export class Game extends Scene
         this.player.updateMovement(direction);
 
         this.checkWarps();
+        this.passTime(delta);
 
         const hover = this.getHoverTile();
         this.actions.update();
@@ -156,7 +169,7 @@ export class Game extends Scene
     /** Stepping onto a warp tile fades out and enters the target map at its spawn. */
     private checkWarps ()
     {
-        if (this.warping) { return; }
+        if (this.busy) { return; }
 
         const { x, y } = this.level.worldToTile(this.player.x, this.player.y);
         const warp = this.level.warpAt(x, y);
@@ -165,23 +178,66 @@ export class Game extends Scene
 
     private warpTo (warp: WarpJson)
     {
-        this.warping = true;
-        this.actions.enabled = false;
-        this.player.clearPath();
-        this.player.setVelocity(0, 0);
+        this.hold();
 
         const camera = this.cameras.main;
         camera.once('camerafadeoutcomplete', () =>
         {
             this.scene.restart({ map: warp.to, spawn: warp.spawn } satisfies GameSceneData);
         });
-        camera.fadeOut(FADE_MS, 0, 0, 0);
+        camera.fade(FADE_MS, 0, 0, 0, true); // force: a fade-in may still be running
+    }
+
+    /** Stop the player and input ahead of a fade. */
+    private hold ()
+    {
+        this.busy = true;
+        this.actions.enabled = false;
+        this.actions.cancel();
+        this.player.clearPath();
+        this.player.setVelocity(0, 0);
+    }
+
+    private passTime (delta: number)
+    {
+        if (this.busy) { return; }
+
+        clock.advance(delta * debugStore.getState().timeScale);
+        if (clock.isDayOver) { this.endDay(true); }
+    }
+
+    /** Fade to black, start the next day. Passing out (too late) also puts you back home. */
+    private endDay (passedOut: boolean)
+    {
+        if (this.busy) { return; }
+
+        this.hold();
+        this.player.lock(SLEEP_FADE_MS * 2);
+
+        const camera = this.cameras.main;
+        camera.once('camerafadeoutcomplete', () =>
+        {
+            clock.nextDay();
+
+            if (passedOut)
+            {
+                const toast = `You passed out... Day ${clock.day}`;
+                this.scene.restart({ map: 'house', spawn: 'bed', toast } satisfies GameSceneData);
+                return;
+            }
+
+            camera.fadeFrom(SLEEP_FADE_MS, 0, 0, 0, true);
+            this.busy = false;
+            this.actions.enabled = true;
+            EventBus.emit(GameEvent.Toast, `Day ${clock.day}`);
+        });
+        camera.fade(SLEEP_FADE_MS, 0, 0, 0, true);
     }
 
     /** Left click: walk to that tile (if reachable). Right click: use the selected tool there (walking up to it). */
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
-        if (this.warping || isOverHotbar(pointer.x, pointer.y)) { return; }
+        if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
 
         this.pointerInside = true;
 
@@ -243,17 +299,27 @@ export class Game extends Scene
                 ? {
                     ...hover,
                     info: this.level.tileInfo(hover.tx, hover.ty),
-                    soil: soil.stateAt(this.mapName, hover.tx, hover.ty),
+                    soil: soil.at(this.mapName, hover.tx, hover.ty)?.state ?? null,
+                    crop: this.describeCrop(hover.tx, hover.ty),
                 }
                 : null,
             pathLength: this.player.path.length,
             facing: this.player.facing,
             tool: hotbar.selectedItem()?.name ?? null,
+            day: clock.day,
+            time: clock.timeLabel(),
             target: this.actions.target
                 ? { tx: this.actions.target.tx, ty: this.actions.target.ty, source: this.actions.target.source }
                 : null,
         };
 
         EventBus.emit(DebugEvent.Stats, stats);
+    }
+
+    /** "turnip 1/3" for the debug panel. */
+    private describeCrop (tx: number, ty: number): string | null
+    {
+        const crop = soil.at(this.mapName, tx, ty)?.crop;
+        return crop ? `${crop.id} ${crop.days}/${CROPS[crop.id].growDays}` : null;
     }
 }

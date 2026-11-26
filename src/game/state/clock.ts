@@ -1,0 +1,52 @@
+// In-game calendar and time of day. Pure: no Phaser. The Game scene feeds it real time via `advance`,
+// so it stops while the game is paused.
+import { DAY_END_MINUTES, DAY_START_MINUTES, MS_PER_TEN_MINUTES } from '../config.ts';
+import { soil } from './soil.ts';
+
+let day = 1;
+let minutes = DAY_START_MINUTES; // since midnight; can pass 24:00
+let accumulator = 0;
+
+export const clock = {
+    get day (): number { return day; },
+    get minutes (): number { return minutes; },
+
+    /** True once it is too late to stay up. */
+    get isDayOver (): boolean { return minutes >= DAY_END_MINUTES; },
+
+    /** Let `ms` of real time pass. Time moves in 10-minute steps, like Stardew. */
+    advance (ms: number)
+    {
+        if (this.isDayOver) { return; }
+
+        accumulator += ms;
+        while (accumulator >= MS_PER_TEN_MINUTES && minutes < DAY_END_MINUTES)
+        {
+            accumulator -= MS_PER_TEN_MINUTES;
+            minutes += 10;
+        }
+    },
+
+    /** Debug: jump forward, stopping at the end of the day. */
+    skip (gameMinutes: number)
+    {
+        minutes = Math.min(minutes + gameMinutes, DAY_END_MINUTES);
+    },
+
+    /** Go to the next morning; crops grow and soil dries. */
+    nextDay ()
+    {
+        day++;
+        minutes = DAY_START_MINUTES;
+        accumulator = 0;
+        soil.newDay();
+    },
+
+    /** "06:00", "13:40", "01:50" (after midnight). */
+    timeLabel (): string
+    {
+        const hh = Math.floor(minutes / 60) % 24;
+        const mm = minutes % 60;
+        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    },
+};
