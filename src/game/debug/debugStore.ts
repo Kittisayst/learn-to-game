@@ -52,6 +52,7 @@ export interface DebugStats
     } | null;
     day: number;
     time: string;
+    savedAt: string | null;
     pathLength: number;
     facing: string;
     tool: string | null;
@@ -65,6 +66,8 @@ export const DebugEvent = {
     StopPlayer: 'debug-stop',      // panel -> Game
     ResetPlayer: 'debug-reset',    // panel -> Game
     LoadMap: 'debug-load-map',     // panel -> Game: (mapName)
+    SaveNow: 'debug-save',         // panel -> Game
+    NewGame: 'debug-new-game',     // panel -> Game: erase save and restart
 } as const;
 
 type Listener = () => void;

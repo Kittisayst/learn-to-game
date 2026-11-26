@@ -42,6 +42,19 @@ export const clock = {
         soil.newDay();
     },
 
+    /** Set the calendar (loading a save). */
+    restore (savedDay: number, savedMinutes: number)
+    {
+        day = savedDay;
+        minutes = savedMinutes;
+        accumulator = 0;
+    },
+
+    reset ()
+    {
+        this.restore(1, DAY_START_MINUTES);
+    },
+
     /** "06:00", "13:40", "01:50" (after midnight). */
     timeLabel (): string
     {

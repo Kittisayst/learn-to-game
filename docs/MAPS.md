@@ -52,6 +52,16 @@ map `house` at spawn `bed`.
 **Adding a crop:** an entry in `items/crops.ts`, its seed and produce items in `items/items.ts`, and its stage
 tiles appended to `TILES`.
 
+## Saving
+
+The game autosaves to `localStorage` (`src/game/state/save.ts`): on entering a map, every 5 seconds, when the day
+ends, on pause, and when the tab is hidden or closed. Saved: day and time, inventory, farm soil/crops of every map,
+and the player's map and tile. Maps themselves are not saved, so editing a map is safe: if the saved tile is no
+longer walkable the player appears at the `default` spawn. Soil is stored by tile coordinates, so moving farm
+ground in a map leaves saved soil where it was (use "New game" or "Clear tilled" in the debug panel).
+
+If the shape of the save data changes, bump `VERSION` there and convert old saves in `parseSave`.
+
 ## Checker
 
 `npm run map:check` validates: row widths, unknown legend chars/tiles, `default` spawn, spawns/warps in bounds and
@@ -60,4 +70,4 @@ It exits with code 1 on any error. The game runs the same validation when it loa
 
 ## Not yet implemented
 
-NPCs and interactable objects (`npcs`, `interactables` lists), saving the game (soil, inventory, clock), multiple tilesets/real art.
+NPCs and interactable objects (`npcs`, `interactables` lists), multiple tilesets/real art.

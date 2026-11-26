@@ -1,6 +1,10 @@
-import { Scene } from 'phaser';
+import { GameObjects, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
-import { GAME_HEIGHT, GAME_WIDTH, SceneKey } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, SceneKey, START_MAP } from '../config';
+import { saveGame } from '../state/save';
+import type { GameSceneData } from './Game';
+
+const CONFIRM_MS = 3000;
 
 export class MainMenu extends Scene
 {
@@ -18,16 +22,68 @@ export class MainMenu extends Scene
             stroke: '#000000', strokeThickness: 8
         }).setOrigin(0.5);
 
-        const prompt = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40, 'Press ENTER or click to start', {
-            fontFamily: 'Arial', fontSize: 22, color: '#e8c547'
-        }).setOrigin(0.5);
+        const save = saveGame.read();
 
-        this.tweens.add({ targets: prompt, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
+        if (!save)
+        {
+            const prompt = this.option(40, 'Press ENTER or click to start');
+            this.tweens.add({ targets: prompt, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
 
-        const start = () => this.scene.start(SceneKey.Game);
-        this.input.keyboard?.once('keydown-ENTER', start);
-        this.input.once('pointerdown', start);
+            this.input.keyboard?.once('keydown-ENTER', () => this.newGame());
+            this.input.once('pointerdown', () => this.newGame());
+        }
+        else
+        {
+            const resume = () =>
+            {
+                saveGame.load(save);
+                const { map, x, y } = save.player;
+                this.scene.start(SceneKey.Game, { map, at: { x, y } } satisfies GameSceneData);
+            };
+
+            this.option(40, `Continue — Day ${save.day}  (ENTER)`)
+                .setInteractive({ useHandCursor: true })
+                .on('pointerdown', resume);
+            this.input.keyboard?.once('keydown-ENTER', resume);
+
+            // Starting over erases the save, so it takes two presses.
+            const label = 'New game  (N)';
+            const fresh = this.option(84, label).setColor('#9aa0b8').setInteractive({ useHandCursor: true });
+            let armed = false;
+
+            const askNewGame = () =>
+            {
+                if (armed) { this.newGame(); return; }
+
+                armed = true;
+                fresh.setText('Erase the save? Press again').setColor('#ff6b6b');
+                this.time.delayedCall(CONFIRM_MS, () =>
+                {
+                    armed = false;
+                    fresh.setText(label).setColor('#9aa0b8');
+                });
+            };
+
+            fresh.on('pointerdown', askNewGame);
+            this.input.keyboard?.on('keydown-N', (event: KeyboardEvent) =>
+            {
+                if (!event.repeat) { askNewGame(); }
+            });
+        }
 
         EventBus.emit('current-scene-ready', this);
+    }
+
+    private option (offsetY: number, text: string): GameObjects.Text
+    {
+        return this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + offsetY, text, {
+            fontFamily: 'Arial', fontSize: 22, color: '#e8c547'
+        }).setOrigin(0.5);
+    }
+
+    private newGame ()
+    {
+        saveGame.startNew();
+        this.scene.start(SceneKey.Game, { map: START_MAP, spawn: 'default' } satisfies GameSceneData);
     }
 }

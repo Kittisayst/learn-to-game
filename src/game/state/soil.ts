@@ -117,6 +117,28 @@ export const soil = {
         farms.forEach((cells, map) => cells.forEach(cell => this.clear(map, cell.x, cell.y)));
     },
 
+    /** Copy of every farm, for saving. */
+    snapshot (): Record<string, SoilCell[]>
+    {
+        return Object.fromEntries([...farms].map(([map, cells]) =>
+            [map, [...cells.values()].map(c => ({ ...c, crop: c.crop && { ...c.crop } }))]));
+    },
+
+    /** Replace everything (loading a save). Listeners are not told: restart the scene afterwards. */
+    restore (saved: Record<string, SoilCell[]>)
+    {
+        farms.clear();
+        for (const [map, cells] of Object.entries(saved))
+        {
+            farms.set(map, new Map(cells.map(c => [`${c.x},${c.y}`, { ...c, crop: c.crop && { ...c.crop } }])));
+        }
+    },
+
+    reset ()
+    {
+        this.restore({});
+    },
+
     subscribe (listener: Listener): () => void
     {
         listeners.add(listener);

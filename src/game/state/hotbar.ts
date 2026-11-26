@@ -23,7 +23,10 @@ const START_ITEMS: Slot[] = [
     { id: 'tomato_seeds', count: 5 },
 ];
 
-let slots: (Slot | null)[] = Array.from({ length: HOTBAR_SIZE }, (_, i) => START_ITEMS[i] ? { ...START_ITEMS[i] } : null);
+const startSlots = (): (Slot | null)[] =>
+    Array.from({ length: HOTBAR_SIZE }, (_, i) => (START_ITEMS[i] ? { ...START_ITEMS[i] } : null));
+
+let slots = startSlots();
 let selected = 0;
 const listeners = new Set<Listener>();
 
@@ -98,6 +101,22 @@ export const hotbar = {
         if (!slot) { return; }
 
         slots[selected] = slot.count > 1 ? { id: slot.id, count: slot.count - 1 } : null;
+        emit();
+    },
+
+    /** Replace the inventory (loading a save). */
+    restore (saved: readonly (Slot | null)[], savedSelected: number)
+    {
+        slots = Array.from({ length: HOTBAR_SIZE }, (_, i) => (saved[i] ? { ...saved[i] } : null));
+        selected = savedSelected;
+        emit();
+    },
+
+    /** Back to the starting items. */
+    reset ()
+    {
+        slots = startSlots();
+        selected = 0;
         emit();
     },
 

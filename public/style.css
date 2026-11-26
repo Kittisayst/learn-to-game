@@ -77,6 +77,11 @@ html, body {
     color: #4dd0ff;
 }
 
+.debug-panel button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .debug-open {
     position: fixed;
     top: 8px;

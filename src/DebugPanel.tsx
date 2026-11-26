@@ -45,6 +45,15 @@ export function DebugPanel ()
     const stats = useDebugStats();
     const [open, setOpen] = useState(true);
     const [teleportTile, setTeleportTile] = useState({ x: 2, y: 2 });
+    const [confirmNewGame, setConfirmNewGame] = useState(false);
+
+    // "New game" erases the save, so the first click only arms the button.
+    useEffect(() =>
+    {
+        if (!confirmNewGame) { return; }
+        const timer = setTimeout(() => setConfirmNewGame(false), 3000);
+        return () => clearTimeout(timer);
+    }, [confirmNewGame]);
 
     // F2 toggles the panel.
     useEffect(() =>
@@ -147,6 +156,23 @@ export function DebugPanel ()
             </section>
 
             <section>
+                <h3>Save</h3>
+                <div className="buttons">
+                    <button disabled={!stats} onClick={() => EventBus.emit(DebugEvent.SaveNow)}>Save now</button>
+                    <button
+                        disabled={!stats}
+                        onClick={() =>
+                        {
+                            if (confirmNewGame) { EventBus.emit(DebugEvent.NewGame); }
+                            setConfirmNewGame(!confirmNewGame);
+                        }}
+                    >
+                        {confirmNewGame ? 'Erase save? Click again' : 'New game'}
+                    </button>
+                </div>
+            </section>
+
+            <section>
                 <h3>Player</h3>
                 <div className="teleport">
                     <label>tile x
@@ -178,6 +204,7 @@ export function DebugPanel ()
 {`fps      ${Math.round(stats.fps)}
 map      ${stats.map}
 day      ${stats.day}  ${stats.time}
+saved    ${stats.savedAt ?? '-'}
 pos     ${Math.round(stats.x)}, ${Math.round(stats.y)}
 tile     ${stats.tx}, ${stats.ty}
 path     ${stats.pathLength} waypoints

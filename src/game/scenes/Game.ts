@@ -8,23 +8,27 @@ import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { isOverHotbar } from '../state/hotbarLayout';
+import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
 import { ActionSystem } from '../systems/ActionSystem';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import type { WarpJson } from '../world/MapData';
 import { Level } from '../world/Level';
-import { loadMap } from '../world/maps';
+import { loadMap, MAP_NAMES } from '../world/maps';
 
 const STATS_INTERVAL_MS = 100;
 const FADE_MS = 180;
 const SLEEP_FADE_MS = 600;
+const AUTOSAVE_MS = 5000;
 
 /** Data passed when (re)starting this scene: which map to enter and where. */
 export interface GameSceneData
 {
     map?: string;
     spawn?: string;
+    /** Exact tile to appear on (loading a save). Falls back to the spawn if it isn't walkable. */
+    at?: { x: number; y: number };
     /** HUD message to show once the scene is up. */
     toast?: string;
 }
@@ -43,6 +47,8 @@ export class Game extends Scene
     private busy = false;
     private pointerInside = false;
     private statsTimer = 0;
+    private autosaveTimer = 0;
+    private saveFailed = false;
 
     constructor ()
     {
@@ -51,11 +57,13 @@ export class Game extends Scene
 
     init (data: GameSceneData)
     {
-        this.mapName = data?.map ?? START_MAP;
+        // A save may name a map that no longer exists.
+        this.mapName = data?.map && MAP_NAMES.includes(data.map) ? data.map : START_MAP;
         this.spawnName = data?.spawn ?? 'default';
         this.busy = false;
         this.pointerInside = false;
         this.statsTimer = 0;
+        this.autosaveTimer = 0;
     }
 
     create (data: GameSceneData)
@@ -75,7 +83,10 @@ export class Game extends Scene
         });
 
         // Player
-        const spawn = this.level.spawnPoint(this.spawnName);
+        const at = data?.at;
+        const spawn = at && !this.level.isBlocked(at.x, at.y) && !this.level.warpAt(at.x, at.y)
+            ? this.level.tileCenter(at.x, at.y)
+            : this.level.spawnPoint(this.spawnName);
         this.player = new Player(this, spawn.x, spawn.y);
         this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
 
@@ -89,6 +100,7 @@ export class Game extends Scene
         this.input.keyboard?.on('keydown-ESC', (event: KeyboardEvent) =>
         {
             if (event.repeat) { return; }
+            this.save();
             this.scene.launch(SceneKey.Pause);
             this.scene.pause();
         });
@@ -119,11 +131,38 @@ export class Game extends Scene
         const onReset = () => this.scene.restart({ map: this.mapName, spawn: 'default' } satisfies GameSceneData);
         const onLoadMap = (name: string) => this.scene.restart({ map: name, spawn: 'default' } satisfies GameSceneData);
 
+        const onSaveNow = () =>
+        {
+            this.save();
+            EventBus.emit(GameEvent.Toast, 'Game saved');
+        };
+        const onNewGame = () =>
+        {
+            saveGame.startNew();
+            this.scene.stop(SceneKey.Pause);
+            this.scene.restart({ map: START_MAP, spawn: 'default', toast: 'New game' } satisfies GameSceneData);
+        };
+
+        // Save when the tab is closed, reloaded or put in the background.
+        const onPageHide = () => this.save();
+        const onVisibility = () => { if (document.visibilityState === 'hidden') { this.save(); } };
+        window.addEventListener('pagehide', onPageHide);
+        document.addEventListener('visibilitychange', onVisibility);
+        const removePageListeners = () =>
+        {
+            window.removeEventListener('pagehide', onPageHide);
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+        // Destroying the whole game (React remount) doesn't fire "shutdown".
+        this.events.once('destroy', removePageListeners);
+
         const unsubscribe = debugStore.subscribe(applySettings);
         EventBus.on(DebugEvent.Teleport, onTeleport);
         EventBus.on(DebugEvent.StopPlayer, onStop);
         EventBus.on(DebugEvent.ResetPlayer, onReset);
         EventBus.on(DebugEvent.LoadMap, onLoadMap);
+        EventBus.on(DebugEvent.SaveNow, onSaveNow);
+        EventBus.on(DebugEvent.NewGame, onNewGame);
 
         // HUD runs as its own scene on top of this one.
         this.scene.launch(SceneKey.UI);
@@ -139,10 +178,29 @@ export class Game extends Scene
             EventBus.off(DebugEvent.StopPlayer, onStop);
             EventBus.off(DebugEvent.ResetPlayer, onReset);
             EventBus.off(DebugEvent.LoadMap, onLoadMap);
+            EventBus.off(DebugEvent.SaveNow, onSaveNow);
+            EventBus.off(DebugEvent.NewGame, onNewGame);
+            removePageListeners();
             this.scene.stop(SceneKey.UI);
         });
 
         EventBus.emit('current-scene-ready', this);
+        this.writeSave(); // entering a map is a checkpoint
+    }
+
+    /** Save now, unless a fade is in progress (the player may be on a warp or mid-sleep). */
+    save ()
+    {
+        if (!this.busy) { this.writeSave(); }
+    }
+
+    private writeSave ()
+    {
+        const tile = this.level.worldToTile(this.player.x, this.player.y);
+        const ok = saveGame.write({ map: this.mapName, x: tile.x, y: tile.y });
+
+        if (!ok && !this.saveFailed) { EventBus.emit(GameEvent.Toast, 'Could not save the game'); }
+        this.saveFailed = !ok;
     }
 
     update (_time: number, delta: number)
@@ -153,6 +211,13 @@ export class Game extends Scene
 
         this.checkWarps();
         this.passTime(delta);
+
+        this.autosaveTimer += delta;
+        if (this.autosaveTimer >= AUTOSAVE_MS)
+        {
+            this.autosaveTimer = 0;
+            this.save();
+        }
 
         const hover = this.getHoverTile();
         this.actions.update();
@@ -226,6 +291,7 @@ export class Game extends Scene
                 return;
             }
 
+            this.writeSave();
             camera.fadeFrom(SLEEP_FADE_MS, 0, 0, 0, true);
             this.busy = false;
             this.actions.enabled = true;
@@ -308,6 +374,7 @@ export class Game extends Scene
             tool: hotbar.selectedItem()?.name ?? null,
             day: clock.day,
             time: clock.timeLabel(),
+            savedAt: saveGame.lastSavedAt?.toLocaleTimeString() ?? null,
             target: this.actions.target
                 ? { tx: this.actions.target.tx, ty: this.actions.target.ty, source: this.actions.target.source }
                 : null,
