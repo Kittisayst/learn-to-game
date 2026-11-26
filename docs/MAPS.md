@@ -74,7 +74,8 @@ tiles above the footprint, so leave room; it fades when the player is behind it.
 Outdoor maps (`"border": true`) darken through the evening; interiors only a little. Colours and hours are in
 `world/daylight.ts`, drawing in `systems/Lighting.ts`. Light comes from `lamp` tiles (legend `L`, also a craftable
 and shop item the player can place), building windows (listed per type in `world/buildings.ts`; shops go dark at
-20:00, neighbours at midnight), the farm stall, the smithy's forge, and the player.
+20:00, neighbours at midnight), the farm stall, the smithy's forge, torches the player has stuck in the ground
+(walked past, not blocking) and the player, who sees little without a torch in hand.
 
 ## Wild creatures
 

@@ -67,6 +67,16 @@ describe('crafting', () =>
         assert.equal(hotbar.count('wood'), 0);
     });
 
+    test('one piece of wood makes two torches, which can be walked past', () =>
+    {
+        hotbar.add('wood', 1);
+        hotbar.add('fiber', 2);
+        assert.equal(craft(recipe('torch')).ok, true);
+        assert.equal(hotbar.count('torch'), 2);
+        assert.equal(getItem('torch')!.kind, 'placeable');
+        assert.notEqual(TILES[TILE_INDEX[getItem('torch')!.tile!]].solid, true);
+    });
+
     test('every fence and the gate can be made, placed and blocks', () =>
     {
         for (const id of ['fence', 'hard_fence', 'stone_fence', 'iron_fence', 'gate'])

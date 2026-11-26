@@ -82,6 +82,8 @@ export const TextureKey = {
     Buildings: 'buildings',
     /** Atlas of hen frames, facing left. */
     Chicken: 'chicken',
+    /** Torch frames: held (0, 1) and standing (2, 3). */
+    Torch: 'torch',
     /** Atlas of connecting fences and the gate. */
     Fences: 'fences',
     /** Atlas of wild creatures, facing left. */

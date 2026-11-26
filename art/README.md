@@ -27,6 +27,16 @@ Copy-Item art/out/tiles.png, art/out/tiles.json public/assets/
 
 `art/out/_preview/board.png` shows ground tiles repeated and objects side by side.
 
+## Torch
+
+`torch.px.js` → `public/assets/torch.png` (16×16 frames: held a, b, standing a, b). Held a is repeated as the `torch`
+icon in `items.px.js`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/torch.px.js --out art/out
+Copy-Item art/out/torch.png public/assets/torch.png
+```
+
 ## Villagers
 
 `npcs.px.js` (reuses the farmer's parts from `player.px.js`) → `public/assets/npcs.png` + `npcs.json`.

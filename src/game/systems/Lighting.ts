@@ -1,11 +1,12 @@
 // Day and night on screen. A canvas the size of the view is filled with the sky's colour each frame and has
-// holes of light cut out of it around lamps, lit windows and the player; windows also glow.
+// holes of light cut out of it around lamps, torches, lit windows and the player; windows also glow.
 // Colours and hours are in world/daylight.ts.
 import { GameObjects, Scene, Textures } from 'phaser';
 import { EventBus } from '../EventBus';
 import { GameEvent, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { clock } from '../state/clock';
+import { hotbar } from '../state/hotbar';
 import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
 import { glowAt, isLit, overcast, skyAt, type LightKind } from '../world/daylight';
@@ -17,6 +18,9 @@ const TEXTURE = 'daylight';
 const MARGIN = 12;
 /** Indoors it only gets this much as dark. */
 const INDOORS = 0.35;
+/** How far the player sees by: empty-handed it is barely their own feet, so a torch matters. */
+const OWN_GLOW = 20;
+const CARRIED_TORCH = 78;
 
 export interface Light
 {
@@ -26,6 +30,8 @@ export interface Light
     kind: LightKind;
     /** Lamps and fires waver a little. */
     flicker?: boolean;
+    /** Offsets the wavering; by default taken from `x`, which would stutter for a light that moves. */
+    phase?: number;
 }
 
 interface Window
@@ -92,13 +98,13 @@ export class Lighting
         {
             const lights = [
                 ...this.level.lights().filter(light => isLit(light.kind, minutes)),
-                { x: this.player.x, y: this.player.y - 8, radius: 38, kind: 'always' } as Light,
+                this.ownLight(),
             ].filter(l => l.x + l.radius > left && l.x - l.radius < left + width
                 && l.y + l.radius > top && l.y - l.radius < top + height);
 
             const pool = (light: Light, inner: string, outer: string) =>
             {
-                const radius = light.radius * (light.flicker ? 1 + 0.04 * Math.sin(time / 130 + light.x) : 1);
+                const radius = light.radius * (light.flicker ? 1 + 0.04 * Math.sin(time / 130 + (light.phase ?? light.x)) : 1);
                 const x = light.x - left;
                 const y = light.y - top;
                 const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
@@ -118,6 +124,16 @@ export class Lighting
 
         canvas.refresh();
         this.overlay.setPosition(left, top).setVisible(true);
+    }
+
+    /** What the player carries with them: a torch if one is in hand. */
+    private ownLight (): Light
+    {
+        const torch = hotbar.selectedItem()?.id === 'torch';
+        return {
+            x: this.player.x, y: this.player.y - 8, kind: 'always',
+            radius: torch ? CARRIED_TORCH : OWN_GLOW, flicker: torch, phase: 0,
+        };
     }
 
     /** The canvas, made again when the view changes size (debug zoom). */
@@ -155,3 +171,7 @@ export function drawPane (g: GameObjects.Graphics, x: number, y: number, w: numb
 /** The light of a lamp standing on a tile. */
 export const lampLight = (tx: number, ty: number): Light =>
     ({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.25) * TILE_SIZE, radius: 52, kind: 'always', flicker: true });
+
+/** The light of a torch stuck in a tile: smaller than a lamp's. */
+export const torchLight = (tx: number, ty: number): Light =>
+    ({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.3) * TILE_SIZE, radius: 48, kind: 'always', flicker: true });

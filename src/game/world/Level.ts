@@ -6,7 +6,7 @@ import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
 import type { Spot } from '../critters/brain';
 import type { Habitat } from '../critters/species';
-import { drawPane, lampLight, type Light } from '../systems/Lighting';
+import { drawPane, lampLight, torchLight, type Light } from '../systems/Lighting';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import type { LightKind } from './daylight';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
@@ -25,6 +25,9 @@ const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as con
 const CROWN = { side: 1, up: 3 };
 /** The shop stall is three shop_stall tiles in a row, with its sprite reaching two tiles above them. */
 const STALL_UP = 2;
+/** Frames of a standing torch in torch.png, and how long each shows. */
+const TORCH_FRAMES = [2, 3];
+const FLICKER_MS = 160;
 
 /** Where the clumps of one grass tile sit, from its centre: one behind whoever stands there, two in front. */
 const CLUMPS = [{ dx: 1, foot: 1 }, { dx: -4, foot: 8 }, { dx: 4, foot: 7 }];
@@ -74,6 +77,8 @@ export class Level implements Grid
     private readonly cleared = new Set<string>();
     /** "x,y" -> tile name of what the player has put down. */
     private readonly built = new Map<string, string>();
+    /** "x,y" -> the burning torch drawn on that tile. */
+    private readonly torches = new Map<string, GameObjects.Image>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
     private readonly villagers = new Map<string, TilePoint & { standing: boolean }>();
 
@@ -288,6 +293,7 @@ export class Level implements Grid
         {
             const [x, y] = key.split(',').map(Number);
             if (tile === 'lamp') { lamps.push(lampLight(x, y)); }
+            if (tile === 'torch') { lamps.push(torchLight(x, y)); }
         }
         return [...this.fixedLights, ...lamps];
     }
@@ -394,10 +400,16 @@ export class Level implements Grid
         return (tx * 7 + ty * 13) % 5 < 3 ? 'pine' : 'oak';
     }
 
-    /** Per frame: move the water. */
+    /** Per frame: move the water and the torch flames. */
     animate (time: number)
     {
         this.water.update(time);
+        const beat = Math.floor(time / FLICKER_MS);
+        for (const torch of this.torches.values())
+        {
+            // Neighbours flicker out of step.
+            torch.setFrame(TORCH_FRAMES[(beat + Math.floor(torch.x / TILE_SIZE)) % TORCH_FRAMES.length]);
+        }
     }
 
     /** Per frame: see through a tree crown or stall that is hiding the player. */
@@ -485,7 +497,7 @@ export class Level implements Grid
         {
             this.built.set(key, tileName);
             const tile = this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
-            if (isFenceOrGate(tileName)) { tile.setAlpha(0); }
+            if (isFenceOrGate(tileName) || tileName === 'torch') { tile.setAlpha(0); } // drawn as sprites
         }
         else if (this.built.delete(key))
         {
@@ -493,6 +505,20 @@ export class Level implements Grid
             this.objectLayer.removeTileAt(tx, ty);
         }
         this.fences.refresh(tx, ty);
+        this.showTorch(tx, ty, tileName === 'torch');
+    }
+
+    /** A torch is a sprite sorted with the characters, so one can walk behind it. */
+    private showTorch (tx: number, ty: number, standing: boolean)
+    {
+        const key = `${tx},${ty}`;
+        this.torches.get(key)?.destroy();
+        this.torches.delete(key);
+        if (!standing) { return; }
+
+        const { x, y } = this.tileCenter(tx, ty);
+        this.torches.set(key, this.objectLayer.scene.add.image(x, y, TextureKey.Torch, TORCH_FRAMES[0])
+            .setDepth(actorDepth(y)));
     }
 
     /**

@@ -82,6 +82,7 @@ export const TILES: TileDef[] = [
     { name: 'fence_iron', solid: true },
     { name: 'gate', solid: true },
     { name: 'gate_open' },
+    { name: 'torch' }, // walked past; the flame is a sprite (world/Level.ts)
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));

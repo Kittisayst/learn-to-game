@@ -11,6 +11,7 @@ pal({
     c: "#e4d5b5", C: "#c3ae8a", x: "#f4ead2",       // paper
     r: "#d9432f", R: "#9c2f2a", o: "#f0765a",       // red
     h: "#b07ac4", H: "#855a9c", y: "#f2c94c",       // turnip, gold
+    F: "#f58a2a",                                   // flame
 })
 
 const icon = { w: 14, h: 14, outline: "k" }
@@ -197,6 +198,17 @@ sprite("old_boot", icon,
     rect(3, 1, 5, 9, "N"), vline(3, 1, 9, "n"), hline(3, 1, 5, "m"), rect(3, 8, 10, 4, "N"), hline(7, 8, 4, "n"),
     hline(2, 12, 12, "k"), px(5, 3, "c"), px(5, 5, "c"), px(5, 7, "c"), px(11, 10, "v"), px(1, 13, "v"))
 
+// the torch as held (hand_a in torch.px.js)
+sprite("_flame", `
+...r...
+...F...
+..FFF..
+.FFyFF.
+.FyyyF.
+.FyxyF.
+..FyF..`)
+sprite("torch", icon, line(1, 12, 7, 7, "N", 2), line(1, 12, 7, 7, "n"), rect(6, 6, 4, 3, "N"), stamp("_flame", 5, 0))
+
 sheet("items", [
     "hoe", "watering_can", "axe", "pickaxe", "scythe",
     "turnip_seeds", "tomato_seeds", "turnip", "tomato",
@@ -208,4 +220,5 @@ sheet("items", [
     "lamp",
     "net", "butterfly", "firefly", "cricket",
     "hard_fence", "stone_fence", "iron_fence", "gate",
+    "torch",
 ], { cols: 5, pad: 0 })

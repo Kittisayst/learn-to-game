@@ -59,6 +59,8 @@ drive `systems/Critters.ts`; habitats come from `Level.habitats()`.
 **Feedback.** `audio/sfx.ts` synthesizes every sound with WebAudio (no audio files; `renderSound` also works on an
 `OfflineAudioContext` to measure levels). `systems/Effects.ts` is cosmetic only. Tool effects are applied when the
 swing lands (`IMPACT_AT`), not on click, so a test must step past `useMs`.
+The item in hand is drawn by `systems/HeldItem.ts` from `entities/held.ts` (pure: position, mirroring and
+behind/in front per facing); it hides while the player is locked or fishing.
 
 **Villagers.** Defined with daily schedules in `npcs/npcs.ts` and moved by `systems/Villagers.ts` (maps don't list them); `dialogue/runner.ts` (pure) walks the JSON graphs and
 reaches the game only through its `World` interface (`dialogue/world.ts`). All text is string ids.

@@ -23,6 +23,7 @@ import { weather } from '../state/weather';
 import { ActionSystem } from '../systems/ActionSystem';
 import { Critters } from '../systems/Critters';
 import { Fishing } from '../systems/Fishing';
+import { HeldItem } from '../systems/HeldItem';
 import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
 import { NetCatching } from '../systems/NetCatching';
@@ -161,6 +162,7 @@ export class Game extends Scene
         this.villagers = new Villagers(this, this.level, this.player);
         this.hens = new Hens(this, this.level);
         this.fishing = new Fishing(this, this.level, this.player);
+        new HeldItem(this, this.player, () => this.busy || this.fishing.active);
         this.lighting = new Lighting(this, this.level, this.player);
         this.rain = new Rain(this, this.level);
         this.critters = new Critters(this, this.level);

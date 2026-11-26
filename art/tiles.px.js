@@ -267,6 +267,10 @@ draw("fence_iron", { base: "fence", swap: { m: "S", n: "k", N: "k" } })
 draw("gate", full, rect(1, 4, 14, 10, "k"), rect(2, 5, 12, 8, "n"), hline(2, 7, 12, "N"), hline(2, 11, 12, "N"))
 draw("gate_open", full, rect(1, 3, 4, 12, "k"), rect(2, 4, 2, 10, "n"), rect(12, 3, 3, 12, "k"), rect(13, 4, 1, 10, "n"))
 
+// a torch pushed into the ground; the game draws the burning one from torch.px.js over this stand-in
+draw("torch", full,
+    rect(6, 8, 4, 8, "k"), vline(7, 9, 6, "n"), vline(8, 9, 6, "N"), rect(5, 2, 6, 7, "k"), rect(6, 3, 4, 5, "o"), rect(7, 5, 2, 3, "y"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -283,6 +287,7 @@ const ORDER = [
     "potato_growing", "potato_ripe", "pumpkin_growing", "pumpkin_ripe",
     "lamp",
     "fence_hard", "fence_stone", "fence_iron", "gate", "gate_open",
+    "torch",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 
