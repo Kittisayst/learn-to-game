@@ -1,4 +1,5 @@
 import { Scene } from 'phaser';
+import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH, SceneKey } from '../config';
 import type { Game } from './Game';
 
@@ -21,6 +22,23 @@ export class Pause extends Scene
         this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 32, 'ESC: resume   Q: save and go to main menu', {
             fontFamily: 'Arial', fontSize: 20, color: '#e8c547'
         }).setOrigin(0.5);
+
+        const sound = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 68, '', {
+            fontFamily: 'Arial', fontSize: 18, color: '#ffffff'
+        }).setOrigin(0.5);
+        const showSound = () => sound.setText(
+            `Sound: ${sfx.muted ? 'off' : `${Math.round(sfx.volume * 100)}%`}    Left / Right: volume    M: mute`);
+        showSound();
+
+        const change = (apply: () => void) => () =>
+        {
+            apply();
+            showSound();
+            sfx.play('coin'); // hear the new level
+        };
+        this.input.keyboard?.on('keydown-LEFT', change(() => sfx.setVolume(sfx.volume - 0.1)));
+        this.input.keyboard?.on('keydown-RIGHT', change(() => sfx.setVolume(sfx.volume + 0.1)));
+        this.input.keyboard?.on('keydown-M', change(() => sfx.toggleMute()));
 
         this.input.keyboard?.on('keydown-ESC', (event: KeyboardEvent) =>
         {

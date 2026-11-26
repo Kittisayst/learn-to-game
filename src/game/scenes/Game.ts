@@ -1,5 +1,6 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
+import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GameEvent, SceneKey, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
@@ -268,6 +269,7 @@ export class Game extends Scene
     private warpTo (warp: WarpJson)
     {
         this.hold();
+        sfx.play('door');
 
         const camera = this.cameras.main;
         camera.once('camerafadeoutcomplete', () =>
@@ -307,6 +309,8 @@ export class Game extends Scene
         camera.once('camerafadeoutcomplete', () =>
         {
             const sales = clock.nextDay();
+            sfx.play('newday');
+            if (sales.total > 0) { sfx.play('coin', 0.9); }
             const earned = sales.total > 0 ? ` — sold ${sales.count} for ${sales.total}g` : '';
 
             if (passedOut)

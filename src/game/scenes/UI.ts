@@ -1,5 +1,6 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
+import { sfx } from '../audio/sfx';
 import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
@@ -19,6 +20,7 @@ export class UI extends Scene
     private calendar: GameObjects.Text;
     private money: GameObjects.Text;
     private itemName: GameObjects.Text;
+    private selected = hotbar.selected;
     private toast: GameObjects.Text;
 
     constructor ()
@@ -42,6 +44,7 @@ export class UI extends Scene
         this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
             .setOrigin(1, 0);
 
+        this.selected = hotbar.selected;
         this.createHotbar();
 
         this.toast = this.add.text(GAME_WIDTH / 2, BAR_Y - 40, '', { ...TEXT_STYLE, fontSize: 16 })
@@ -62,7 +65,12 @@ export class UI extends Scene
             if (slot >= 0) { hotbar.select(slot); }
         });
 
-        const unsubscribe = hotbar.subscribe(() => this.refreshHotbar());
+        const unsubscribe = hotbar.subscribe(() =>
+        {
+            if (hotbar.selected !== this.selected) { sfx.play('select'); }
+            this.selected = hotbar.selected;
+            this.refreshHotbar();
+        });
         EventBus.on(GameEvent.Toast, onToast);
 
         this.events.once('shutdown', () =>

@@ -9,15 +9,22 @@ export const FACING_VECTORS: Record<Facing, { x: number; y: number }> = {
     right: { x: 1, y: 0 },
 };
 
-/** Dominant axis of a vector. A tie (or a zero vector) keeps `fallback`. */
+/**
+ * Dominant axis of a vector. A zero vector keeps `fallback`. On an exact diagonal, keep `fallback` only if it
+ * points toward the vector's vertical side; otherwise turn left/right, so we never face away from the target.
+ */
 export function facingFromVector (dx: number, dy: number, fallback: Facing): Facing
 {
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
 
-    if (ax === ay) { return fallback; }
-    if (ax > ay) { return dx > 0 ? 'right' : 'left'; }
-    return dy > 0 ? 'down' : 'up';
+    if (ax === 0 && ay === 0) { return fallback; }
+
+    const horizontal: Facing = dx > 0 ? 'right' : 'left';
+    const vertical: Facing = dy > 0 ? 'down' : 'up';
+
+    if (ax === ay) { return fallback === vertical ? vertical : horizontal; }
+    return ax > ay ? horizontal : vertical;
 }
 
 export interface TilePos

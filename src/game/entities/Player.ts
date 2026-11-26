@@ -1,4 +1,5 @@
-import { Math as PMath, Physics, Scene } from 'phaser';
+import { Animations, Math as PMath, Physics, Scene } from 'phaser';
+import { sfx } from '../audio/sfx';
 import { PLAYER_SPEED, TextureKey } from '../config';
 import { facingFromVector, type Facing } from '../systems/Targeting';
 import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
@@ -37,6 +38,12 @@ export class Player extends Physics.Arcade.Sprite
         const body = this.body as Physics.Arcade.Body;
         body.setSize(BODY, BODY);
         body.setOffset((PLAYER_FRAME.width - BODY) / 2, ANCHOR_Y - BODY / 2);
+
+        // Walk cycle frames 1 and 3 are the two footfalls.
+        this.on(Animations.Events.ANIMATION_UPDATE, (_anim: unknown, frame: Animations.AnimationFrame) =>
+        {
+            if (frame.index % 2 === 1) { sfx.play('step'); }
+        });
     }
 
     get isFollowingPath (): boolean
@@ -68,6 +75,12 @@ export class Player extends Physics.Arcade.Sprite
         this.clearPath();
         this.setVelocity(0, 0);
         this.stand();
+    }
+
+    /** While standing still: dip into the step frame (the effort of a tool swing), or straighten up. */
+    pose (bent: boolean)
+    {
+        if (!this.anims.isPlaying) { this.setFrame(standFrame(this.facing) + (bent ? 1 : 0)); }
     }
 
     /** Turn to face a side right away. */

@@ -1,4 +1,5 @@
 import { GameObjects, Scene } from 'phaser';
+import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { CROPS } from '../items/crops';
 import { ITEMS, type ItemDef } from '../items/items';
@@ -87,6 +88,7 @@ export class Shop extends Scene
     private buy (item: ItemDef, count: number)
     {
         const result = wallet.buy(item.id, count);
+        sfx.play(result.ok ? 'coin' : 'deny');
         this.message.setText(result.message).setColor(result.ok ? '#7dff7d' : '#ff6b6b');
         this.refresh();
     }

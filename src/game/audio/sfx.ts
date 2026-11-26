@@ -1,0 +1,179 @@
+// Sound effects, synthesized with WebAudio so the game needs no audio files. No Phaser.
+// Each sound is a few short layers (oscillator tones or filtered noise) described as data.
+
+type Layer =
+    | { kind: 'tone'; wave: OscillatorType; from: number; to?: number; at?: number; dur: number; gain: number }
+    | { kind: 'noise'; filter: BiquadFilterType; from: number; to?: number; q?: number; at?: number; dur: number; gain: number };
+
+interface SoundDef
+{
+    layers: Layer[];
+    /** Random pitch per play, so repeats don't sound mechanical. Off for little melodies. */
+    vary?: boolean;
+}
+
+const tone = (wave: OscillatorType, from: number, dur: number, gain: number, extra: { to?: number; at?: number } = {}): Layer =>
+    ({ kind: 'tone', wave, from, dur, gain, ...extra });
+const noise = (filter: BiquadFilterType, from: number, dur: number, gain: number, extra: { to?: number; at?: number; q?: number } = {}): Layer =>
+    ({ kind: 'noise', filter, from, dur, gain, ...extra });
+
+export const SOUNDS = {
+    select: { vary: true, layers: [tone('square', 880, 0.04, 0.05)] },
+    step: { vary: true, layers: [noise('lowpass', 450, 0.05, 0.3)] },
+    swing: { vary: true, layers: [noise('bandpass', 600, 0.12, 0.6, { to: 1800, q: 1 })] },
+    till: { vary: true, layers: [tone('sine', 140, 0.12, 0.4, { to: 60 }), noise('lowpass', 900, 0.14, 0.3)] },
+    water: { vary: true, layers: [noise('bandpass', 1800, 0.35, 0.3, { to: 900, q: 0.8 }), noise('highpass', 3000, 0.25, 0.08, { at: 0.05 })] },
+    break: { vary: true, layers: [tone('triangle', 320, 0.1, 0.28, { to: 90 }), noise('highpass', 1500, 0.08, 0.25)] },
+    plant: { vary: true, layers: [tone('sine', 420, 0.06, 0.22, { to: 520 }), tone('sine', 560, 0.06, 0.18, { to: 700, at: 0.07 })] },
+    harvest: { layers: [tone('triangle', 520, 0.09, 0.25, { to: 780 }), tone('triangle', 780, 0.14, 0.22, { to: 1170, at: 0.08 })] },
+    ship: { vary: true, layers: [noise('lowpass', 500, 0.12, 0.4), tone('sine', 110, 0.18, 0.35, { to: 70 })] },
+    coin: { layers: [tone('square', 988, 0.07, 0.1), tone('square', 1319, 0.22, 0.1, { at: 0.07 })] },
+    deny: { layers: [tone('square', 160, 0.09, 0.08), tone('square', 130, 0.12, 0.08, { at: 0.1 })] },
+    shop: { layers: [tone('sine', 1046, 0.35, 0.16), tone('sine', 1568, 0.4, 0.12, { at: 0.06 })] },
+    door: { vary: true, layers: [noise('lowpass', 700, 0.25, 0.55, { to: 200 })] },
+    newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
+} satisfies Record<string, SoundDef>;
+
+export type SoundName = keyof typeof SOUNDS;
+
+const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+
+/** One second of white noise, shared by all noise layers of a context. */
+function noiseBuffer (ctx: BaseAudioContext): AudioBuffer
+{
+    let buffer = noiseBuffers.get(ctx);
+    if (!buffer)
+    {
+        buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) { data[i] = Math.random() * 2 - 1; }
+        noiseBuffers.set(ctx, buffer);
+    }
+    return buffer;
+}
+
+/** Schedule a sound on any context (an OfflineAudioContext works too, for measuring). */
+export function renderSound (ctx: BaseAudioContext, out: AudioNode, name: SoundName, when: number, pitch = 1)
+{
+    for (const layer of (SOUNDS[name] as SoundDef).layers)
+    {
+        const start = when + (layer.at ?? 0);
+        const end = start + layer.dur;
+
+        const envelope = ctx.createGain();
+        envelope.gain.setValueAtTime(0, start);
+        envelope.gain.linearRampToValueAtTime(layer.gain, start + 0.005);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+        envelope.connect(out);
+
+        const sweep = (param: AudioParam) =>
+        {
+            param.setValueAtTime(layer.from * pitch, start);
+            if (layer.to) { param.exponentialRampToValueAtTime(layer.to * pitch, end); }
+        };
+
+        let source: AudioScheduledSourceNode;
+        if (layer.kind === 'tone')
+        {
+            const oscillator = ctx.createOscillator();
+            oscillator.type = layer.wave;
+            sweep(oscillator.frequency);
+            oscillator.connect(envelope);
+            source = oscillator;
+        }
+        else
+        {
+            const player = ctx.createBufferSource();
+            player.buffer = noiseBuffer(ctx);
+            const filter = ctx.createBiquadFilter();
+            filter.type = layer.filter;
+            filter.Q.value = layer.q ?? 0.7;
+            sweep(filter.frequency);
+            player.connect(filter).connect(envelope);
+            source = player;
+        }
+
+        source.start(start);
+        source.stop(end + 0.02);
+    }
+}
+
+// ---------- live playback and the player's volume setting ----------
+
+const SETTINGS_KEY = 'top-down-farm.audio';
+/** The same sound again sooner than this is dropped (stops stacking). */
+const MIN_GAP_MS = 40;
+
+let volume = 0.8; // 0..1 as shown to the player
+let muted = false;
+
+try
+{
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    if (typeof stored.volume === 'number') { volume = Math.min(1, Math.max(0, stored.volume)); }
+    muted = stored.muted === true;
+}
+catch { /* no storage or bad data: keep the defaults */ }
+
+let context: AudioContext | null = null;
+let master: GainNode | null = null;
+const lastPlayed = new Map<SoundName, number>();
+
+/** Squared, so the slider feels even to the ear. */
+const gain = () => (muted ? 0 : volume * volume);
+
+function applySettings ()
+{
+    if (master) { master.gain.value = gain(); }
+
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ volume, muted })); }
+    catch { /* not saved; fine */ }
+}
+
+export const sfx = {
+    get volume (): number { return volume; },
+    get muted (): boolean { return muted; },
+
+    setVolume (value: number)
+    {
+        volume = Math.round(Math.min(1, Math.max(0, value)) * 10) / 10;
+        muted = false;
+        applySettings();
+    },
+
+    toggleMute ()
+    {
+        muted = !muted;
+        applySettings();
+    },
+
+    /** Play a sound now, or `delay` seconds from now. Never throws: sound is optional. */
+    play (name: SoundName, delay = 0)
+    {
+        if (gain() === 0 || typeof AudioContext === 'undefined') { return; }
+
+        const now = performance.now();
+        if (delay === 0 && now - (lastPlayed.get(name) ?? -Infinity) < MIN_GAP_MS) { return; }
+        lastPlayed.set(name, now);
+
+        try
+        {
+            // Created on first use, which is after a click or key press, so browsers allow it.
+            if (!context)
+            {
+                context = new AudioContext();
+                master = context.createGain();
+                master.gain.value = gain();
+                master.connect(context.destination);
+            }
+            if (context.state === 'suspended') { void context.resume(); }
+
+            const semitones = (SOUNDS[name] as SoundDef).vary ? Math.random() * 2 - 1 : 0;
+            renderSound(context, master!, name, context.currentTime + delay, 2 ** (semitones / 12));
+        }
+        catch (error)
+        {
+            console.warn(`Could not play "${name}"`, error);
+        }
+    },
+};

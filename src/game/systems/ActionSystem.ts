@@ -1,5 +1,6 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
+import { sfx, type SoundName } from '../audio/sfx';
 import { GameEvent, TILE_SIZE, TOOL_REACH } from '../config';
 import type { Player } from '../entities/Player';
 import { CROPS, isRipe } from '../items/crops';
@@ -10,6 +11,7 @@ import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
 import { findApproach, isWithinReach } from './Approach';
+import { burst, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
 
@@ -19,6 +21,13 @@ const HIGHLIGHT_DEPTH = 3;
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
 const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop']);
+
+/** Tool effects: applied when the swing lands, with this sound and these flying bits. */
+const IMPACTS: Partial<Record<Effect, { sound: SoundName; bits: number[] }>> = {
+    till: { sound: 'till', bits: [0x9a704a, 0x66452c, 0xad835a] },
+    water: { sound: 'water', bits: [] }, // the pouring already shows the drops
+    clear: { sound: 'break', bits: [0xaaaab4, 0x82593c, 0x9a704a] },
+};
 
 export interface HoverPoint
 {
@@ -131,6 +140,7 @@ export class ActionSystem
         const outcome = this.outcomeAt(tx, ty);
         if (!near && !outcome.effect)
         {
+            sfx.play('deny');
             this.toast(outcome.message);
             return;
         }
@@ -170,12 +180,17 @@ export class ActionSystem
         const swings = outcome.effect !== null || item?.kind === 'tool';
         if (!swings)
         {
-            if (item) { this.toast(outcome.message); }
+            if (item)
+            {
+                sfx.play('deny');
+                this.toast(outcome.message);
+            }
             return;
         }
 
         if (outcome.effect === 'harvest' && !this.canHarvest(tx, ty))
         {
+            sfx.play('deny');
             this.toast('Inventory full');
             return;
         }
@@ -187,8 +202,73 @@ export class ActionSystem
         this.player.lock(useMs);
         this.flash(tx, ty, color, useMs);
 
-        const detail = outcome.effect ? this.apply(outcome.effect, tx, ty, item) : undefined;
+        const { effect } = outcome;
+        if (item?.kind === 'tool' && !(effect && HAND_EFFECTS.has(effect)))
+        {
+            this.useTool(item, effect, tx, ty);
+            this.toast(outcome.message);
+            return;
+        }
+
+        // Look before applying: harvesting removes the crop.
+        const crop = soil.at(this.level.name, tx, ty)?.crop;
+        const detail = effect ? this.apply(effect, tx, ty, item) : undefined;
+        this.celebrate(effect, tx, ty, item, crop?.id);
         this.toast(detail ?? outcome.message);
+    }
+
+    /** Swing (or pour) the tool; the effect on the soil happens when it lands. */
+    private useTool (item: ItemDef, effect: Effect | null, tx: number, ty: number)
+    {
+        const { x, y } = this.level.tileCenter(tx, ty);
+        const pose = { x: this.player.x, y: this.player.y, facing: this.player.facing, itemId: item.id, duration: item.useMs };
+
+        if (item.id === 'watering_can') { pourWater(this.scene, pose, { x, y }, effect === 'water'); }
+        else { swingTool(this.scene, pose); }
+
+        this.scene.time.delayedCall(item.useMs * IMPACT_AT, () =>
+        {
+            this.player.pose(true);
+
+            const impact = effect ? IMPACTS[effect] : undefined;
+            if (!effect || !impact)
+            {
+                sfx.play('swing');
+                return;
+            }
+
+            this.apply(effect, tx, ty, item);
+            sfx.play(impact.sound);
+            if (impact.bits.length > 0) { burst(this.scene, x, y, impact.bits); }
+        });
+        this.scene.time.delayedCall(item.useMs, () => this.player.pose(false));
+    }
+
+    /** Feedback for everything that isn't a tool swing. */
+    private celebrate (effect: Effect | null, tx: number, ty: number, item: ItemDef | undefined, cropId: string | undefined)
+    {
+        const { x, y } = this.level.tileCenter(tx, ty);
+
+        switch (effect)
+        {
+            case 'plant':
+                sfx.play('plant');
+                if (item) { tossSeeds(this.scene, this.player, { x, y }, item.color); }
+                break;
+
+            case 'harvest':
+                sfx.play('harvest');
+                burst(this.scene, x, y, [0x74b355, 0x4c8640, 0xf2c94c]);
+                if (cropId) { popItem(this.scene, x, y, CROPS[cropId].produce); }
+                break;
+
+            case 'ship':
+                sfx.play('ship');
+                if (item) { popItem(this.scene, x, y, item.id); }
+                break;
+
+            case 'shop': sfx.play('shop'); break;
+        }
     }
 
     /** Carry out an effect. May return a more detailed HUD message. */
@@ -315,7 +395,7 @@ export class ActionSystem
     private flash (tx: number, ty: number, color: number, duration: number)
     {
         const flash = this.scene.add
-            .rectangle((tx + 0.5) * TILE_SIZE, (ty + 0.5) * TILE_SIZE, TILE_SIZE, TILE_SIZE, color, 0.7)
+            .rectangle((tx + 0.5) * TILE_SIZE, (ty + 0.5) * TILE_SIZE, TILE_SIZE, TILE_SIZE, color, 0.35)
             .setDepth(HIGHLIGHT_DEPTH);
 
         this.scene.tweens.add({
