@@ -120,6 +120,10 @@ sprite("fence", icon,
     rect(0, 4, 14, 2, "m"), rect(0, 9, 14, 2, "m"), hline(0, 5, 14, "N"), hline(0, 10, 14, "N"),
     rect(2, 1, 3, 13, "n"), rect(9, 1, 3, 13, "n"), vline(2, 1, 13, "m"), vline(9, 1, 13, "m"))
 
+sprite("lamp", icon,
+    rect(4, 0, 6, 2, "S"), rect(3, 2, 8, 7, "N"), rect(4, 2, 6, 6, "y"), rect(5, 3, 2, 4, "x"), vline(7, 2, 6, "N"),
+    rect(6, 9, 2, 4, "n"), hline(4, 13, 6, "N"))
+
 sprite("stone_path", icon,
     ellipse(4, 3, 3, 2, "s"), ellipse(10, 6, 3, 2, "s"), ellipse(5, 10, 4, 2, "s"),
     hline(2, 2, 4, "t"), hline(8, 5, 4, "t"), hline(2, 9, 5, "t"), px(11, 7, "S"), px(7, 11, "S"))
@@ -170,4 +174,5 @@ sheet("items", [
     "chicken_feed", "hen", "egg", "large_egg",
     "fishing_rod", "carp", "perch", "catfish", "old_boot",
     "potato_seeds", "pumpkin_seeds", "potato", "pumpkin",
+    "lamp",
 ], { cols: 5, pad: 0 })

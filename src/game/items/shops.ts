@@ -14,7 +14,7 @@ export const SHOPS: Record<'farm' | 'general', ShopDef> = {
         title: 'GENERAL STORE',
         stock: [
             'turnip_seeds', 'tomato_seeds', 'potato_seeds', 'pumpkin_seeds', 'chicken_feed',
-            'chest', 'sprinkler', 'fence', 'stone_path',
+            'lamp', 'chest', 'sprinkler', 'fence', 'stone_path',
         ],
     },
 };

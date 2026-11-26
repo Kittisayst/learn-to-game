@@ -14,6 +14,8 @@ let accumulator = 0;
 export const clock = {
     get day (): number { return day; },
     get minutes (): number { return minutes; },
+    /** Including the part of the current ten-minute step, for things that change smoothly. */
+    get exactMinutes (): number { return Math.min(DAY_END_MINUTES, minutes + (accumulator / MS_PER_TEN_MINUTES) * 10); },
 
     /** True once it is too late to stay up. */
     get isDayOver (): boolean { return minutes >= DAY_END_MINUTES; },

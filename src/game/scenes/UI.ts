@@ -7,6 +7,7 @@ import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
+import { isNight } from '../world/daylight';
 import type { Game } from './Game';
 
 const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
@@ -20,6 +21,7 @@ export class UI extends Scene
     private counts: GameObjects.Text[] = [];
     private calendar: GameObjects.Text;
     private money: GameObjects.Text;
+    private sunMoon: GameObjects.Graphics;
     private itemName: GameObjects.Text;
     private selected = hotbar.selected;
     private toast: GameObjects.Text;
@@ -42,6 +44,7 @@ export class UI extends Scene
 
         this.calendar = this.add.text(GAME_WIDTH - 12, 32, '', { ...TEXT_STYLE, fontSize: 20, color: '#ffe066' })
             .setOrigin(1, 0);
+        this.sunMoon = this.add.graphics();
         this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
             .setOrigin(1, 0);
 
@@ -89,6 +92,7 @@ export class UI extends Scene
         const { x, y } = game.player;
 
         this.calendar.setText(`Day ${clock.day}   ${clock.timeLabel()}`);
+        this.drawSunMoon(GAME_WIDTH - 26 - this.calendar.width, 44);
         this.money.setText(`${wallet.money}g`);
 
         this.info.setText(
@@ -96,6 +100,21 @@ export class UI extends Scene
             `pos ${Math.round(x)},${Math.round(y)}  ` +
             `tile ${Math.floor(x / TILE_SIZE)},${Math.floor(y / TILE_SIZE)}`
         );
+    }
+
+    /** A sun by day, a crescent moon once it is night, beside the clock. */
+    private drawSunMoon (x: number, y: number)
+    {
+        const g = this.sunMoon.clear();
+        if (isNight(clock.minutes))
+        {
+            g.fillStyle(0x000000).fillCircle(x, y, 10);
+            g.fillStyle(0xdfe6ff).fillCircle(x, y, 8);
+            g.fillStyle(0x000000).fillCircle(x + 4, y - 3, 7);
+            return;
+        }
+        g.fillStyle(0x000000).fillCircle(x, y, 9);
+        g.fillStyle(clock.minutes < 17 * 60 ? 0xffe066 : 0xff9a4a).fillCircle(x, y, 7);
     }
 
     private createHotbar ()

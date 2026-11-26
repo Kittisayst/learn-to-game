@@ -4,7 +4,9 @@ import { cropTile } from '../items/crops';
 import { actorDepth } from '../entities/Player';
 import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
+import { drawPane, lampLight, type Light } from '../systems/Lighting';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
+import type { LightKind } from './daylight';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
 import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 import { Water } from './Water';
@@ -52,6 +54,8 @@ export class Level implements Grid
     /** The trees around the map: only scenery, but they too can hide the player. */
     private readonly borderTrees: GameObjects.Image[];
     private readonly buildings: GameObjects.Image[] = [];
+    /** Light from windows, fires and the farm stall; lamps are added to these in `lights`. */
+    private readonly fixedLights: Light[] = [];
     /** Per trunk tile: the shadow of the standing tree, and the stump shown once it is felled. */
     private readonly treeRemains = new Map<string, { shadow: GameObjects.Image; stump: GameObjects.Image }>();
     private readonly decor: Map<string, GameObjects.Image>;
@@ -221,11 +225,59 @@ export class Level implements Grid
             if (!isStall(x - 1, y) || !isStall(x + 1, y)) { return; } // one sprite, from the middle tile
 
             const center = this.tileCenter(x, y);
+            this.fixedLights.push({ x: center.x, y: center.y - 8, radius: 36, kind: 'always' });
             scene.add.image(center.x, (y + 1) * TILE_SIZE - 2, TextureKey.ShadowStall).setDepth(SHADOW_DEPTH);
             this.stalls.push(scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.ShopStall)
                 .setOrigin(0.5, 1)
                 .setDepth(actorDepth(center.y)));
         }));
+    }
+
+    /** Open to the sky. */
+    get outdoors (): boolean
+    {
+        return this.data.border;
+    }
+
+    /** Everything that sheds light after dark, apart from the player. */
+    lights (): Light[]
+    {
+        const lamps: Light[] = [];
+        this.data.objects.forEach((row, y) => row.forEach((id, x) =>
+        {
+            if (id === TILE_INDEX.lamp && !this.built.has(`${x},${y}`)) { lamps.push(lampLight(x, y)); }
+        }));
+        for (const [key, tile] of this.built)
+        {
+            const [x, y] = key.split(',').map(Number);
+            if (tile === 'lamp') { lamps.push(lampLight(x, y)); }
+        }
+        return [...this.fixedLights, ...lamps];
+    }
+
+    /** The warm panes drawn over buildings' windows at night; the caller fades them in and out. */
+    createWindowGlows (): { glow: GameObjects.Graphics; kind: LightKind }[]
+    {
+        return this.data.buildings.flatMap(({ type, x, y }, i) =>
+        {
+            const def = getBuilding(type)!;
+            const sprite = this.buildings[i];
+            if (!def.windows) { return []; }
+
+            const left = x * TILE_SIZE;
+            const top = (y + def.h) * TILE_SIZE - sprite.height;
+            const glow = sprite.scene.add.graphics().setDepth(sprite.depth + 0.0000005).setAlpha(0);
+            for (const [cx, wy, w, h] of def.windows)
+            {
+                drawPane(glow, left + cx - w / 2, top + wy, w, h);
+                this.fixedLights.push({ x: left + cx, y: top + wy + h / 2, radius: 30, kind: def.light ?? 'home' });
+            }
+            if (type === 'blacksmith') // the forge never goes out
+            {
+                this.fixedLights.push({ x: left + 71, y: top + 84, radius: 40, kind: 'always', flicker: true });
+            }
+            return [{ glow, kind: def.light ?? 'home' }];
+        });
     }
 
     /** The first building of a kind on this map: its footprint. */

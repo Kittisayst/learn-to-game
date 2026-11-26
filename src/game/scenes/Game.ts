@@ -20,6 +20,7 @@ import { wallet } from '../state/wallet';
 import { ActionSystem } from '../systems/ActionSystem';
 import { Fishing } from '../systems/Fishing';
 import { Hens } from '../systems/Hens';
+import { Lighting } from '../systems/Lighting';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { facingFromVector } from '../systems/Targeting';
@@ -54,6 +55,7 @@ export class Game extends Scene
     private villagers: Villagers;
     private fishing: Fishing;
     private hens: Hens;
+    private lighting: Lighting;
 
     private mapName = START_MAP;
     private spawnName = 'default';
@@ -131,6 +133,7 @@ export class Game extends Scene
         this.villagers = new Villagers(this, this.level, this.player);
         this.hens = new Hens(this, this.level);
         this.fishing = new Fishing(this, this.level, this.player);
+        this.lighting = new Lighting(this, this.level, this.player);
 
         // Camera (bounds depend on the zoom, see fitCameraBounds)
         this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -369,6 +372,7 @@ export class Game extends Scene
         this.villagers.update(delta);
         this.hens.update(delta);
         this.fishing.update(delta);
+        this.lighting.update(time, delta);
         this.level.fadeTall(this.player.x, this.player.y);
         if (this.level.stir('player', this.player.x, this.player.y)) { sfx.play('rustle'); }
         [...this.villagers.positions(), ...this.hens.positions()].forEach(v => this.level.stir(v.id, v.x, v.y));

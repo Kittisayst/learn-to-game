@@ -57,6 +57,7 @@ export const ITEMS = {
     catfish:      { id: 'catfish',      name: 'Catfish',      kind: 'produce', color: 0x6a6a7c, useMs: 200, sellPrice: 140 },
     old_boot:     { id: 'old_boot',     name: 'Old Boot',     kind: 'produce', color: 0x7a4c2a, useMs: 200, sellPrice: 2 },
 
+    lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
     sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },
     fence:        { id: 'fence',        name: 'Fence',        kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence', buyPrice: 15 },

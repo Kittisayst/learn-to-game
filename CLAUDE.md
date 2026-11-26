@@ -61,7 +61,8 @@ reaches the game only through its `World` interface (`dialogue/world.ts`). All t
 
 **World.** `world/MapData.ts` parses and validates `maps/*.json` (shared with the Node checker), `world/maps.ts`
 loads them via `import.meta.glob`, `world/Level.ts` turns one into tile layers and is also the pathfinding grid.
-Depths: ground, soil, crops, objects < tile highlight (3) < player (10) < `above` layer (30).
+Depths: ground, soil, crops, objects < player (10) < tile highlight (11) < `above` layer (30) < night (35).
+Anything that should stay bright after dark must sit above 35.
 
 **Saving** (`state/save.ts`): one `localStorage` slot, autosaved by `Game`. To persist something new: add it to
 `SaveData`, `write`, `parseSave`, `load` and `startNew`, give the store `restore`/`reset`, bump `VERSION` and

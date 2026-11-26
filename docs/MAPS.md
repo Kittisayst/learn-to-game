@@ -67,6 +67,13 @@ tiles above the footprint, so leave room; it fades when the player is behind it.
 (no animals, no town services). To add one: a frame in `art/buildings.px.js`, `w * 16` px wide, and an entry in
 `buildings.ts`.
 
+## Day and night
+
+Outdoor maps (`"border": true`) darken through the evening; interiors only a little. Colours and hours are in
+`world/daylight.ts`, drawing in `systems/Lighting.ts`. Light comes from `lamp` tiles (legend `L`, also a craftable
+and shop item the player can place), building windows (listed per type in `world/buildings.ts`; shops go dark at
+20:00, neighbours at midnight), the farm stall, the smithy's forge, and the player.
+
 ## Layers and depth
 
 `ground` (0) < `objects` (1) < player (10) < `above` (30). Debug overlays draw on top.

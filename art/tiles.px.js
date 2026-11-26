@@ -254,6 +254,12 @@ draw("storage_box", obj,
 // later frames of the water animation
 for (const phase of [1, 2, 3]) waterFrame(`water_${phase + 1}`, phase)
 
+// a lantern on a post: lit by the game after dark
+draw("lamp", full,
+    rect(5, 0, 6, 2, "k"), rect(4, 2, 8, 7, "k"), rect(5, 2, 6, 6, "y"), rect(6, 3, 2, 4, "x"),
+    vline(8, 2, 6, "M"), hline(5, 8, 6, "M"), rect(5, 1, 6, 1, "S"),
+    rect(6, 9, 4, 7, "k"), vline(7, 9, 6, "n"), vline(8, 9, 6, "N"), hline(5, 15, 6, "k"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -268,6 +274,7 @@ const ORDER = [
     "storage_box",
     "water_2", "water_3", "water_4",
     "potato_growing", "potato_ripe", "pumpkin_growing", "pumpkin_ripe",
+    "lamp",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

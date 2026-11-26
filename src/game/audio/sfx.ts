@@ -40,6 +40,8 @@ export const SOUNDS = {
     cast: { vary: true, layers: [noise('bandpass', 900, 0.25, 0.35, { to: 2600, q: 1.2 })] },
     splash: { vary: true, layers: [noise('bandpass', 1400, 0.22, 0.45, { to: 600, q: 0.8 }), tone('sine', 300, 0.1, 0.15, { to: 150 })] },
     bite: { layers: [tone('square', 1175, 0.08, 0.14), tone('square', 1568, 0.14, 0.14, { at: 0.09 })] },
+    chirp: { vary: true, layers: [tone('sine', 2600, 0.07, 0.045, { to: 3400 }), tone('sine', 3000, 0.09, 0.035, { to: 2300, at: 0.11 })] },
+    cricket: { vary: true, layers: [tone('square', 4200, 0.03, 0.012), tone('square', 4200, 0.03, 0.012, { at: 0.06 }), tone('square', 4200, 0.03, 0.012, { at: 0.12 })] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 
