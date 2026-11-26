@@ -13,6 +13,7 @@ import {
     type DebugSettings,
     type DebugStats,
 } from './game/debug/debugStore';
+import { ItemSpawner } from './ItemSpawner';
 
 type BooleanKey = {
     [K in keyof DebugSettings]: DebugSettings[K] extends boolean ? K : never
@@ -158,6 +159,8 @@ export function DebugPanel ()
                     <button onClick={() => nature.regrowAll()}>Regrow all</button>
                 </div>
             </section>
+
+            <ItemSpawner disabled={!stats} />
 
             <section>
                 <h3>Save</h3>

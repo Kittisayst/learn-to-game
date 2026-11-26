@@ -77,6 +77,35 @@ html, body {
     color: #4dd0ff;
 }
 
+.debug-panel button.on {
+    border-color: #e8c547;
+    color: #e8c547;
+}
+
+/* Item spawner: a grid of icons cut from the item sheet. */
+.debug-panel .items {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+}
+
+.debug-panel .items button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0;
+}
+
+.debug-panel .items span {
+    width: 16px;
+    height: 16px;
+    background-image: url(assets/items.png);
+    image-rendering: pixelated;
+    transform: scale(2);
+}
+
 .debug-panel button:disabled {
     opacity: 0.45;
     cursor: default;

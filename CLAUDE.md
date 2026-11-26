@@ -102,4 +102,4 @@ Dev builds expose the Phaser game as `window.__game`. In a hidden or background 
 throttled, so drive frames yourself: `g.step((t += 16.67), 16.67)`. Synthetic mouse events must be dispatched on
 `g.input.mouse.target` (StrictMode can leave a second canvas), and synthetic key events need `keyCode` for
 `keydown-X` handlers. The save is `localStorage['top-down-farm.save']`; the debug panel can skip days, teleport,
-give seeds and money, and start a new game. The panel is currently part of production builds too.
+give any item and money, and start a new game. The panel is currently part of production builds too.
