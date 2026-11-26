@@ -44,6 +44,7 @@ export const SOUNDS = {
     cricket: { vary: true, layers: [tone('square', 4200, 0.03, 0.012), tone('square', 4200, 0.03, 0.012, { at: 0.06 }), tone('square', 4200, 0.03, 0.012, { at: 0.12 })] },
     flap: { vary: true, layers: [noise('bandpass', 900, 0.05, 0.4, { q: 1.2 }), noise('bandpass', 1200, 0.05, 0.3, { q: 1.2, at: 0.08 }), noise('bandpass', 1500, 0.05, 0.2, { q: 1.2, at: 0.16 })] },
     squeak: { vary: true, layers: [tone('triangle', 5200, 0.05, 0.05, { to: 6400 }), tone('triangle', 6000, 0.06, 0.04, { to: 4800, at: 0.07 })] },
+    eat: { vary: true, layers: [noise('lowpass', 1400, 0.07, 0.4), noise('lowpass', 1100, 0.07, 0.35, { at: 0.12 }), tone('sine', 320, 0.12, 0.14, { to: 520, at: 0.22 })] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

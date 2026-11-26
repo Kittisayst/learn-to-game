@@ -10,6 +10,7 @@ import { isOpen, OPENING, type ShopId } from '../items/shops';
 import { getNpc } from '../npcs/npcs';
 import { animals, MAX_FEED, type EggKind } from '../state/animals';
 import { clock } from '../state/clock';
+import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
@@ -30,6 +31,8 @@ import { facingFromVector, pickTarget, type Target } from './Targeting';
 
 /** Tile outline and flash: above characters and trees, so a targeted trunk stays marked. */
 const HIGHLIGHT_DEPTH = 11;
+
+export const EXHAUSTED = "You're exhausted: eat something (F) or sleep";
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
@@ -362,13 +365,22 @@ export class ActionSystem
             return;
         }
 
+        // Real work with a tool takes energy; swinging at nothing and picking things back up don't.
+        const { effect } = outcome;
+        const works = item?.kind === 'tool' && effect !== null && effect !== 'pickup' && !HAND_EFFECTS.has(effect);
+        if (works && energy.exhausted)
+        {
+            sfx.play('deny');
+            this.toast(EXHAUSTED);
+            return;
+        }
+
         const from = this.playerTile();
         const area = this.areaOf(tx, ty); // taken now: where we stand decides which way it runs
         const { useMs, color } = !item || (outcome.effect && HAND_EFFECTS.has(outcome.effect)) ? HAND : item;
 
         this.player.setFacing(facingFromVector(tx - from.x, ty - from.y, this.player.facing));
         this.player.lock(useMs);
-        const { effect } = outcome;
         if (effect === 'talk')
         {
             const npc = this.level.npcAt(tx, ty);
@@ -380,7 +392,8 @@ export class ActionSystem
         if (item?.kind === 'tool' && !(effect && HAND_EFFECTS.has(effect)))
         {
             this.useTool(item, effect, tx, ty, area);
-            this.toast(outcome.message);
+            if (works) { energy.spend(item.id); }
+            this.toast(works && energy.exhausted ? EXHAUSTED : outcome.message);
             return;
         }
 

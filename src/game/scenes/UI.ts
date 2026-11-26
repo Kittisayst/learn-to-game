@@ -1,8 +1,9 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { clock } from '../state/clock';
+import { energy, MAX_ENERGY } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import { upgrades } from '../state/upgrades';
@@ -22,6 +23,8 @@ export class UI extends Scene
     private calendar: GameObjects.Text;
     private money: GameObjects.Text;
     private sunMoon: GameObjects.Graphics;
+    private energyBar: GameObjects.Graphics;
+    private energyText: GameObjects.Text;
     private itemName: GameObjects.Text;
     private selected = hotbar.selected;
     private toast: GameObjects.Text;
@@ -33,7 +36,7 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk   Right-click: use   E: use in front   Shift: sneak   I: bag   C: craft   J: book   ESC: pause   F2: debug', {
+        this.add.text(12, 10, 'Click: walk   Right-click: use   E: use in front   F: eat   Shift: sneak   I: bag   C: craft   J: book   ESC: pause   F2: debug', {
             ...TEXT_STYLE, fontSize: 16
         });
 
@@ -45,6 +48,8 @@ export class UI extends Scene
         this.calendar = this.add.text(GAME_WIDTH - 12, 32, '', { ...TEXT_STYLE, fontSize: 20, color: '#ffe066' })
             .setOrigin(1, 0);
         this.sunMoon = this.add.graphics();
+        this.energyBar = this.add.graphics();
+        this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
         this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
             .setOrigin(1, 0);
 
@@ -76,12 +81,15 @@ export class UI extends Scene
             this.refreshHotbar();
         });
         const unsubscribeUpgrades = upgrades.subscribe(() => this.refreshHotbar());
+        const unsubscribeEnergy = energy.subscribe(() => this.drawEnergy());
+        this.drawEnergy();
         EventBus.on(GameEvent.Toast, onToast);
 
         this.events.once('shutdown', () =>
         {
             unsubscribe();
             unsubscribeUpgrades();
+            unsubscribeEnergy();
             EventBus.off(GameEvent.Toast, onToast);
         });
     }
@@ -100,6 +108,22 @@ export class UI extends Scene
             `pos ${Math.round(x)},${Math.round(y)}  ` +
             `tile ${Math.floor(x / TILE_SIZE)},${Math.floor(y / TILE_SIZE)}`
         );
+    }
+
+    /** A bar in the bottom right corner, filled from the bottom. */
+    private drawEnergy ()
+    {
+        const x = GAME_WIDTH - 34;
+        const top = GAME_HEIGHT - 146;
+        const height = 130;
+        const part = energy.value / MAX_ENERGY;
+
+        const g = this.energyBar.clear();
+        g.fillStyle(0x14161f, 0.85).fillRoundedRect(x, top, 20, height + 8, 5);
+        g.lineStyle(1, 0x3a4058).strokeRoundedRect(x, top, 20, height + 8, 5);
+        g.fillStyle(part > 0.5 ? 0x7cbc58 : part > 0.2 ? 0xf2c94c : 0xd9432f);
+        g.fillRect(x + 4, top + 4 + height * (1 - part), 12, height * part);
+        this.energyText.setText(`${energy.value}`);
     }
 
     /** A sun by day, a crescent moon once it is night, beside the clock. */
@@ -171,6 +195,7 @@ export class UI extends Scene
             this.counts[i].setText(item && item.kind !== 'tool' ? String(hotbar.slots[i]?.count) : '');
         }
 
-        this.itemName.setText(hotbar.selectedItem()?.name ?? '');
+        const held = hotbar.selectedItem();
+        this.itemName.setText(held ? `${held.name}${held.energy ? `  (F: +${held.energy} energy)` : ''}` : '');
     }
 }

@@ -9,9 +9,11 @@ import { FISH, pickFish, type FishDef } from '../items/fish';
 import { getItem } from '../items/items';
 import { clock } from '../state/clock';
 import { collection } from '../state/collection';
+import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
+import { EXHAUSTED } from './ActionSystem';
 import { burst, popItem } from './Effects';
 import { createReel, isOnFish, stepReel, type ReelState } from './Reel';
 import { facingFromVector, type Facing } from './Targeting';
@@ -83,6 +85,14 @@ export class Fishing
             this.toast('Inventory full');
             return;
         }
+
+        if (energy.exhausted)
+        {
+            sfx.play('deny');
+            this.toast(EXHAUSTED);
+            return;
+        }
+        energy.spend('fishing_rod');
 
         this.target = this.level.tileCenter(tx, ty);
         this.player.clearPath();

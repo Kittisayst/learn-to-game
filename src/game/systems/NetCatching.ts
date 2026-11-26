@@ -8,9 +8,11 @@ import type { Player } from '../entities/Player';
 import { getItem } from '../items/items';
 import { clock } from '../state/clock';
 import { collection } from '../state/collection';
+import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
+import { EXHAUSTED } from './ActionSystem';
 import type { Critters, Quarry } from './Critters';
 import { burst, IMPACT_AT, popItem, swingTool } from './Effects';
 import { findPath } from './Pathfinder';
@@ -174,6 +176,14 @@ export class NetCatching
     /** `quarry` is what was aimed at; without one, whatever is calm in front. */
     private swing (quarry: Quarry | null)
     {
+        if (energy.exhausted)
+        {
+            sfx.play('deny');
+            this.toast(EXHAUSTED);
+            return;
+        }
+        energy.spend('net');
+
         const item = getItem('net')!;
         if (quarry)
         {

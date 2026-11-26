@@ -21,6 +21,8 @@ export interface ItemDef
     buyPrice?: number;
     /** Paid per item overnight when put in the shipping bin. Items without one can't be shipped. */
     sellPrice?: number;
+    /** Food only: energy back from eating one. */
+    energy?: number;
 }
 
 export const ITEMS = {
@@ -39,10 +41,10 @@ export const ITEMS = {
     potato_seeds: { id: 'potato_seeds', name: 'Potato Seeds', kind: 'seed', color: 0xc9a26a, useMs: 150, crop: 'potato', buyPrice: 40 },
     pumpkin_seeds: { id: 'pumpkin_seeds', name: 'Pumpkin Seeds', kind: 'seed', color: 0xe08a3a, useMs: 150, crop: 'pumpkin', buyPrice: 100 },
 
-    potato:       { id: 'potato',       name: 'Potato',       kind: 'produce', color: 0xc9a26a, useMs: 200, sellPrice: 120 },
-    pumpkin:      { id: 'pumpkin',      name: 'Pumpkin',      kind: 'produce', color: 0xe08a3a, useMs: 200, sellPrice: 360 },
-    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, sellPrice: 60 },
-    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150 },
+    potato:       { id: 'potato',       name: 'Potato',       kind: 'produce', color: 0xc9a26a, useMs: 200, sellPrice: 120, energy: 30 },
+    pumpkin:      { id: 'pumpkin',      name: 'Pumpkin',      kind: 'produce', color: 0xe08a3a, useMs: 200, sellPrice: 360, energy: 50 },
+    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, sellPrice: 60, energy: 15 },
+    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150, energy: 25 },
 
     wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 10 },
     stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, sellPrice: 8 },
@@ -50,16 +52,16 @@ export const ITEMS = {
 
     chicken_feed: { id: 'chicken_feed', name: 'Chicken Feed', kind: 'produce', color: 0xd2a640, useMs: 150, buyPrice: 15 },
     hen:          { id: 'hen',          name: 'Hen',          kind: 'animal',  color: 0xf6f2ea, useMs: 150, buyPrice: 400 },
-    egg:          { id: 'egg',          name: 'Egg',          kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 50 },
-    large_egg:    { id: 'large_egg',    name: 'Large Egg',    kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 95 },
+    egg:          { id: 'egg',          name: 'Egg',          kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 50, energy: 20 },
+    large_egg:    { id: 'large_egg',    name: 'Large Egg',    kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 95, energy: 35 },
 
     butterfly:    { id: 'butterfly',    name: 'Butterfly',    kind: 'produce', color: 0xe8823a, useMs: 200, sellPrice: 60 },
     firefly:      { id: 'firefly',      name: 'Firefly',      kind: 'produce', color: 0xf6ff9a, useMs: 200, sellPrice: 25 },
     cricket:      { id: 'cricket',      name: 'Cricket',      kind: 'produce', color: 0x86b042, useMs: 200, sellPrice: 30 },
 
-    carp:         { id: 'carp',         name: 'Carp',         kind: 'produce', color: 0xb98a4a, useMs: 200, sellPrice: 35 },
-    perch:        { id: 'perch',        name: 'Perch',        kind: 'produce', color: 0x6aa84f, useMs: 200, sellPrice: 65 },
-    catfish:      { id: 'catfish',      name: 'Catfish',      kind: 'produce', color: 0x6a6a7c, useMs: 200, sellPrice: 140 },
+    carp:         { id: 'carp',         name: 'Carp',         kind: 'produce', color: 0xb98a4a, useMs: 200, sellPrice: 35, energy: 20 },
+    perch:        { id: 'perch',        name: 'Perch',        kind: 'produce', color: 0x6aa84f, useMs: 200, sellPrice: 65, energy: 30 },
+    catfish:      { id: 'catfish',      name: 'Catfish',      kind: 'produce', color: 0x6a6a7c, useMs: 200, sellPrice: 140, energy: 45 },
     old_boot:     { id: 'old_boot',     name: 'Old Boot',     kind: 'produce', color: 0x7a4c2a, useMs: 200, sellPrice: 2 },
 
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },

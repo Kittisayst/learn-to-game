@@ -7,6 +7,7 @@ import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
+import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
@@ -27,6 +28,7 @@ import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { facingFromVector } from '../systems/Targeting';
 import { Villagers } from '../systems/Villagers';
+import { popItem } from '../systems/Effects';
 import type { WarpJson } from '../world/MapData';
 import { Level } from '../world/Level';
 import { loadMap, MAP_NAMES } from '../world/maps';
@@ -166,6 +168,13 @@ export class Game extends Scene
             });
         }
 
+        // F: eat what is in hand.
+        this.input.keyboard?.on('keydown-F', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!event.repeat && !typing && !this.busy && !this.fishing.active) { this.eat(); }
+        });
+
         this.input.mouse?.disableContextMenu(); // right click = use tool
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
@@ -287,6 +296,28 @@ export class Game extends Scene
                 if (x !== undefined) { placed.relocate(this.mapName, thing, { x, y }); break; }
             }
         }
+    }
+
+    private eat ()
+    {
+        const item = hotbar.selectedItem();
+        if (!item || this.player.isLocked) { return; }
+
+        if (!item.energy || energy.isFull)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, item.energy ? "You're not hungry" : `You can't eat the ${item.name}`);
+            return;
+        }
+
+        this.actions.cancel();
+        this.net.cancel();
+        this.player.lock(450);
+        hotbar.consumeSelected();
+        const gained = energy.restoreBy(item.energy);
+        sfx.play('eat');
+        popItem(this, this.player.x, this.player.y - 18, item.id);
+        EventBus.emit(GameEvent.Toast, `Ate the ${item.name}: +${gained} energy`);
     }
 
     /** Face each other and open the conversation; the game waits while it's open. */
@@ -469,6 +500,7 @@ export class Game extends Scene
         camera.once('camerafadeoutcomplete', () =>
         {
             const sales = clock.nextDay();
+            energy.wake(passedOut);
             sfx.play('newday');
             if (sales.total > 0) { sfx.play('coin', 0.9); }
             const earned = sales.total > 0 ? ` — sold ${sales.count} for ${sales.total}g` : '';
