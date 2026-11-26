@@ -19,6 +19,7 @@ const START_ITEMS: Slot[] = [
     { id: 'scythe', count: 1 },
     { id: 'turnip_seeds', count: 10 },
     { id: 'tomato_seeds', count: 5 },
+    { id: 'fishing_rod', count: 1 },
 ];
 
 let slots: Container = copyContainer(START_ITEMS, INVENTORY_SIZE);

@@ -1,12 +1,13 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx, type SoundName } from '../audio/sfx';
-import { GameEvent, HOME_MAP, HOTBAR_KEYS, TILE_SIZE, TOOL_REACH } from '../config';
+import { CAST_RANGE, GameEvent, HOME_MAP, HOTBAR_KEYS, TILE_SIZE, TOOL_REACH } from '../config';
 import type { Player } from '../entities/Player';
 import { CROPS, isRipe } from '../items/crops';
 import { getItem, type ItemDef } from '../items/items';
 import { getResource } from '../items/resources';
 import { getNpc } from '../npcs/npcs';
+import { animals, MAX_FEED, type EggKind } from '../state/animals';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
@@ -15,9 +16,11 @@ import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
-import { findApproach, isWithinReach } from './Approach';
+import { findApproach, findCastSpot, isWithinReach } from './Approach';
 import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
 import { resolveAction, type Effect, type Outcome } from './Farming';
+import type { Fishing } from './Fishing';
+import type { Hens } from './Hens';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
 
 /** Tile outline and flash: above characters and trees, so a targeted trunk stays marked. */
@@ -25,7 +28,7 @@ const HIGHLIGHT_DEPTH = 11;
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'talk', 'place', 'open']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'talk', 'place', 'open', 'pet', 'feed', 'collect']);
 
 /** Tool effects: applied when the swing lands, with this sound and these flying bits. */
 const IMPACTS: Partial<Record<Effect, { sound: SoundName; bits: number[] }>> = {
@@ -46,6 +49,8 @@ interface PendingUse extends HoverPoint
     itemId: string | null;
     /** Opening a box or shop (left click): the held item doesn't matter. */
     open?: boolean;
+    /** Casting a line: only has to be within casting range. */
+    cast?: boolean;
 }
 
 export interface ActionHooks
@@ -61,6 +66,8 @@ export interface ActionHooks
     talk: (npcId: string) => void;
     /** The player opened the chest at a tile. */
     openChest: (tx: number, ty: number) => void;
+    fishing: Fishing;
+    hens: Hens;
 }
 
 /**
@@ -126,6 +133,7 @@ export class ActionSystem
     use ()
     {
         if (!this.enabled || this.player.isLocked) { return; }
+        if (this.hooks.fishing.active) { this.hooks.fishing.press(); return; }
 
         const target = this.computeTarget();
         if (!target) { return; }
@@ -141,9 +149,12 @@ export class ActionSystem
         let { x: tx, y: ty } = this.aim(clickedX, clickedY);
         const villager = this.level.npcAt(tx, ty);
         if (villager) { ({ x: tx, y: ty } = this.hooks.hail(villager.id) ?? { x: tx, y: ty }); }
+        const hen = !villager && this.hooks.hens.at(tx, ty);
+        if (hen) { ({ x: tx, y: ty } = this.hooks.hens.hail(hen.id) ?? { x: tx, y: ty }); }
 
         this.cancel();
         const start = this.playerTile();
+        if (this.outcomeAt(tx, ty).effect === 'cast') { this.castAt(start, tx, ty); return; }
         const near = isWithinReach(start, { x: tx, y: ty }, TOOL_REACH);
 
         if (near && !this.player.isLocked)
@@ -172,6 +183,21 @@ export class ActionSystem
         else { this.player.clearPath(); }
 
         this.pending = { tx, ty, itemId: hotbar.selectedItem()?.id ?? null };
+    }
+
+    /** Cast onto water, first walking close enough if need be. */
+    private castAt (start: { x: number; y: number }, tx: number, ty: number)
+    {
+        const path = findCastSpot(this.level.walkGrid(), start, { x: tx, y: ty }, CAST_RANGE);
+        if (!path)
+        {
+            this.toast(`Can't reach that water`);
+            return;
+        }
+
+        if (path.length > 1) { this.player.setPath(this.level.waypoints(path)); }
+        else { this.player.clearPath(); }
+        this.pending = { tx, ty, itemId: hotbar.selectedItem()?.id ?? null, cast: true };
     }
 
     /**
@@ -205,8 +231,9 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'box' | null
+    private openable (tx: number, ty: number): 'shop' | 'box' | 'coop' | null
     {
+        if (this.level.buildingAt(tx, ty)?.type === 'coop') { return 'coop'; }
         const objects = this.level.tileInfo(tx, ty)?.objects;
         if (objects === 'shop_stall') { return 'shop'; }
         return objects === 'storage_box' || placed.at(this.level.name, tx, ty)?.item === 'chest' ? 'box' : null;
@@ -219,6 +246,11 @@ export class ActionSystem
 
         const from = this.playerTile();
         this.player.setFacing(facingFromVector(tx - from.x, ty - from.y, this.player.facing));
+        if (kind === 'coop')
+        {
+            this.toast(this.collectEggs());
+            return;
+        }
         sfx.play(kind === 'shop' ? 'shop' : 'ship');
         if (kind === 'shop') { this.hooks.openShop(); }
         else { this.hooks.openChest(tx, ty); }
@@ -232,7 +264,8 @@ export class ActionSystem
         this.pending = null;
 
         // Dropped if the held item was switched on the way, or we stopped short of the tile.
-        const inReach = isWithinReach(this.playerTile(), { x: pending.tx, y: pending.ty }, TOOL_REACH);
+        const reach = pending.cast ? CAST_RANGE : TOOL_REACH;
+        const inReach = isWithinReach(this.playerTile(), { x: pending.tx, y: pending.ty }, reach);
         if (!inReach) { return; }
 
         if (pending.open) { this.open(pending.tx, pending.ty); }
@@ -245,8 +278,14 @@ export class ActionSystem
         const item = hotbar.selectedItem();
         const outcome = this.outcomeAt(tx, ty);
 
-        // Tools swing even when they achieve nothing; seeds, produce and bare hands only report why.
-        const swings = outcome.effect !== null || item?.kind === 'tool';
+        if (outcome.effect === 'cast')
+        {
+            this.hooks.fishing.start(tx, ty);
+            return;
+        }
+
+        // Tools swing even when they achieve nothing; seeds, produce, bare hands and the rod only report why.
+        const swings = outcome.effect !== null || (item?.kind === 'tool' && item.id !== 'fishing_rod');
         if (!swings)
         {
             if (item)
@@ -419,6 +458,12 @@ export class ActionSystem
     {
         if (!this.level.npcAt(x, y) && this.level.npcAt(x, y + 1)) { return { x, y: y + 1 }; }
 
+        if (this.hooks.hens.at(x, y)) { return { x, y }; }
+
+        // The coop's walls and roof all mean its front.
+        const coop = [this.level.buildingAt(x, y), this.level.buildingAt(x, y + 1)].find(b => b?.type === 'coop');
+        if (coop) { return { x, y: coop.y + coop.h - 1 }; }
+
         const stall = !this.level.npcAt(x, y) && this.level.stallFor(x, y);
         if (stall) { return stall; }
 
@@ -479,6 +524,29 @@ export class ActionSystem
             case 'sleep': this.hooks.sleep(); break;
             case 'shop': this.hooks.openShop(); break;
             case 'open': this.hooks.openChest(tx, ty); break;
+            case 'collect': return this.collectEggs();
+
+            case 'pet':
+            {
+                const hen = this.hooks.hens.at(tx, ty);
+                if (!hen) { break; }
+
+                sfx.play('cluck');
+                if (!animals.pet(hen.id, clock.day)) { return 'Cluck. (Already petted today)'; }
+                this.hooks.hens.love(hen.id);
+                return 'Your hen is happy';
+            }
+
+            case 'feed':
+            {
+                const added = animals.addFeed(hotbar.count('chicken_feed'));
+                if (added === 0) { return `The trough is full (${MAX_FEED})`; }
+
+                hotbar.remove('chicken_feed', added);
+                sfx.play('plant');
+                return `Trough: ${animals.feed}/${MAX_FEED} feed`;
+            }
+
 
             case 'place':
                 if (item)
@@ -518,6 +586,35 @@ export class ActionSystem
         return undefined;
     }
 
+    /** Empty the nests into the inventory, or say how the coop is doing. Returns the message. */
+    private collectEggs (): string
+    {
+        const coop = this.level.findBuilding('coop');
+        const got: string[] = [];
+        let full = false;
+
+        for (const kind of ['large_egg', 'egg'] as EggKind[])
+        {
+            if (animals.eggs[kind] === 0) { continue; }
+            if (!hotbar.canAdd(kind)) { full = true; continue; }
+
+            const count = animals.takeEggs(kind);
+            hotbar.add(kind, count);
+            got.push(`+${count} ${getItem(kind)!.name}`);
+            if (coop)
+            {
+                const door = this.level.tileCenter(coop.x + 4, coop.y + coop.h - 1);
+                popItem(this.scene, door.x, door.y, kind);
+            }
+        }
+
+        if (got.length > 0) { sfx.play('harvest'); return got.join(', '); }
+        if (full) { return 'Inventory full'; }
+        const hens = animals.hens.length;
+        if (hens === 0) { return 'No hens yet: buy one at the shop'; }
+        return `${hens} hen${hens > 1 ? 's' : ''}, ${animals.feed} feed in the trough. No eggs yet`;
+    }
+
     private canHarvest (tx: number, ty: number): boolean
     {
         const crop = soil.at(this.level.name, tx, ty)?.crop;
@@ -544,6 +641,9 @@ export class ActionSystem
                 : null,
             canPlace: held?.kind === 'placeable' && this.canPlaceAt(tx, ty, held.id),
             npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
+            hen: !!this.hooks.hens.at(tx, ty),
+            coop: this.level.buildingAt(tx, ty)?.type === 'coop',
+            water: ground === 'water',
             ground,
             objects: info?.objects ?? null,
             tillable: ground !== null && isTillable(ground),
@@ -583,6 +683,7 @@ export class ActionSystem
     {
         const g = this.highlight;
         g.clear();
+        if (this.hooks.fishing.active) { return; }
 
         const item = hotbar.selectedItem();
         const pulse = 0.5 + 0.5 * Math.sin(this.scene.time.now / 160);

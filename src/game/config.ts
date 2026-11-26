@@ -22,6 +22,8 @@ export const HOME_MAP = 'house';
 
 // How many tiles away (Chebyshev, from the player's tile) a tool can reach. Farther tiles are walked to first.
 export const TOOL_REACH = 1;
+/** How far (Chebyshev, in tiles) a fishing line can be cast. */
+export const CAST_RANGE = 4;
 
 export const HOTBAR_SIZE = 12;
 /** Hotbar plus backpack, in rows of HOTBAR_SIZE. Chests hold as much. */
@@ -74,6 +76,8 @@ export const TextureKey = {
     Border: 'border',
     /** Atlas of houses, shops and farm buildings. */
     Buildings: 'buildings',
+    /** Atlas of hen frames, facing left. */
+    Chicken: 'chicken',
     ShadowActor: 'shadow-actor',
     ShadowTree: 'shadow-tree',
     ShadowStall: 'shadow-stall',

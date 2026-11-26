@@ -1,6 +1,7 @@
 // Money, the shipping bin, and buying and selling at the shop. Pure: no Phaser.
 import { START_MONEY } from '../config.ts';
 import { getItem } from '../items/items.ts';
+import { animals } from './animals.ts';
 import { hotbar } from './hotbar.ts';
 
 export interface Sales
@@ -52,6 +53,14 @@ export const wallet = {
 
         const cost = item.buyPrice * count;
         if (cost > money) { return { ok: false, message: 'Not enough money' }; }
+
+        if (item.kind === 'animal')
+        {
+            if (count !== 1 || !animals.addHen()) { return { ok: false, message: 'The coop is full' }; }
+            money -= cost;
+            return { ok: true, message: `A ${item.name.toLowerCase()} is waiting at your coop` };
+        }
+
         if (!hotbar.add(itemId, count)) { return { ok: false, message: 'Inventory full' }; }
 
         money -= cost;

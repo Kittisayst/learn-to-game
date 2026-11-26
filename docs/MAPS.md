@@ -129,6 +129,15 @@ hedges and trees on the other sides (`art/border.px.js`). It is outside the tile
 layers and the map edge can be left open. A warp on an edge tile gets a way through: steps up the cliff, or a gap
 with the path carrying on. Leave interiors without it.
 
+**Hens** (`state/animals.ts`, `systems/Hens.ts`): a map with a `coop` building has them. Buy hens at the shop (up
+to 4), hold `chicken_feed` (shop, or crafted from fiber) and right-click the coop to fill the trough. Each night
+every hen eats one feed and lays an egg; collect by clicking the coop. Petting once a day makes large eggs more
+likely. Hens roam the four rows below the coop, one tile wider on each side, and are indoors from 19:00.
+
+**Fishing** (`systems/Fishing.ts`, rules in `systems/Reel.ts`, fish in `items/fish.ts`): right-click water with the
+rod (it walks within 4 tiles), click / E / space when `!` appears, then hold to raise the catch zone and keep the
+fish inside. Any `water` ground works. Catfish only bite from 17:00.
+
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on
 the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a

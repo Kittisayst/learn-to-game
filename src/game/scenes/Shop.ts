@@ -2,6 +2,7 @@ import { GameObjects } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { CROPS } from '../items/crops';
+import { animals, MAX_HENS } from '../state/animals';
 import { ITEMS, type ItemDef } from '../items/items';
 import { hotbar } from '../state/hotbar';
 import { wallet } from '../state/wallet';
@@ -13,6 +14,8 @@ const STOCK = ALL_ITEMS.filter(item => item.buyPrice);
 
 const WIDTH = 600;
 const ROW = 50;
+/** Rows shown at once; the sell list may need more than one page. */
+const PAGE = 6;
 
 type Tab = 'buy' | 'sell';
 
@@ -23,6 +26,7 @@ type Tab = 'buy' | 'sell';
 export class Shop extends Overlay
 {
     private tab: Tab = 'buy';
+    private page = 0;
     /** Rows of the current tab. Rebuilt on switching tabs, only relabelled after a trade. */
     private rows: GameObjects.Container;
     private items: ItemDef[] = [];
@@ -41,9 +45,7 @@ export class Shop extends Overlay
 
     create ()
     {
-        // Tall enough for whichever tab has more rows.
-        const rows = Math.max(STOCK.length, ALL_ITEMS.filter(item => item.sellPrice).length);
-        const height = 170 + rows * ROW;
+        const height = 170 + PAGE * ROW;
         const { left, top } = this.panel('FARM SHOP', WIDTH, height);
         this.left = left;
         this.top = top;
@@ -54,6 +56,8 @@ export class Shop extends Overlay
             sell: this.button(left + 124, top + 66, 'Sell', () => this.show('sell')),
         };
 
+        this.button(left + WIDTH - 150, top + 66, '<', () => this.turn(-1));
+        this.button(left + WIDTH - 112, top + 66, '>', () => this.turn(1));
         this.rows = this.add.container();
         this.message = this.add.text(GAME_WIDTH / 2, top + height - 40, '', { ...OVERLAY_TEXT, fontSize: 15 }).setOrigin(0.5);
         this.help = this.add.text(GAME_WIDTH / 2, top + height - 16, '', { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' })
@@ -70,6 +74,11 @@ export class Shop extends Overlay
                 this.show(this.tab === 'buy' ? 'sell' : 'buy');
                 return;
             }
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+            {
+                this.turn(event.key === 'ArrowLeft' ? -1 : 1);
+                return;
+            }
 
             const item = this.items[Number(event.key) - 1];
             if (item) { this.trade(item, 1); }
@@ -78,7 +87,12 @@ export class Shop extends Overlay
         this.show('buy');
     }
 
-    private show (tab: Tab)
+    private turn (step: number)
+    {
+        this.show(this.tab, this.page + step);
+    }
+
+    private show (tab: Tab, page = 0)
     {
         this.tab = tab;
         this.rows.removeAll(true);
@@ -86,9 +100,12 @@ export class Shop extends Overlay
         this.message.setText('');
 
         // The sell list is what is carried now; rows stay (at 0) so their numbers don't shift mid-sale.
-        this.items = tab === 'buy'
+        const all = tab === 'buy'
             ? STOCK
             : ALL_ITEMS.filter(item => item.sellPrice && hotbar.count(item.id) > 0);
+        const pages = Math.max(1, Math.ceil(all.length / PAGE));
+        this.page = (page + pages) % pages;
+        this.items = all.slice(this.page * PAGE, (this.page + 1) * PAGE);
 
         (['buy', 'sell'] as const).forEach(t => this.tabs[t].setBackgroundColor(t === tab ? '#8a6d1f' : '#2c3147'));
         this.items.forEach((item, i) => this.createRow(item, i, this.top + 92 + i * ROW));
@@ -101,7 +118,8 @@ export class Shop extends Overlay
         }
 
         const numbers = this.items.length > 1 ? `1-${this.items.length}` : '1';
-        this.help.setText(`${this.items.length ? `${numbers}: ${tab} one    ` : ''}Tab: buy / sell    ESC / E: close`);
+        const paging = pages > 1 ? `Arrows: page ${this.page + 1}/${pages}    ` : '';
+        this.help.setText(`${this.items.length ? `${numbers}: ${tab} one    ` : ''}${paging}Tab: buy / sell    ESC / E: close`);
         this.refresh();
     }
 
@@ -115,7 +133,9 @@ export class Shop extends Overlay
         const detail = this.add.text(left + 68, y + 25, '', { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' });
         this.owned.push({ item, text: detail });
 
-        const buttons = this.tab === 'buy'
+        const buttons = this.tab === 'buy' && item.kind === 'animal'
+            ? [this.button(left + WIDTH - 130, y + 20, 'Buy 1', () => this.trade(item, 1))]
+            : this.tab === 'buy'
             ? [
                 this.button(left + WIDTH - 130, y + 20, 'Buy 1', () => this.trade(item, 1)),
                 this.button(left + WIDTH - 54, y + 20, 'Buy 5', () => this.trade(item, 5)),
@@ -144,6 +164,11 @@ export class Shop extends Overlay
         {
             const have = `you have ${hotbar.count(item.id)}`;
             if (this.tab === 'sell') { text.setText(have); continue; }
+            if (item.kind === 'animal')
+            {
+                text.setText(`lays an egg a day when fed  ·  you have ${animals.hens.length}/${MAX_HENS}`);
+                continue;
+            }
 
             const crop = item.crop ? CROPS[item.crop] : undefined;
             const sells = crop ? (ITEMS as Record<string, ItemDef>)[crop.produce].sellPrice : undefined;

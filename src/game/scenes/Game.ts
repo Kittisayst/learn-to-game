@@ -17,6 +17,8 @@ import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
 import { ActionSystem } from '../systems/ActionSystem';
+import { Fishing } from '../systems/Fishing';
+import { Hens } from '../systems/Hens';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { facingFromVector } from '../systems/Targeting';
@@ -49,6 +51,8 @@ export class Game extends Scene
     private overlay: DebugOverlay;
     private actions: ActionSystem;
     private villagers: Villagers;
+    private fishing: Fishing;
+    private hens: Hens;
 
     private mapName = START_MAP;
     private spawnName = 'default';
@@ -101,6 +105,7 @@ export class Game extends Scene
         });
 
         // And what the player has put down.
+        this.clearBuildings();
         const showBuilt = (x: number, y: number) =>
         {
             const thing = placed.at(this.mapName, x, y);
@@ -123,6 +128,8 @@ export class Game extends Scene
         this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
 
         this.villagers = new Villagers(this, this.level, this.player);
+        this.hens = new Hens(this, this.level);
+        this.fishing = new Fishing(this, this.level, this.player);
 
         // Camera (bounds depend on the zoom, see fitCameraBounds)
         this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -155,6 +162,8 @@ export class Game extends Scene
             talk: npcId => this.talk(npcId),
             hail: npcId => this.villagers.hail(npcId),
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
+            fishing: this.fishing,
+            hens: this.hens,
         });
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
@@ -173,7 +182,7 @@ export class Game extends Scene
         };
         applySettings();
 
-        const onTeleport = (tx: number, ty: number) => this.teleport(tx, ty);
+        const onTeleport = (tx: number, ty: number) => { this.fishing.cancel(); this.teleport(tx, ty); };
         const onStop = () => { this.actions.cancel(); this.player.clearPath(); };
         const onReset = () => this.scene.restart({ map: this.mapName, spawn: 'default' } satisfies GameSceneData);
         const onLoadMap = (name: string) => this.scene.restart({ map: name, spawn: 'default' } satisfies GameSceneData);
@@ -243,6 +252,25 @@ export class Game extends Scene
         this.writeSave(); // entering a map is a checkpoint
     }
 
+    /** A building added to a map may now stand where an older save put things: move them out front. */
+    private clearBuildings ()
+    {
+        const taken = (x: number, y: number) => this.level.isBlocked(x, y) || !!this.level.warpAt(x, y)
+            || placed.at(this.mapName, x, y) !== null || soil.at(this.mapName, x, y) !== null;
+
+        for (const thing of placed.all(this.mapName))
+        {
+            const building = this.level.buildingAt(thing.x, thing.y);
+            if (!building) { continue; }
+
+            for (let y = building.y + building.h; y < this.level.rows; y++)
+            {
+                const x = [0, 1, -1, 2, -2, 3, -3].map(dx => thing.x + dx).find(at => !taken(at, y));
+                if (x !== undefined) { placed.relocate(this.mapName, thing, { x, y }); break; }
+            }
+        }
+    }
+
     /** Face each other and open the conversation; the game waits while it's open. */
     private talk (npcId: string)
     {
@@ -265,6 +293,7 @@ export class Game extends Scene
     private openMenu (key: string, data?: object)
     {
         this.actions.cancel();
+        this.fishing.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
         this.save();
@@ -275,6 +304,7 @@ export class Game extends Scene
     /** The shop is its own scene; the game (and the clock) waits while it's open. */
     private openShop ()
     {
+        this.fishing.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
         this.scene.launch(SceneKey.Shop);
@@ -322,15 +352,22 @@ export class Game extends Scene
     {
         this.level.animate(time);
         const direction = this.controls.direction;
-        if (direction.lengthSq() > 0) { this.actions.cancel(); } // keyboard overrides walking to a tile
+        if (direction.lengthSq() > 0)
+        {
+            this.actions.cancel(); // keyboard overrides walking to a tile
+            if (this.fishing.isWaiting) { this.fishing.cancel(); }
+        }
+        if (this.fishing.active) { direction.set(0, 0); } // stand still while a fish is on
         this.player.updateMovement(direction);
 
         this.checkWarps();
         this.passTime(delta);
         this.villagers.update(delta);
+        this.hens.update(delta);
+        this.fishing.update(delta);
         this.level.fadeTall(this.player.x, this.player.y);
         if (this.level.stir('player', this.player.x, this.player.y)) { sfx.play('rustle'); }
-        this.villagers.positions().forEach(v => this.level.stir(v.id, v.x, v.y));
+        [...this.villagers.positions(), ...this.hens.positions()].forEach(v => this.level.stir(v.id, v.x, v.y));
 
         this.autosaveTimer += delta;
         if (this.autosaveTimer >= AUTOSAVE_MS)
@@ -380,6 +417,7 @@ export class Game extends Scene
         this.busy = true;
         this.actions.enabled = false;
         this.actions.cancel();
+        this.fishing.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
     }
@@ -433,6 +471,7 @@ export class Game extends Scene
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
 
         this.pointerInside = true;
+        if (this.fishing.active) { this.fishing.press(); return; }
 
         if (pointer.rightButtonDown())
         {

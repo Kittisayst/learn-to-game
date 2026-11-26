@@ -228,6 +228,24 @@ export class Level implements Grid
         }));
     }
 
+    /** The first building of a kind on this map: its footprint. */
+    findBuilding (type: string): { type: string; x: number; y: number; w: number; h: number } | undefined
+    {
+        const found = this.data.buildings.find(b => b.type === type);
+        return found && { ...found, ...getBuilding(found.type)! };
+    }
+
+    /** The building whose footprint covers a tile. */
+    buildingAt (tx: number, ty: number): { type: string; x: number; y: number; w: number; h: number } | undefined
+    {
+        for (const b of this.data.buildings)
+        {
+            const { w, h } = getBuilding(b.type)!;
+            if (tx >= b.x && tx < b.x + w && ty >= b.y && ty < b.y + h) { return { ...b, w, h }; }
+        }
+        return undefined;
+    }
+
     /** If x,y shows the upper part of a shop stall, the stall tile below it. */
     stallFor (tx: number, ty: number): TilePoint | null
     {

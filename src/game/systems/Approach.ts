@@ -42,6 +42,28 @@ export function findApproach (grid: Grid, start: TilePoint, target: TilePoint): 
     return null;
 }
 
+/**
+ * Shortest path from `start` to somewhere within `range` tiles of `target`, to cast a line from.
+ * Returns [start] if already in range, or null if there is no such spot.
+ */
+export function findCastSpot (grid: Grid, start: TilePoint, target: TilePoint, range: number): TilePoint[] | null
+{
+    if (isWithinReach(start, target, range)) { return [start]; }
+
+    let best: TilePoint[] | null = null;
+    for (let y = target.y - range; y <= target.y + range; y++)
+    {
+        for (let x = target.x - range; x <= target.x + range; x++)
+        {
+            if (grid.isBlocked(x, y)) { continue; }
+
+            const path = findPath(grid, start, { x, y });
+            if (path && (!best || pathLength(path) < pathLength(best))) { best = path; }
+        }
+    }
+    return best;
+}
+
 function pathLength (path: TilePoint[]): number
 {
     let total = 0;

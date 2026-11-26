@@ -36,6 +36,10 @@ export const SOUNDS = {
     deny: { layers: [tone('square', 160, 0.09, 0.08), tone('square', 130, 0.12, 0.08, { at: 0.1 })] },
     shop: { layers: [tone('sine', 1046, 0.35, 0.16), tone('sine', 1568, 0.4, 0.12, { at: 0.06 })] },
     door: { vary: true, layers: [noise('lowpass', 700, 0.25, 0.55, { to: 200 })] },
+    cluck: { vary: true, layers: [tone('square', 620, 0.05, 0.08, { to: 420 }), tone('square', 760, 0.07, 0.09, { to: 380, at: 0.09 })] },
+    cast: { vary: true, layers: [noise('bandpass', 900, 0.25, 0.35, { to: 2600, q: 1.2 })] },
+    splash: { vary: true, layers: [noise('bandpass', 1400, 0.22, 0.45, { to: 600, q: 0.8 }), tone('sine', 300, 0.1, 0.15, { to: 150 })] },
+    bite: { layers: [tone('square', 1175, 0.08, 0.14), tone('square', 1568, 0.14, 0.14, { at: 0.09 })] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

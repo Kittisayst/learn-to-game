@@ -1,7 +1,8 @@
 // Item registry. Pure data (no Phaser) so it can be shared by HUD, logic and the checker.
 // Add new items by appending to ITEMS; inventory slots refer to them by id.
 
-export type ItemKind = 'tool' | 'seed' | 'produce' | 'placeable';
+/** An `animal` is never carried: buying one sends it to the coop. */
+export type ItemKind = 'tool' | 'seed' | 'produce' | 'placeable' | 'animal';
 
 export interface ItemDef
 {
@@ -29,6 +30,8 @@ export const ITEMS = {
     pickaxe:      { id: 'pickaxe',      name: 'Pickaxe',      kind: 'tool', color: 0x7f8c9a, useMs: 350 },
     scythe:       { id: 'scythe',       name: 'Scythe',       kind: 'tool', color: 0x6aa84f, useMs: 250 },
 
+    fishing_rod:  { id: 'fishing_rod',  name: 'Fishing Rod',  kind: 'tool', color: 0x74b2e0, useMs: 300 },
+
     turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
     tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, useMs: 150, crop: 'tomato', buyPrice: 50 },
 
@@ -38,6 +41,16 @@ export const ITEMS = {
     wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 10 },
     stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, sellPrice: 8 },
     fiber:        { id: 'fiber',        name: 'Fiber',        kind: 'produce', color: 0x74b355, useMs: 200, sellPrice: 4 },
+
+    chicken_feed: { id: 'chicken_feed', name: 'Chicken Feed', kind: 'produce', color: 0xd2a640, useMs: 150, buyPrice: 15 },
+    hen:          { id: 'hen',          name: 'Hen',          kind: 'animal',  color: 0xf6f2ea, useMs: 150, buyPrice: 400 },
+    egg:          { id: 'egg',          name: 'Egg',          kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 50 },
+    large_egg:    { id: 'large_egg',    name: 'Large Egg',    kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 95 },
+
+    carp:         { id: 'carp',         name: 'Carp',         kind: 'produce', color: 0xb98a4a, useMs: 200, sellPrice: 35 },
+    perch:        { id: 'perch',        name: 'Perch',        kind: 'produce', color: 0x6aa84f, useMs: 200, sellPrice: 65 },
+    catfish:      { id: 'catfish',      name: 'Catfish',      kind: 'produce', color: 0x6a6a7c, useMs: 200, sellPrice: 140 },
+    old_boot:     { id: 'old_boot',     name: 'Old Boot',     kind: 'produce', color: 0x7a4c2a, useMs: 200, sellPrice: 2 },
 
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest' },
     sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler' },

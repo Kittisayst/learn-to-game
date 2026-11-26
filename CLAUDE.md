@@ -38,7 +38,7 @@ The two sides talk through `EventBus` (event names: `DebugEvent` in `game/debug/
 only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
 it cannot live on the scene.
 
-**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship,
+**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship, `animals` = hens, feed and eggs,
 `hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`).
 Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and `nature`
 and redraws changed tiles; the HUD reads the others.
@@ -47,7 +47,10 @@ and redraws changed tiles; the HUD reads the others.
 `systems/ActionSystem.ts` (input, targeting, walk-then-act, applying effects) asks
 `systems/Farming.ts` `resolveAction(item, tile)` (pure: returns an `Effect` plus message, changes nothing).
 A new interaction usually means a new `Effect`, a rule there, and a case in `ActionSystem.apply`.
-`clock.nextDay()` is the one place a day rolls over (crop growth, soil drying, regrowth, shipping payout).
+`clock.nextDay()` is the one place a day rolls over (crop growth, soil drying, egg laying, regrowth, shipping payout).
+
+**Timed activities** that span frames (fishing, `systems/Fishing.ts`) own their input while active: `Game` and
+`ActionSystem` forward clicks and E to it. Keep the rules in a pure module (`systems/Reel.ts`) so they can be tested.
 
 **Feedback.** `audio/sfx.ts` synthesizes every sound with WebAudio (no audio files; `renderSound` also works on an
 `OfflineAudioContext` to measure levels). `systems/Effects.ts` is cosmetic only. Tool effects are applied when the

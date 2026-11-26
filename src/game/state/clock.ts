@@ -1,6 +1,7 @@
 // In-game calendar and time of day. Pure: no Phaser. The Game scene feeds it real time via `advance`,
 // so it stops while the game is paused.
 import { DAY_END_MINUTES, DAY_START_MINUTES, MS_PER_TEN_MINUTES } from '../config.ts';
+import { animals } from './animals.ts';
 import { nature } from './nature.ts';
 import { placed } from './placed.ts';
 import { soil } from './soil.ts';
@@ -36,13 +37,14 @@ export const clock = {
         minutes = Math.min(minutes + gameMinutes, DAY_END_MINUTES);
     },
 
-    /** Go to the next morning: crops grow, soil dries, trees and rocks return and shipped goods are paid for. */
+    /** Go to the next morning: crops grow, soil dries, hens lay, trees and rocks return, shipped goods are paid for. */
     nextDay (): Sales
     {
         day++;
         minutes = DAY_START_MINUTES;
         accumulator = 0;
         soil.newDay();
+        animals.newDay();
         nature.newDay(day, (map, x, y) => soil.at(map, x, y) !== null || placed.at(map, x, y) !== null);
         placed.water(); // after drying, so the crops grow tonight
         return wallet.settle();

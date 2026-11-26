@@ -47,6 +47,17 @@ export const placed = {
         emit(map, x, y);
     },
 
+    /** Shift something (with its contents) to an empty tile. Listeners are not told. */
+    relocate (map: string, from: { x: number; y: number }, to: { x: number; y: number })
+    {
+        const things = maps.get(map);
+        const thing = things?.get(`${from.x},${from.y}`);
+        if (!things || !thing || things.has(`${to.x},${to.y}`)) { return; }
+
+        things.delete(`${from.x},${from.y}`);
+        things.set(`${to.x},${to.y}`, { ...thing, x: to.x, y: to.y });
+    },
+
     remove (map: string, x: number, y: number)
     {
         if (maps.get(map)?.delete(`${x},${y}`)) { emit(map, x, y); }

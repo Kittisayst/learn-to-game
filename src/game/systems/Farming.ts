@@ -18,10 +18,15 @@ export interface FarmTile
     npc: { name: string } | null;
     /** Something gatherable standing here (a tree, a rock, ...), with the tool it needs. */
     resource: { name: string; tool: string; toolName: string } | null;
+    /** A hen standing here. */
+    hen: boolean;
+    /** This tile is part of the chicken coop. */
+    coop: boolean;
+    water: boolean;
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast';
 
 export interface Outcome
 {
@@ -35,7 +40,7 @@ export interface ActingItem
 {
     id: string;
     name: string;
-    kind: 'tool' | 'seed' | 'produce' | 'placeable';
+    kind: 'tool' | 'seed' | 'produce' | 'placeable' | 'animal';
 }
 
 const nothing = (message: string): Outcome => ({ effect: null, message });
@@ -45,6 +50,11 @@ const does = (effect: Effect, message: string): Outcome => ({ effect, message })
 export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Outcome
 {
     if (tile.npc) { return does('talk', tile.npc.name); }
+    if (tile.hen) { return does('pet', 'Cluck!'); }
+    if (tile.coop)
+    {
+        return item?.id === 'chicken_feed' ? does('feed', 'Filled the trough') : does('collect', 'Coop');
+    }
     if (tile.objects === 'bed') { return tile.ownBed ? does('sleep', 'Good night') : nothing("That's not your bed"); }
     if (tile.objects === 'shop_stall') { return does('shop', 'Welcome!'); }
     if (tile.objects === 'storage_box') { return does('open', 'Storage box'); }
@@ -107,6 +117,9 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         case 'pickaxe':
             if (tile.soil) { return does('clear', tile.crop ? `Dug up the ${tile.crop.name}` : 'Removed tilled soil'); }
             return nothing('Nothing to break here');
+
+        case 'fishing_rod':
+            return tile.water ? does('cast', '') : nothing('Cast the line into water');
 
         default:
             return nothing(`${item.name}: nothing to do here`);

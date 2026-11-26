@@ -4,6 +4,7 @@
 import { CHEST_SIZE, DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE, INVENTORY_SIZE, START_MONEY } from '../config.ts';
 import { CROPS } from '../items/crops.ts';
 import { getItem, ITEMS } from '../items/items.ts';
+import { animals, MAX_AFFECTION, MAX_EGGS, MAX_FEED, MAX_HENS, type Coop, type Hen } from './animals.ts';
 import { clock } from './clock.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
@@ -18,7 +19,7 @@ const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 6; // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes
+const VERSION = 7; // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens
 
 export interface PlayerLocation
 {
@@ -45,6 +46,7 @@ export interface SaveData
     placed: Record<string, Placed[]>;
     /** Contents of the maps' storage boxes, by "map:x,y". */
     storage: Record<string, Container>;
+    animals: Coop;
     player: PlayerLocation;
 }
 
@@ -72,6 +74,7 @@ export const saveGame = {
             social: social.snapshot(),
             placed: placed.snapshot(),
             storage: storage.snapshot(),
+            animals: animals.snapshot(),
             player,
         };
 
@@ -123,6 +126,7 @@ export const saveGame = {
         social.restore(data.social.flags, data.social.friends);
         placed.restore(data.placed);
         storage.restore(data.storage);
+        animals.restore(data.animals);
     },
 
     /** Erase the save and reset the game stores. */
@@ -140,6 +144,7 @@ export const saveGame = {
         social.reset();
         placed.reset();
         storage.reset();
+        animals.reset();
     },
 };
 
@@ -171,8 +176,11 @@ export function parseSave (raw: string): SaveData | null
     if (json.version < 4) { upgraded = { ...upgraded, social: { flags: [], friends: {} } }; }
     if (json.version < 5) { upgraded = { ...upgraded, placed: {} }; }
     if (json.version < 6) { upgraded = { ...upgraded, storage: {} }; }
+    if (json.version < 7) { upgraded = { ...upgraded, animals: { hens: [], feed: 0, eggs: {} } }; }
 
     const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things, storage: boxes } = upgraded;
+    const coop = upgraded.animals;
+    if (!isObject(coop) || !Array.isArray(coop.hens) || !isObject(coop.eggs)) { return null; }
     if (!isInt(money, 0) || !isObject(bin) || !isObject(spots)) { return null; }
     if (!isObject(memory) || !Array.isArray(memory.flags) || !isObject(memory.friends)) { return null; }
     if (!isObject(things) || !isObject(boxes)) { return null; }
@@ -187,12 +195,17 @@ export function parseSave (raw: string): SaveData | null
         parsedFarms[map] = cells.map(parseCell).filter(cell => cell !== null);
     }
 
+    const inventory = Array.from({ length: INVENTORY_SIZE }, (_, i) => parseSlot(slots[i]));
+    // Saves from before fishing get the rod that new games start with.
+    const free = inventory.indexOf(null);
+    if (json.version < 7 && free >= 0) { inventory[free] = { id: 'fishing_rod', count: 1 }; }
+
     return {
         version: VERSION,
         day,
         minutes,
         selected,
-        slots: Array.from({ length: INVENTORY_SIZE }, (_, i) => parseSlot(slots[i])),
+        slots: inventory,
         farms: parsedFarms,
         money,
         bin: parseBin(bin),
@@ -206,7 +219,21 @@ export function parseSave (raw: string): SaveData | null
             [map, Array.isArray(list) ? list.map(parsePlaced).filter(p => p !== null) : []])),
         storage: Object.fromEntries(Object.entries(boxes).map(([key, box]) =>
             [key, Array.from({ length: CHEST_SIZE }, (_, i) => parseSlot(Array.isArray(box) ? box[i] : null))])),
+        animals: parseCoop(coop.hens, coop.feed, coop.eggs),
         player: { map: player.map, x: player.x, y: player.y },
+    };
+}
+
+function parseCoop (hens: unknown[], feed: unknown, eggs: Record<string, unknown>): Coop
+{
+    const parsed = hens.filter((hen): hen is Hen => isObject(hen)
+        && isInt(hen.id, 1) && isInt(hen.affection, 0, MAX_AFFECTION) && isInt(hen.pettedDay, 0));
+    const count = (value: unknown, max: number) => (isInt(value, 0, max) ? value : 0);
+
+    return {
+        hens: parsed.slice(0, MAX_HENS).map(({ id, affection, pettedDay }) => ({ id, affection, pettedDay })),
+        feed: count(feed, MAX_FEED),
+        eggs: { egg: count(eggs.egg, MAX_EGGS), large_egg: count(eggs.large_egg, MAX_EGGS) },
     };
 }
 

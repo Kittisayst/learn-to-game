@@ -110,9 +110,49 @@ sprite("stone_path", icon,
     ellipse(4, 3, 3, 2, "s"), ellipse(10, 6, 3, 2, "s"), ellipse(5, 10, 4, 2, "s"),
     hline(2, 2, 4, "t"), hline(8, 5, 4, "t"), hline(2, 9, 5, "t"), px(11, 7, "S"), px(7, 11, "S"))
 
+// ---------- animals and fishing ----------
+
+// a tied sack with grain spilling from it
+sprite("chicken_feed", icon,
+    poly([3, 4, 10, 4, 12, 12, 1, 12], "c"), vline(3, 5, 7, "x"), line(10, 4, 12, 12, "C", 2),
+    rect(4, 2, 6, 3, "C"), hline(4, 4, 6, "N"), hline(4, 1, 2, "c"), hline(8, 1, 2, "c"),
+    circ(6, 9, 2, "y"), px(5, 8, "x"), px(10, 13, "y"), px(12, 13, "y"), px(8, 13, "y"))
+
+sprite("hen", icon,
+    ellipse(8, 9, 5, 4, "x"), ellipse(9, 10, 3, 2, "c"), poly([10, 7, 13, 2, 13, 8], "x"),
+    circ(4, 5, 2, "x"), px(3, 4, "k"), rect(3, 1, 3, 2, "r"), px(1, 5, "y"), px(1, 6, "y"), px(3, 8, "r"),
+    px(6, 13, "y"), px(10, 13, "y"))
+
+sprite("egg", icon,
+    ellipse(7, 8, 4, 5, "x"), ellipse(8, 10, 3, 3, "c"), ellipse(7, 7, 3, 3, "x"), px(5, 5, "t"), px(5, 6, "t"))
+
+sprite("large_egg", icon,
+    ellipse(7, 7, 5, 6, "x"), ellipse(8, 9, 4, 4, "c"), ellipse(7, 6, 4, 4, "x"), px(5, 3, "t"), px(4, 4, "t"),
+    px(4, 5, "t"), px(11, 1, "y"), px(12, 2, "y"), px(11, 3, "y"), px(10, 2, "y"))
+
+// grip bottom-left, tip top-right, the line hanging from the tip
+sprite("fishing_rod", icon,
+    line(1, 12, 12, 1, "n", 2), line(1, 12, 12, 1, "m"), line(1, 13, 3, 11, "r", 2), circ(5, 10, 1, "s"),
+    vline(13, 2, 7, "t"), px(12, 9, "s"), px(12, 10, "s"), px(11, 10, "s"))
+
+/** A fish swimming left: body, tail, belly and eye. */
+const fish = (name, back, belly, ...extra) => sprite(name, icon,
+    ellipse(6, 7, 5, 3, back), ellipse(6, 8, 4, 2, belly), poly([10, 7, 13, 3, 13, 11], back),
+    poly([5, 4, 8, 2, 8, 4], back), px(3, 6, "k"), px(1, 8, "k"), ...extra)
+
+fish("carp", "n", "y", px(6, 6, "m"), px(8, 6, "m"))
+fish("perch", "g", "x", vline(5, 5, 3, "G"), vline(7, 5, 4, "G"), vline(9, 5, 3, "G"), px(6, 10, "r"))
+fish("catfish", "S", "s", line(2, 8, 0, 12, "S"), line(3, 9, 4, 12, "S"), px(6, 5, "t"))
+
+sprite("old_boot", icon,
+    rect(3, 1, 5, 9, "N"), vline(3, 1, 9, "n"), hline(3, 1, 5, "m"), rect(3, 8, 10, 4, "N"), hline(7, 8, 4, "n"),
+    hline(2, 12, 12, "k"), px(5, 3, "c"), px(5, 5, "c"), px(5, 7, "c"), px(11, 10, "v"), px(1, 13, "v"))
+
 sheet("items", [
     "hoe", "watering_can", "axe", "pickaxe", "scythe",
     "turnip_seeds", "tomato_seeds", "turnip", "tomato",
     "wood", "stone", "fiber",
     "chest", "sprinkler", "fence", "stone_path",
+    "chicken_feed", "hen", "egg", "large_egg",
+    "fishing_rod", "carp", "perch", "catfish", "old_boot",
 ], { cols: 5, pad: 0 })

@@ -113,6 +113,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/buildings.px.js --out art/out
 Copy-Item art/out/buildings.png, art/out/buildings.json public/assets/
 ```
 
+## Hens
+
+`chicken.px.js` → `public/assets/chicken.png` + `chicken.json` (white and brown: stand, step, peck).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/chicken.px.js --out art/out
+Copy-Item art/out/chicken.png, art/out/chicken.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;
