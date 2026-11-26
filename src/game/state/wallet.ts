@@ -1,0 +1,76 @@
+// Money, the shipping bin and buying. Pure: no Phaser.
+import { START_MONEY } from '../config.ts';
+import { getItem } from '../items/items.ts';
+import { hotbar } from './hotbar.ts';
+
+export interface Sales
+{
+    /** Items paid for. */
+    count: number;
+    total: number;
+}
+
+let money = START_MONEY;
+let bin: Record<string, number> = {};
+
+function valueOf (goods: Record<string, number>): number
+{
+    return Object.entries(goods).reduce((sum, [id, count]) => sum + (getItem(id)?.sellPrice ?? 0) * count, 0);
+}
+
+export const wallet = {
+    get money (): number { return money; },
+
+    /** What the bin will pay tonight. */
+    get binValue (): number { return valueOf(bin); },
+
+    earn (amount: number)
+    {
+        money += amount;
+    },
+
+    /** Put items in the shipping bin; paid for by `settle`. */
+    ship (itemId: string, count: number)
+    {
+        bin[itemId] = (bin[itemId] ?? 0) + count;
+    },
+
+    /** Overnight: pay for everything in the bin and empty it. */
+    settle (): Sales
+    {
+        const sales = { count: Object.values(bin).reduce((sum, n) => sum + n, 0), total: valueOf(bin) };
+        money += sales.total;
+        bin = {};
+        return sales;
+    },
+
+    /** Buy from the shop. Nothing changes if it fails. */
+    buy (itemId: string, count: number): { ok: boolean; message: string }
+    {
+        const item = getItem(itemId);
+        if (!item?.buyPrice) { return { ok: false, message: 'Not for sale' }; }
+
+        const cost = item.buyPrice * count;
+        if (cost > money) { return { ok: false, message: 'Not enough money' }; }
+        if (!hotbar.add(itemId, count)) { return { ok: false, message: 'Inventory full' }; }
+
+        money -= cost;
+        return { ok: true, message: `Bought ${count} ${item.name} for ${cost}g` };
+    },
+
+    snapshotBin (): Record<string, number>
+    {
+        return { ...bin };
+    },
+
+    restore (savedMoney: number, savedBin: Record<string, number>)
+    {
+        money = savedMoney;
+        bin = { ...savedBin };
+    },
+
+    reset ()
+    {
+        this.restore(START_MONEY, {});
+    },
+};

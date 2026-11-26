@@ -15,6 +15,10 @@ export interface ItemDef
     useMs: number;
     /** Seeds only: which crop (items/crops.ts) they plant. */
     crop?: string;
+    /** Price in the shop. Items with one are for sale there. */
+    buyPrice?: number;
+    /** Paid per item overnight when put in the shipping bin. Items without one can't be shipped. */
+    sellPrice?: number;
 }
 
 export const ITEMS = {
@@ -24,11 +28,11 @@ export const ITEMS = {
     pickaxe:      { id: 'pickaxe',      name: 'Pickaxe',      kind: 'tool', color: 0x7f8c9a, glyph: 'P', useMs: 350 },
     scythe:       { id: 'scythe',       name: 'Scythe',       kind: 'tool', color: 0x6aa84f, glyph: 'S', useMs: 250 },
 
-    turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, glyph: 't', useMs: 150, crop: 'turnip' },
-    tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, glyph: 'm', useMs: 150, crop: 'tomato' },
+    turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, glyph: 't', useMs: 150, crop: 'turnip', buyPrice: 20 },
+    tomato_seeds: { id: 'tomato_seeds', name: 'Tomato Seeds', kind: 'seed', color: 0xa7763d, glyph: 'm', useMs: 150, crop: 'tomato', buyPrice: 50 },
 
-    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, glyph: 'T', useMs: 200 },
-    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, glyph: 'M', useMs: 200 },
+    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, glyph: 'T', useMs: 200, sellPrice: 60 },
+    tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, glyph: 'M', useMs: 200, sellPrice: 150 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

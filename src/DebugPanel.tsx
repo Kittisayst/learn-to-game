@@ -3,6 +3,7 @@ import { EventBus } from './game/EventBus';
 import { clock } from './game/state/clock';
 import { hotbar } from './game/state/hotbar';
 import { soil } from './game/state/soil';
+import { wallet } from './game/state/wallet';
 import { MAP_NAMES } from './game/world/maps';
 import {
     DEFAULT_DEBUG_SETTINGS,
@@ -152,6 +153,7 @@ export function DebugPanel ()
                         +10 seeds
                     </button>
                     <button onClick={() => soil.clearAll()}>Clear tilled</button>
+                    <button onClick={() => wallet.earn(500)}>+500g</button>
                 </div>
             </section>
 
@@ -205,6 +207,7 @@ export function DebugPanel ()
 map      ${stats.map}
 day      ${stats.day}  ${stats.time}
 saved    ${stats.savedAt ?? '-'}
+money    ${stats.money}g  (bin ${stats.binValue}g)
 pos     ${Math.round(stats.x)}, ${Math.round(stats.y)}
 tile     ${stats.tx}, ${stats.ty}
 path     ${stats.pathLength} waypoints

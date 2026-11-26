@@ -49,13 +49,17 @@ Rules for tools, planting, harvesting and beds are in `src/game/systems/Farming.
 A `bed` tile on the `objects` layer lets the player sleep (ends the day). Passing out at 02:00 wakes the player in
 map `house` at spawn `bed`.
 
+**Money:** put produce in a `shipping_bin` tile (paid overnight) and buy seeds at a `shop_stall` tile (both on
+the `objects` layer, legend `N` and `M`). Prices are `buyPrice` / `sellPrice` in `items/items.ts`; any item with a
+`buyPrice` shows up in the shop.
+
 **Adding a crop:** an entry in `items/crops.ts`, its seed and produce items in `items/items.ts`, and its stage
 tiles appended to `TILES`.
 
 ## Saving
 
 The game autosaves to `localStorage` (`src/game/state/save.ts`): on entering a map, every 5 seconds, when the day
-ends, on pause, and when the tab is hidden or closed. Saved: day and time, inventory, farm soil/crops of every map,
+ends, on pause, and when the tab is hidden or closed. Saved: day and time, money and shipping bin, inventory, farm soil/crops of every map,
 and the player's map and tile. Maps themselves are not saved, so editing a map is safe: if the saved tile is no
 longer walkable the player appears at the `default` spawn. Soil is stored by tile coordinates, so moving farm
 ground in a map leaves saved soil where it was (use "New game" or "Clear tilled" in the debug panel).

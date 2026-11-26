@@ -20,6 +20,7 @@ export const START_MAP = 'farm';
 export const TOOL_REACH = 1;
 
 export const HOTBAR_SIZE = 9;
+export const START_MONEY = 500;
 
 // Day cycle. Minutes are counted from midnight, so 26:00 = 2 a.m.
 export const DAY_START_MINUTES = 6 * 60;
@@ -37,6 +38,7 @@ export const SceneKey = {
     Game: 'Game',
     UI: 'UI',
     Pause: 'Pause',
+    Shop: 'Shop',
 } as const;
 
 // Texture keys. Swap the placeholder generator for real sprites later

@@ -120,6 +120,17 @@ export const hotbar = {
         emit();
     },
 
+    /** Take the whole selected stack out of the inventory. */
+    takeSelected (): Slot | null
+    {
+        const slot = slots[selected];
+        if (!slot) { return null; }
+
+        slots[selected] = null;
+        emit();
+        return slot;
+    },
+
     subscribe (listener: Listener): () => void
     {
         listeners.add(listener);

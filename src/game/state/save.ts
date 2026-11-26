@@ -1,17 +1,18 @@
-// Save / load: one slot in localStorage holding the clock, inventory, farm and player location.
+// Save / load: one slot in localStorage holding the clock, inventory, money, farm and player location.
 // Whatever is read back is treated as untrusted (hand-edited, old version, removed items). Pure: no Phaser.
-import { DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE } from '../config.ts';
+import { DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE, START_MONEY } from '../config.ts';
 import { CROPS } from '../items/crops.ts';
-import { ITEMS } from '../items/items.ts';
+import { getItem, ITEMS } from '../items/items.ts';
 import { clock } from './clock.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { soil, type SoilCell } from './soil.ts';
+import { wallet } from './wallet.ts';
 
 const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 1;
+const VERSION = 2; // 2 added money and the shipping bin
 
 export interface PlayerLocation
 {
@@ -29,6 +30,9 @@ export interface SaveData
     selected: number;
     slots: (Slot | null)[];
     farms: Record<string, SoilCell[]>;
+    money: number;
+    /** Shipped today, paid overnight: item id -> count. */
+    bin: Record<string, number>;
     player: PlayerLocation;
 }
 
@@ -50,6 +54,8 @@ export const saveGame = {
             selected: hotbar.selected,
             slots: hotbar.slots.map(slot => (slot ? { ...slot } : null)),
             farms: soil.snapshot(),
+            money: wallet.money,
+            bin: wallet.snapshotBin(),
             player,
         };
 
@@ -96,6 +102,7 @@ export const saveGame = {
         clock.restore(data.day, data.minutes);
         hotbar.restore(data.slots, data.selected);
         soil.restore(data.farms);
+        wallet.restore(data.money, data.bin);
     },
 
     /** Erase the save and reset the game stores. */
@@ -108,6 +115,7 @@ export const saveGame = {
         clock.reset();
         hotbar.reset();
         soil.reset();
+        wallet.reset();
     },
 };
 
@@ -130,9 +138,13 @@ export function parseSave (raw: string): SaveData | null
     try { json = JSON.parse(raw); }
     catch { return null; }
 
-    if (!isObject(json) || json.version !== VERSION) { return null; }
+    if (!isObject(json) || (json.version !== 1 && json.version !== VERSION)) { return null; }
 
-    const { day, minutes, selected, slots, farms, player } = json;
+    // Version 1 predates money.
+    const upgraded = json.version === 1 ? { ...json, money: START_MONEY, bin: {} } : json;
+
+    const { day, minutes, selected, slots, farms, player, money, bin } = upgraded as Record<string, unknown>;
+    if (!isInt(money, 0) || !isObject(bin)) { return null; }
     if (!isInt(day, 1) || !isInt(minutes, DAY_START_MINUTES, DAY_END_MINUTES)) { return null; }
     if (!isInt(selected, 0, HOTBAR_SIZE - 1) || !Array.isArray(slots) || !isObject(farms)) { return null; }
     if (!isObject(player) || typeof player.map !== 'string' || !isInt(player.x, 0) || !isInt(player.y, 0)) { return null; }
@@ -151,8 +163,17 @@ export function parseSave (raw: string): SaveData | null
         selected,
         slots: Array.from({ length: HOTBAR_SIZE }, (_, i) => parseSlot(slots[i])),
         farms: parsedFarms,
+        money,
+        bin: parseBin(bin),
         player: { map: player.map, x: player.x, y: player.y },
     };
+}
+
+/** Keeps only things that can still be sold. */
+function parseBin (bin: Record<string, unknown>): Record<string, number>
+{
+    return Object.fromEntries(Object.entries(bin).filter((entry): entry is [string, number] =>
+        hasKey(ITEMS, entry[0]) && getItem(entry[0])?.sellPrice !== undefined && isInt(entry[1], 1)));
 }
 
 function parseSlot (value: unknown): Slot | null

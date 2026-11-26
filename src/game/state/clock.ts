@@ -2,6 +2,7 @@
 // so it stops while the game is paused.
 import { DAY_END_MINUTES, DAY_START_MINUTES, MS_PER_TEN_MINUTES } from '../config.ts';
 import { soil } from './soil.ts';
+import { wallet, type Sales } from './wallet.ts';
 
 let day = 1;
 let minutes = DAY_START_MINUTES; // since midnight; can pass 24:00
@@ -33,13 +34,14 @@ export const clock = {
         minutes = Math.min(minutes + gameMinutes, DAY_END_MINUTES);
     },
 
-    /** Go to the next morning; crops grow and soil dries. */
-    nextDay ()
+    /** Go to the next morning: crops grow, soil dries and shipped goods are paid for. */
+    nextDay (): Sales
     {
         day++;
         minutes = DAY_START_MINUTES;
         accumulator = 0;
         soil.newDay();
+        return wallet.settle();
     },
 
     /** Set the calendar (loading a save). */

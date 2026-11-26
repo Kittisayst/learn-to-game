@@ -53,6 +53,9 @@ export interface DebugStats
     day: number;
     time: string;
     savedAt: string | null;
+    money: number;
+    /** What the shipping bin will pay tonight. */
+    binValue: number;
     pathLength: number;
     facing: string;
     tool: string | null;

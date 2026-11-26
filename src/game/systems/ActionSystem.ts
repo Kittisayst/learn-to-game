@@ -6,6 +6,7 @@ import { CROPS, isRipe } from '../items/crops';
 import type { ItemDef } from '../items/items';
 import { hotbar } from '../state/hotbar';
 import { soil } from '../state/soil';
+import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
 import { findApproach, isWithinReach } from './Approach';
@@ -15,8 +16,9 @@ import { facingFromVector, pickTarget, type Target } from './Targeting';
 /** Depth just above the ground/soil/crop/object layers and below the player (10). */
 const HIGHLIGHT_DEPTH = 3;
 
-/** Empty-hand actions (harvest, sleep): swing time and highlight color. */
+/** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop']);
 
 export interface HoverPoint
 {
@@ -35,6 +37,8 @@ export interface ActionHooks
     getHover: () => HoverPoint | null;
     /** The player used a bed. */
     sleep: () => void;
+    /** The player used the shop stall. */
+    openShop: () => void;
 }
 
 /**
@@ -177,17 +181,18 @@ export class ActionSystem
         }
 
         const from = this.playerTile();
-        const { useMs, color } = outcome.effect === 'harvest' || outcome.effect === 'sleep' || !item ? HAND : item;
+        const { useMs, color } = !item || (outcome.effect && HAND_EFFECTS.has(outcome.effect)) ? HAND : item;
 
         this.player.setFacing(facingFromVector(tx - from.x, ty - from.y, this.player.facing));
         this.player.lock(useMs);
         this.flash(tx, ty, color, useMs);
-        this.toast(outcome.message);
 
-        if (outcome.effect) { this.apply(outcome.effect, tx, ty, item); }
+        const detail = outcome.effect ? this.apply(outcome.effect, tx, ty, item) : undefined;
+        this.toast(detail ?? outcome.message);
     }
 
-    private apply (effect: Effect, tx: number, ty: number, item: ItemDef | undefined)
+    /** Carry out an effect. May return a more detailed HUD message. */
+    private apply (effect: Effect, tx: number, ty: number, item: ItemDef | undefined): string | undefined
     {
         const map = this.level.name;
 
@@ -197,6 +202,18 @@ export class ActionSystem
             case 'water': soil.water(map, tx, ty); break;
             case 'clear': soil.clear(map, tx, ty); break;
             case 'sleep': this.hooks.sleep(); break;
+            case 'shop': this.hooks.openShop(); break;
+
+            case 'ship':
+            {
+                if (!item?.sellPrice) { break; }
+
+                const stack = hotbar.takeSelected();
+                if (!stack) { break; }
+
+                wallet.ship(stack.id, stack.count);
+                return `Shipped ${stack.count} ${item.name} (+${stack.count * item.sellPrice}g tonight)`;
+            }
 
             case 'plant':
                 if (item?.crop)
@@ -213,6 +230,8 @@ export class ActionSystem
                 break;
             }
         }
+
+        return undefined;
     }
 
     private canHarvest (tx: number, ty: number): boolean

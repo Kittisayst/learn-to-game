@@ -61,6 +61,10 @@ export const TILES: TileDef[] = [
     { name: 'turnip_ripe', draw: [C(4, 5, 3, '#4fa83c'), C(12, 5, 3, '#4fa83c'), C(8, 3, 3, '#6cc653'), C(8, 11, 5, '#a86fc0'), C(8, 13, 3, '#f2e9f5')] },
     { name: 'tomato_growing', draw: [R(7, 3, 2, 11, '#3f8a3a'), C(5, 6, 3, '#4fa83c'), C(11, 9, 3, '#4fa83c'), C(8, 4, 2, '#6cc653')] },
     { name: 'tomato_ripe', draw: [R(7, 2, 2, 12, '#3f8a3a'), C(5, 5, 3, '#4fa83c'), C(11, 7, 3, '#4fa83c'), C(5, 9, 3, '#d63a28'), C(11, 11, 3, '#d63a28'), C(9, 4, 2, '#e85a3a')] },
+
+    // --- farm buildings (objects layer; used with right click / E) ---
+    { name: 'shipping_bin', solid: true, draw: [R(1, 4, 14, 11, '#9a6b3f'), R(1, 4, 14, 3, '#b98a55'), R(1, 7, 14, 1, '#5e3f22'), R(4, 8, 1, 7, '#7a522e'), R(11, 8, 1, 7, '#7a522e'), R(6, 9, 4, 3, '#e8c547')] },
+    { name: 'shop_stall', solid: true, draw: [R(1, 8, 14, 7, '#8b5a2b'), R(1, 8, 14, 2, '#c29a63'), R(2, 3, 1, 5, '#6a4220'), R(13, 3, 1, 5, '#6a4220'), R(0, 0, 16, 4, '#d9463b'), R(3, 0, 3, 4, '#f2e9dc'), R(10, 0, 3, 4, '#f2e9dc'), C(5, 7, 1, '#d63a28'), C(10, 7, 1, '#a86fc0')] },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -82,7 +86,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     g: 'grass', d: 'dirt', p: 'path', s: 'sand', '~': 'water', w: 'wood_floor',
     // objects
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', b: 'bush',
-    f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug',
+    f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall',
     // above
     Y: 'tree_top', R: 'roof',
 };

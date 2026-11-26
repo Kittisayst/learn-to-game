@@ -4,6 +4,7 @@ import { GAME_WIDTH, GameEvent, HOTBAR_SIZE, SceneKey, TILE_SIZE } from '../conf
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
+import { wallet } from '../state/wallet';
 import type { Game } from './Game';
 
 const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
@@ -16,6 +17,7 @@ export class UI extends Scene
     private glyphs: GameObjects.Text[] = [];
     private counts: GameObjects.Text[] = [];
     private calendar: GameObjects.Text;
+    private money: GameObjects.Text;
     private itemName: GameObjects.Text;
     private toast: GameObjects.Text;
 
@@ -26,7 +28,7 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk   Right-click: use / harvest / sleep   E: use in front   1-9 / Wheel: select   ESC: pause   F2: debug', {
+        this.add.text(12, 10, 'Click: walk   Right-click: use / harvest / talk   E: use in front   1-9 / Wheel: select   ESC: pause   F2: debug', {
             ...TEXT_STYLE, fontSize: 16
         });
 
@@ -36,6 +38,8 @@ export class UI extends Scene
         });
 
         this.calendar = this.add.text(GAME_WIDTH - 12, 32, '', { ...TEXT_STYLE, fontSize: 20, color: '#ffe066' })
+            .setOrigin(1, 0);
+        this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
             .setOrigin(1, 0);
 
         this.createHotbar();
@@ -74,6 +78,7 @@ export class UI extends Scene
         const { x, y } = game.player;
 
         this.calendar.setText(`Day ${clock.day}   ${clock.timeLabel()}`);
+        this.money.setText(`${wallet.money}g`);
 
         this.info.setText(
             `FPS ${Math.round(this.game.loop.actualFps)}  ` +

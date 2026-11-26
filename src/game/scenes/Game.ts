@@ -10,6 +10,7 @@ import { hotbar } from '../state/hotbar';
 import { isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
+import { wallet } from '../state/wallet';
 import { ActionSystem } from '../systems/ActionSystem';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
@@ -109,6 +110,7 @@ export class Game extends Scene
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
             sleep: () => this.endDay(false),
+            openShop: () => this.openShop(),
         });
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
@@ -182,10 +184,20 @@ export class Game extends Scene
             EventBus.off(DebugEvent.NewGame, onNewGame);
             removePageListeners();
             this.scene.stop(SceneKey.UI);
+            this.scene.stop(SceneKey.Shop);
         });
 
         EventBus.emit('current-scene-ready', this);
         this.writeSave(); // entering a map is a checkpoint
+    }
+
+    /** The shop is its own scene; the game (and the clock) waits while it's open. */
+    private openShop ()
+    {
+        this.player.clearPath();
+        this.player.setVelocity(0, 0);
+        this.scene.launch(SceneKey.Shop);
+        this.scene.pause();
     }
 
     /** Save now, unless a fade is in progress (the player may be on a warp or mid-sleep). */
@@ -282,11 +294,12 @@ export class Game extends Scene
         const camera = this.cameras.main;
         camera.once('camerafadeoutcomplete', () =>
         {
-            clock.nextDay();
+            const sales = clock.nextDay();
+            const earned = sales.total > 0 ? ` — sold ${sales.count} for ${sales.total}g` : '';
 
             if (passedOut)
             {
-                const toast = `You passed out... Day ${clock.day}`;
+                const toast = `You passed out... Day ${clock.day}${earned}`;
                 this.scene.restart({ map: 'house', spawn: 'bed', toast } satisfies GameSceneData);
                 return;
             }
@@ -295,7 +308,7 @@ export class Game extends Scene
             camera.fadeFrom(SLEEP_FADE_MS, 0, 0, 0, true);
             this.busy = false;
             this.actions.enabled = true;
-            EventBus.emit(GameEvent.Toast, `Day ${clock.day}`);
+            EventBus.emit(GameEvent.Toast, `Day ${clock.day}${earned}`);
         });
         camera.fade(SLEEP_FADE_MS, 0, 0, 0, true);
     }
@@ -375,6 +388,8 @@ export class Game extends Scene
             day: clock.day,
             time: clock.timeLabel(),
             savedAt: saveGame.lastSavedAt?.toLocaleTimeString() ?? null,
+            money: wallet.money,
+            binValue: wallet.binValue,
             target: this.actions.target
                 ? { tx: this.actions.target.tx, ty: this.actions.target.ty, source: this.actions.target.source }
                 : null,

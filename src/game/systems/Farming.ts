@@ -10,7 +10,7 @@ export interface FarmTile
     crop: { name: string; ripe: boolean } | null;
 }
 
-export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep';
+export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop';
 
 export interface Outcome
 {
@@ -30,10 +30,17 @@ export interface ActingItem
 const nothing = (message: string): Outcome => ({ effect: null, message });
 const does = (effect: Effect, message: string): Outcome => ({ effect, message });
 
-/** `item` is undefined for an empty hand. Beds and ripe crops work whatever you hold. */
+/** `item` is undefined for an empty hand. Beds, shop stalls and ripe crops work whatever you hold. */
 export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Outcome
 {
     if (tile.objects === 'bed') { return does('sleep', 'Good night'); }
+    if (tile.objects === 'shop_stall') { return does('shop', 'Welcome!'); }
+    if (tile.objects === 'shipping_bin')
+    {
+        return item?.kind === 'produce'
+            ? does('ship', `Shipped ${item.name}`)
+            : nothing('Hold a crop to ship it');
+    }
 
     // The pickaxe digs things up instead of picking them.
     if (tile.crop?.ripe && item?.id !== 'pickaxe') { return does('harvest', `Harvested ${tile.crop.name}`); }
