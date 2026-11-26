@@ -1,4 +1,5 @@
 import { DEFAULT_ZOOM, PLAYER_SPEED } from '../config';
+import type { SoilState } from '../state/soil';
 import type { TileInfo } from '../world/MapData';
 
 /**
@@ -39,7 +40,7 @@ export interface DebugStats
     y: number;
     tx: number;
     ty: number;
-    hover: { tx: number; ty: number; blocked: boolean; info: TileInfo | null } | null;
+    hover: { tx: number; ty: number; blocked: boolean; info: TileInfo | null; soil: SoilState | null } | null;
     pathLength: number;
     facing: string;
     tool: string | null;

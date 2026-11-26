@@ -49,9 +49,18 @@ export const TILES: TileDef[] = [
     // --- above (drawn over the player, never solid) ---
     { name: 'tree_top', draw: [C(8, 10, 7, '#2f7a32'), C(5, 8, 5, '#378a3a'), C(11, 8, 5, '#378a3a'), C(6, 6, 2, '#4fa851')] },
     { name: 'roof', draw: [base('#b4452f'), R(0, 3, 16, 1, '#8f3322'), R(0, 8, 16, 1, '#8f3322'), R(0, 13, 16, 1, '#8f3322')] },
+
+    // --- farm soil (drawn from game state, not used in map files) ---
+    { name: 'soil_tilled', draw: [R(1, 1, 14, 14, '#6e4f30'), R(2, 3, 12, 2, '#503820'), R(2, 7, 12, 2, '#503820'), R(2, 11, 12, 2, '#503820')] },
+    { name: 'soil_watered', draw: [R(1, 1, 14, 14, '#46322a'), R(2, 3, 12, 2, '#2b1f22'), R(2, 7, 12, 2, '#2b1f22'), R(2, 11, 12, 2, '#2b1f22'), R(4, 5, 2, 1, '#6d7fa8'), R(10, 9, 2, 1, '#6d7fa8')] },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
+
+export function isTillable (name: string): boolean
+{
+    return TILES[TILE_INDEX[name]]?.tillable === true;
+}
 
 /** Tile ids that block movement (used to configure tilemap collision). */
 export const SOLID_TILE_INDICES: number[] = TILES.flatMap((t, i) => (t.solid ? [i] : []));

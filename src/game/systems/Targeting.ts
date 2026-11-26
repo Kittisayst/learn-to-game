@@ -56,7 +56,7 @@ export interface TargetInput
 }
 
 /**
- * Stardew-style targeting: the hovered tile if it is within reach (and not the player's own tile),
+ * Stardew-style targeting: the hovered tile if it is within reach (the player's own tile included),
  * otherwise the tile the player is facing. Returns null when nothing valid is in front (map edge).
  */
 export function pickTarget (input: TargetInput): Target | null
@@ -70,7 +70,7 @@ export function pickTarget (input: TargetInput): Target | null
         const dy = hover.y - player.y;
         const distance = Math.max(Math.abs(dx), Math.abs(dy));
 
-        if (distance > 0 && distance <= reach)
+        if (distance <= reach)
         {
             return { tx: hover.x, ty: hover.y, source: 'mouse', facing: facingFromVector(dx, dy, facing) };
         }

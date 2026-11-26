@@ -16,8 +16,8 @@ export const PLAYER_SPEED = 90; // px / second (~5.5 tiles/s)
 
 export const START_MAP = 'farm';
 
-// How many tiles away (Chebyshev, from the player's tile) a tool can reach with the mouse.
-export const TOOL_REACH = 2;
+// How many tiles away (Chebyshev, from the player's tile) a tool can reach. Farther tiles are walked to first.
+export const TOOL_REACH = 1;
 
 export const HOTBAR_SIZE = 9;
 

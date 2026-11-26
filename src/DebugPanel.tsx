@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EventBus } from './game/EventBus';
+import { soil } from './game/state/soil';
 import { MAP_NAMES } from './game/world/maps';
 import {
     DEFAULT_DEBUG_SETTINGS,
@@ -120,6 +121,14 @@ export function DebugPanel ()
             </section>
 
             <section>
+                <h3>Farm</h3>
+                <div className="buttons">
+                    <button onClick={() => soil.dryAll()}>Dry soil</button>
+                    <button onClick={() => soil.clearAll()}>Clear tilled</button>
+                </div>
+            </section>
+
+            <section>
                 <h3>Player</h3>
                 <div className="teleport">
                     <label>tile x
@@ -160,6 +169,7 @@ cursor   ${stats.hover ? `${stats.hover.tx}, ${stats.hover.ty}${stats.hover.bloc
  ground  ${stats.hover?.info?.ground ?? '-'}
  objects ${stats.hover?.info?.objects ?? '-'}
  above   ${stats.hover?.info?.above ?? '-'}
+ soil    ${stats.hover?.soil ?? '-'}
  warp    ${stats.hover?.info?.warp ?? '-'}`}
                     </pre>
                 ) : (

@@ -6,9 +6,10 @@ import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { hotbar } from '../state/hotbar';
 import { isOverHotbar } from '../state/hotbarLayout';
+import { soil } from '../state/soil';
 import { ActionSystem } from '../systems/ActionSystem';
 import { InputController } from '../systems/InputController';
-import { findPath, type Grid } from '../systems/Pathfinder';
+import { findPath } from '../systems/Pathfinder';
 import type { WarpJson } from '../world/MapData';
 import { Level } from '../world/Level';
 import { loadMap } from '../world/maps';
@@ -60,6 +61,13 @@ export class Game extends Scene
         this.level = new Level(this, loadMap(this.mapName));
         this.physics.world.setBounds(0, 0, this.level.widthPx, this.level.heightPx);
 
+        // Soil lives in the state store; draw what's there and follow changes.
+        soil.cells(this.mapName).forEach(c => this.level.setSoil(c.x, c.y, c.state));
+        const unsubscribeSoil = soil.subscribe((map, x, y) =>
+        {
+            if (map === this.mapName) { this.level.setSoil(x, y, soil.stateAt(map, x, y)); }
+        });
+
         // Player
         const spawn = this.level.spawnPoint(this.spawnName);
         this.player = new Player(this, spawn.x, spawn.y);
@@ -98,7 +106,7 @@ export class Game extends Scene
         applySettings();
 
         const onTeleport = (tx: number, ty: number) => this.teleport(tx, ty);
-        const onStop = () => this.player.clearPath();
+        const onStop = () => { this.actions.cancel(); this.player.clearPath(); };
         const onReset = () => this.scene.restart({ map: this.mapName, spawn: 'default' } satisfies GameSceneData);
         const onLoadMap = (name: string) => this.scene.restart({ map: name, spawn: 'default' } satisfies GameSceneData);
 
@@ -114,6 +122,7 @@ export class Game extends Scene
         this.events.once('shutdown', () =>
         {
             unsubscribe();
+            unsubscribeSoil();
             EventBus.off(DebugEvent.Teleport, onTeleport);
             EventBus.off(DebugEvent.StopPlayer, onStop);
             EventBus.off(DebugEvent.ResetPlayer, onReset);
@@ -126,7 +135,9 @@ export class Game extends Scene
 
     update (_time: number, delta: number)
     {
-        this.player.updateMovement(this.controls.direction);
+        const direction = this.controls.direction;
+        if (direction.lengthSq() > 0) { this.actions.cancel(); } // keyboard overrides walking to a tile
+        this.player.updateMovement(direction);
 
         this.checkWarps();
 
@@ -167,7 +178,7 @@ export class Game extends Scene
         camera.fadeOut(FADE_MS, 0, 0, 0);
     }
 
-    /** Left click: walk to that tile (if reachable). Right click: use the selected tool. */
+    /** Left click: walk to that tile (if reachable). Right click: use the selected tool there (walking up to it). */
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
         if (this.warping || isOverHotbar(pointer.x, pointer.y)) { return; }
@@ -176,7 +187,8 @@ export class Game extends Scene
 
         if (pointer.rightButtonDown())
         {
-            this.actions.use();
+            const tile = this.getHoverTile();
+            if (tile) { this.actions.useAt(tile.tx, tile.ty); }
             return;
         }
 
@@ -186,22 +198,11 @@ export class Game extends Scene
         const goal = this.level.worldToTile(world.x, world.y);
         const start = this.level.worldToTile(this.player.x, this.player.y);
 
-        // Don't route through a door by accident; a warp tile is only entered if it is the destination.
-        const grid: Grid = {
-            cols: this.level.cols,
-            rows: this.level.rows,
-            isBlocked: (x, y) =>
-                this.level.isBlocked(x, y)
-                || (this.level.warpAt(x, y) !== undefined && !(x === goal.x && y === goal.y)),
-        };
-
-        const tiles = findPath(grid, start, goal);
+        const tiles = findPath(this.level.walkGrid(goal), start, goal);
         if (!tiles) { return; } // solid or unreachable: ignore the click, like Stardew
 
-        const waypoints = tiles.map(t => this.level.tileCenter(t.x, t.y));
-        if (waypoints.length > 1) { waypoints.shift(); } // we're already standing on the first tile
-
-        this.player.setPath(waypoints);
+        this.actions.cancel();
+        this.player.setPath(this.level.waypoints(tiles));
     }
 
     private getHoverTile (): HoverTile | null
@@ -223,6 +224,7 @@ export class Game extends Scene
         if (this.level.isBlocked(tx, ty)) { return; }
 
         const { x, y } = this.level.tileCenter(tx, ty);
+        this.actions.cancel();
         this.player.clearPath();
         this.player.body?.reset(x, y);
     }
@@ -237,7 +239,13 @@ export class Game extends Scene
             map: this.mapName,
             x, y,
             tx: tile.x, ty: tile.y,
-            hover: hover ? { ...hover, info: this.level.tileInfo(hover.tx, hover.ty) } : null,
+            hover: hover
+                ? {
+                    ...hover,
+                    info: this.level.tileInfo(hover.tx, hover.ty),
+                    soil: soil.stateAt(this.mapName, hover.tx, hover.ty),
+                }
+                : null,
             pathLength: this.player.path.length,
             facing: this.player.facing,
             tool: hotbar.selectedItem()?.name ?? null,

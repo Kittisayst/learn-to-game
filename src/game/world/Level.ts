@@ -1,11 +1,12 @@
 import { Math as PMath, Scene, Tilemaps } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
+import type { SoilState } from '../state/soil';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
-import { SOLID_TILE_INDICES } from './tiles';
+import { SOLID_TILE_INDICES, TILE_INDEX } from './tiles';
 
-/** Depths: ground < objects < (player = 10) < above. Debug overlays sit in between / on top. */
-const DEPTH = { ground: 0, objects: 1, above: 30 } as const;
+/** Depths: ground < soil < objects < (player = 10) < above. Debug overlays sit in between / on top. */
+const DEPTH = { ground: 0, soil: 0.5, objects: 1, above: 30 } as const;
 
 /** A parsed map turned into Phaser tilemap layers. Also acts as the pathfinding grid. */
 export class Level implements Grid
@@ -21,6 +22,7 @@ export class Level implements Grid
     readonly solidLayers: Tilemaps.TilemapLayer[];
 
     private readonly data: ParsedMap;
+    private readonly soilLayer: Tilemaps.TilemapLayer;
 
     constructor (scene: Scene, data: ParsedMap)
     {
@@ -36,7 +38,18 @@ export class Level implements Grid
         const objects = this.createLayer(scene, data.objects, DEPTH.objects, true);
         this.createLayer(scene, data.above, DEPTH.above, false);
 
+        // Starts empty; filled from the soil state via setSoil.
+        const empty = data.ground.map(row => row.map(() => -1));
+        this.soilLayer = this.createLayer(scene, empty, DEPTH.soil, false);
+
         this.solidLayers = [ground, objects];
+    }
+
+    /** Show (or remove) tilled soil on a tile. */
+    setSoil (tx: number, ty: number, state: SoilState | null)
+    {
+        if (state) { this.soilLayer.putTileAt(TILE_INDEX[`soil_${state}`], tx, ty); }
+        else { this.soilLayer.removeTileAt(tx, ty); }
     }
 
     /** Out-of-bounds counts as solid. */
@@ -49,6 +62,29 @@ export class Level implements Grid
     warpAt (tx: number, ty: number): WarpJson | undefined
     {
         return this.warps.find(w => w.x === tx && w.y === ty);
+    }
+
+    /**
+     * Grid for walking: like the level itself, but warps are blocked so a route never passes through
+     * a door by accident. A warp tile is only entered if it is `goal`.
+     */
+    walkGrid (goal?: TilePoint): Grid
+    {
+        return {
+            cols: this.cols,
+            rows: this.rows,
+            isBlocked: (x, y) =>
+                this.isBlocked(x, y)
+                || (this.warpAt(x, y) !== undefined && !(goal && x === goal.x && y === goal.y)),
+        };
+    }
+
+    /** World-space waypoints for a tile path (the first tile, where we already stand, is dropped). */
+    waypoints (path: TilePoint[]): PMath.Vector2[]
+    {
+        const points = path.map(t => this.tileCenter(t.x, t.y));
+        if (points.length > 1) { points.shift(); }
+        return points;
     }
 
     get spawnNames (): string[]

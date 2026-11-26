@@ -39,6 +39,13 @@ Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one ro
 
 `ground` (0) < `objects` (1) < player (10) < `above` (30). Debug overlays draw on top.
 
+## Farm soil
+
+Maps only say **where** farming is possible: a ground tile flagged `tillable` (currently `dirt`) with nothing on
+the `objects` layer can be hoed. Tilled/watered soil is game state (`src/game/state/soil.ts`, per map), never
+written into the map file. The `soil_*` tiles are drawn from that state; don't use them in maps.
+Tool rules are in `src/game/systems/Farming.ts`.
+
 ## Checker
 
 `npm run map:check` validates: row widths, unknown legend chars/tiles, `default` spawn, spawns/warps in bounds and
@@ -47,4 +54,4 @@ It exits with code 1 on any error. The game runs the same validation when it loa
 
 ## Not yet implemented
 
-NPCs and interactable objects (`npcs`, `interactables` lists), tilled-soil state, multiple tilesets/real art.
+NPCs and interactable objects (`npcs`, `interactables` lists), saving soil state, multiple tilesets/real art.
