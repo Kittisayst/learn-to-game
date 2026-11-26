@@ -1,7 +1,7 @@
 // Item registry. Pure data (no Phaser) so it can be shared by HUD, logic and the checker.
 // Add new items by appending to ITEMS; inventory slots refer to them by id.
 
-export type ItemKind = 'tool' | 'seed' | 'produce';
+export type ItemKind = 'tool' | 'seed' | 'produce' | 'placeable';
 
 export interface ItemDef
 {
@@ -12,6 +12,8 @@ export interface ItemDef
     color: number;
     /** How long the player is locked in place while using it (ms). */
     useMs: number;
+    /** Placeables only: the tile (world/tiles.ts) drawn where it is put down. */
+    tile?: string;
     /** Seeds only: which crop (items/crops.ts) they plant. */
     crop?: string;
     /** Price in the shop. Items with one are for sale there. */
@@ -36,6 +38,11 @@ export const ITEMS = {
     wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 10 },
     stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, sellPrice: 8 },
     fiber:        { id: 'fiber',        name: 'Fiber',        kind: 'produce', color: 0x74b355, useMs: 200, sellPrice: 4 },
+
+    chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest' },
+    sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler' },
+    fence:        { id: 'fence',        name: 'Fence',        kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence' },
+    stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path' },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

@@ -1,14 +1,16 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx, type SoundName } from '../audio/sfx';
-import { GameEvent, HOTBAR_KEYS, TILE_SIZE, TOOL_REACH } from '../config';
+import { GameEvent, HOME_MAP, HOTBAR_KEYS, TILE_SIZE, TOOL_REACH } from '../config';
 import type { Player } from '../entities/Player';
 import { CROPS, isRipe } from '../items/crops';
 import { getItem, type ItemDef } from '../items/items';
 import { getResource } from '../items/resources';
+import { getNpc } from '../npcs/npcs';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
+import { placed } from '../state/placed';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
@@ -23,7 +25,7 @@ const HIGHLIGHT_DEPTH = 3;
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'talk', 'place', 'open']);
 
 /** Tool effects: applied when the swing lands, with this sound and these flying bits. */
 const IMPACTS: Partial<Record<Effect, { sound: SoundName; bits: number[] }>> = {
@@ -51,6 +53,10 @@ export interface ActionHooks
     sleep: () => void;
     /** The player used the shop stall. */
     openShop: () => void;
+    /** The player spoke to a villager. */
+    talk: (npcId: string) => void;
+    /** The player opened the chest at a tile. */
+    openChest: (tx: number, ty: number) => void;
 }
 
 /**
@@ -207,14 +213,28 @@ export class ActionSystem
             return;
         }
 
+        const thing = outcome.effect === 'pickup' ? placed.at(this.level.name, tx, ty) : null;
+        if (thing && !hotbar.canAdd(thing.item))
+        {
+            sfx.play('deny');
+            this.toast('Inventory full');
+            return;
+        }
+
         const from = this.playerTile();
         const { useMs, color } = !item || (outcome.effect && HAND_EFFECTS.has(outcome.effect)) ? HAND : item;
 
         this.player.setFacing(facingFromVector(tx - from.x, ty - from.y, this.player.facing));
         this.player.lock(useMs);
-        this.flash(tx, ty, color, useMs);
-
         const { effect } = outcome;
+        if (effect === 'talk')
+        {
+            const npc = this.level.npcAt(tx, ty);
+            if (npc) { this.hooks.talk(npc.id); }
+            return;
+        }
+
+        this.flash(tx, ty, color, useMs);
         if (item?.kind === 'tool' && !(effect && HAND_EFFECTS.has(effect)))
         {
             this.useTool(item, effect, tx, ty);
@@ -245,6 +265,11 @@ export class ActionSystem
             if (effect === 'gather')
             {
                 this.gather(tx, ty);
+                return;
+            }
+            if (effect === 'pickup')
+            {
+                this.pickUp(tx, ty);
                 return;
             }
 
@@ -293,9 +318,39 @@ export class ActionSystem
         this.toast(`+${count} ${getItem(resource.drop)?.name}`);
     }
 
-    /** With the axe in hand, pointing at a tree's crown means its trunk. */
+    /** Take something the player put down back into the inventory. */
+    private pickUp (tx: number, ty: number)
+    {
+        const thing = placed.at(this.level.name, tx, ty);
+        if (!thing || !hotbar.add(thing.item)) { return; }
+
+        const { x, y } = this.level.tileCenter(tx, ty);
+        placed.remove(this.level.name, tx, ty);
+        sfx.play('chop');
+        popItem(this.scene, x, y, thing.item);
+    }
+
+    /** Whether something could be put down on a tile. */
+    private canPlaceAt (tx: number, ty: number, itemId: string): boolean
+    {
+        const info = this.level.tileInfo(tx, ty);
+        const cell = soil.at(this.level.name, tx, ty);
+        const here = this.playerTile();
+
+        return !!info
+            && !info.objects && !info.solid && !info.warp
+            && !this.level.isBlocked(tx, ty) && !this.level.isEdge(tx, ty)
+            && !this.level.npcAt(tx, ty)
+            && !(here.x === tx && here.y === ty)
+            // A sprinkler may stand on bare tilled soil; nothing else goes on the farm patch's furrows.
+            && (!cell || (itemId === 'sprinkler' && !cell.crop));
+    }
+
+    /** Pointing at a villager's head means the villager; with the axe, a tree's crown means its trunk. */
     private aim (x: number, y: number): { x: number; y: number }
     {
+        if (!this.level.npcAt(x, y) && this.level.npcAt(x, y + 1)) { return { x, y: y + 1 }; }
+
         return (hotbar.selectedItem()?.id === 'axe' && this.level.trunkBelow(x, y)) || { x, y };
     }
 
@@ -332,6 +387,11 @@ export class ActionSystem
                 break;
 
             case 'shop': sfx.play('shop'); break;
+            case 'open': sfx.play('ship'); break;
+            case 'place':
+                sfx.play('chop');
+                if (item) { burst(this.scene, x, y, [item.color, 0xad835a], 6); }
+                break;
         }
     }
 
@@ -347,6 +407,15 @@ export class ActionSystem
             case 'clear': soil.clear(map, tx, ty); break;
             case 'sleep': this.hooks.sleep(); break;
             case 'shop': this.hooks.openShop(); break;
+            case 'open': this.hooks.openChest(tx, ty); break;
+
+            case 'place':
+                if (item)
+                {
+                    placed.add(map, tx, ty, item.id);
+                    hotbar.consumeSelected();
+                }
+                break;
 
             case 'ship':
             {
@@ -393,7 +462,17 @@ export class ActionSystem
         const crop = cell?.crop;
         const resource = this.level.isEdge(tx, ty) ? undefined : getResource(info?.objects ?? null);
 
-        return resolveAction(hotbar.selectedItem(), {
+        const npc = this.level.npcAt(tx, ty);
+        const thing = placed.at(this.level.name, tx, ty);
+        const held = hotbar.selectedItem();
+
+        return resolveAction(held, {
+            ownBed: this.level.name === HOME_MAP,
+            placed: thing
+                ? { item: thing.item, name: getItem(thing.item)!.name, empty: !thing.contents?.some(Boolean) }
+                : null,
+            canPlace: held?.kind === 'placeable' && this.canPlaceAt(tx, ty, held.id),
+            npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
             ground,
             objects: info?.objects ?? null,
             tillable: ground !== null && isTillable(ground),
@@ -447,7 +526,7 @@ export class ActionSystem
 
         if (this.pending) { tile = this.pending; alpha = 0.65 + 0.35 * pulse; }
         else if (farHover) { tile = farHover; alpha = 0.55; }
-        else if (this.target && (item?.kind === 'tool' || item?.kind === 'seed'
+        else if (this.target && (item?.kind === 'tool' || item?.kind === 'seed' || item?.kind === 'placeable'
             || this.outcomeAt(this.target.tx, this.target.ty).effect))
         {
             tile = this.target;

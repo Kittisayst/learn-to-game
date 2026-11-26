@@ -1,0 +1,108 @@
+{
+  "layers": {
+    "ground": [
+      "gggggggggggggggpgggggggggggggg",
+      "gggggggggggggggpgggggggggggggg",
+      "gggggggggggggggpgggggggggggggg",
+      "gggggggggggggggpgggggggggggggg",
+      "gggggggggggggggpgggggggggggggg",
+      "gggggggggggggggpgggggggggggggg",
+      "gggggggggggggggpgggggggggggggg",
+      "ggggggpggggggggpggggggpggggggg",
+      "ggggggpggggggggpggggggpggggggg",
+      "ggggggppppppppppppppppppgggggg",
+      "ggggggppppppppppppppppppgggggg",
+      "ggggggppppppppppppppppppgggggg",
+      "gggggggggggggggggggggggggggggg",
+      "gggssssssssggggggggggggggggggg",
+      "gggs~~~~~~sggggggggggggggggggg",
+      "gggs~~~~~~sggggggggggggggggggg",
+      "gggs~~~~~~sggggggggggggggggggg",
+      "gggs~~~~~~sggggggggggggggggggg",
+      "gggssssssssggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggg"
+    ],
+    "objects": [
+      "bbbbbbbbbbbbbbb.bbbbbbbbbbbbbb",
+      "b............................b",
+      "b...HHHHHH..........HHHHHH...b",
+      "b.T.HHHHHH..T.......HHHHHH...b",
+      "b...HHHHHH........T.HHHHHH.T.b",
+      "b...HoHHoH..........HoHHoH...b",
+      "b...HHDHHH..........HHDHHH...b",
+      "b.aa......F.F................b",
+      "b....F..FFFFF...............bb",
+      "b............................b",
+      "b.T..........................b",
+      "b..........................T.b",
+      "b............................b",
+      "b............F....F.fff.f.f..b",
+      "b..................F.........b",
+      "b.........................r..b",
+      "b.............T....aaa.......b",
+      "b...........bb...r.aaaa.T....b",
+      "b............................b",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "above": [
+      "..............................",
+      "..............................",
+      "..Y.RRRRRR..Y.......RRRRRR....",
+      "....RRRRRR........Y.RRRRRR.Y..",
+      "....RRRRRR..........RRRRRR....",
+      "..............................",
+      "..............................",
+      "..............................",
+      "..............................",
+      "..Y...........................",
+      "...........................Y..",
+      "..............................",
+      "..............................",
+      "..............................",
+      "..............................",
+      "..............Y...............",
+      "........................Y.....",
+      "..............................",
+      "..............................",
+      ".............................."
+    ]
+  },
+  "spawns": {
+    "default": {
+      "x": 15,
+      "y": 2
+    },
+    "from_farm": {
+      "x": 15,
+      "y": 1
+    },
+    "from_mali": {
+      "x": 6,
+      "y": 7
+    },
+    "from_kham": {
+      "x": 22,
+      "y": 7
+    }
+  },
+  "warps": [
+    {
+      "x": 15,
+      "y": 0,
+      "to": "farm",
+      "spawn": "from_village"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "to": "house_mali",
+      "spawn": "door"
+    },
+    {
+      "x": 22,
+      "y": 6,
+      "to": "house_kham",
+      "spawn": "door"
+    }
+  ]
+}

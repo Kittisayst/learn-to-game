@@ -1,0 +1,167 @@
+import { GameObjects, Scene } from 'phaser';
+import { sfx } from '../audio/sfx';
+import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
+import { dialogueFor, line } from '../dialogue/library';
+import { Conversation } from '../dialogue/runner';
+import { worldFor } from '../dialogue/world';
+import { getNpc } from '../npcs/npcs';
+import { MAX_FRIENDSHIP, social } from '../state/social';
+import type { Game } from './Game';
+
+const BOX = { x: 60, y: 318, width: GAME_WIDTH - 120, height: 208 };
+const TEXT_X = BOX.x + 150;
+const TYPE_MS = 18; // per character
+const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff' };
+
+export interface DialogueData
+{
+    npc: string;
+}
+
+/** The conversation box, drawn over the paused Game scene. Click / Space / E to continue, ESC to leave. */
+export class Dialogue extends Scene
+{
+    private npc = '';
+    private talk: Conversation;
+    private body: GameObjects.Text;
+    private hearts: GameObjects.Text;
+    private more: GameObjects.Text;
+    private options: GameObjects.Text[] = [];
+    private full = '';
+    private shown = 0;
+    private typing = 0;
+
+    constructor ()
+    {
+        super(SceneKey.Dialogue);
+    }
+
+    init (data: DialogueData)
+    {
+        this.npc = data.npc;
+        this.options = [];
+    }
+
+    create ()
+    {
+        const graph = dialogueFor(this.npc);
+        if (!graph) { this.close(); return; }
+
+        this.add.rectangle(BOX.x, BOX.y, BOX.width, BOX.height, 0x14161f, 0.96).setOrigin(0).setStrokeStyle(2, 0xe8c547);
+        this.add.image(BOX.x + 72, BOX.y + 98, TextureKey.Npcs, `${this.npc}_down`).setScale(5);
+        this.add.text(TEXT_X, BOX.y + 14, getNpc(this.npc)?.name ?? this.npc, { ...TEXT_STYLE, fontSize: 20, color: '#e8c547' });
+        this.hearts = this.add.text(BOX.x + BOX.width - 16, BOX.y + 16, '', { ...TEXT_STYLE, fontSize: 18, color: '#ff7a9c' })
+            .setOrigin(1, 0);
+        this.body = this.add.text(TEXT_X, BOX.y + 48, '', {
+            ...TEXT_STYLE, fontSize: 18, wordWrap: { width: BOX.width - 170 }
+        });
+        this.more = this.add.text(BOX.x + BOX.width - 16, BOX.y + BOX.height - 12, '▼', { ...TEXT_STYLE, fontSize: 14 })
+            .setOrigin(1, 1);
+
+        this.input.on('pointerdown', (_pointer: unknown, over: unknown[]) =>
+        {
+            if (over.length === 0) { this.advance(); } // clicks on an option are handled by the option
+        });
+        this.input.keyboard?.on('keydown', (event: KeyboardEvent) =>
+        {
+            if (event.repeat) { return; }
+
+            if (event.key === 'Escape') { this.close(); return; }
+            if (event.key === ' ' || event.key === 'Enter' || event.key.toLowerCase() === 'e') { this.advance(); return; }
+
+            const index = Number(event.key) - 1;
+            if (this.shown >= this.full.length && this.options[index]) { this.choose(index); }
+        });
+
+        this.talk = new Conversation(graph, worldFor(this.npc));
+        this.present();
+    }
+
+    update (_time: number, delta: number)
+    {
+        if (this.shown >= this.full.length) { return; }
+
+        this.typing += delta;
+        while (this.typing >= TYPE_MS && this.shown < this.full.length)
+        {
+            this.typing -= TYPE_MS;
+            this.shown++;
+            if (this.shown % 4 === 0) { sfx.play('blip'); }
+        }
+        this.body.setText(this.full.slice(0, this.shown));
+        if (this.shown >= this.full.length) { this.finishLine(); }
+    }
+
+    /** Show the conversation's current line, or leave if there isn't one. */
+    private present ()
+    {
+        const view = this.talk.view;
+        if (!view) { this.close(); return; }
+
+        this.options.forEach(o => o.destroy());
+        this.options = [];
+        this.more.setVisible(false);
+
+        this.full = line(view.textId);
+        this.shown = 0;
+        this.typing = 0;
+        this.body.setText('');
+
+        const points = Math.round(social.friendship(this.npc) / 2);
+        this.hearts.setText('♥'.repeat(points) + '♡'.repeat(MAX_FRIENDSHIP / 2 - points));
+    }
+
+    /** The line is fully typed: offer the choices, or a "continue" mark. */
+    private finishLine ()
+    {
+        const view = this.talk.view;
+        if (!view) { return; }
+
+        this.more.setVisible(view.options.length === 0);
+
+        this.options = view.options.map((option, i) =>
+        {
+            const label = `${i + 1}. ${line(option.text, { item: option.item ?? '' })}`;
+            const text = this.add.text(TEXT_X, BOX.y + BOX.height - 14 - (view.options.length - i) * 28, label, {
+                ...TEXT_STYLE, fontSize: 17, backgroundColor: '#2c3147', padding: { x: 10, y: 3 }
+            }).setInteractive({ useHandCursor: true });
+
+            text.on('pointerover', () => text.setColor('#4dd0ff'));
+            text.on('pointerout', () => text.setColor('#ffffff'));
+            text.on('pointerdown', () => this.choose(i));
+            return text;
+        });
+    }
+
+    /** First press finishes the typing; the next one moves on (choices need picking). */
+    private advance ()
+    {
+        if (this.shown < this.full.length)
+        {
+            this.shown = this.full.length;
+            this.body.setText(this.full);
+            this.finishLine();
+            return;
+        }
+
+        if (this.talk.view?.options.length === 0)
+        {
+            this.talk.advance();
+            this.present();
+        }
+    }
+
+    private choose (index: number)
+    {
+        sfx.play('select');
+        this.talk.choose(index);
+        this.present();
+    }
+
+    private close ()
+    {
+        this.scene.resume(SceneKey.Game);
+        (this.scene.get(SceneKey.Game) as Game).save();
+        this.scene.stop();
+    }
+}

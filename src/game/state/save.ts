@@ -1,12 +1,14 @@
-// Save / load: one slot in localStorage holding the clock, inventory, money, farm, felled trees/rocks
-// and player location.
+// Save / load: one slot in localStorage holding the clock, inventory, money, farm, felled trees/rocks,
+// what villagers remember, placed objects (with chest contents) and the player location.
 // Whatever is read back is treated as untrusted (hand-edited, old version, removed items). Pure: no Phaser.
-import { DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE, START_MONEY } from '../config.ts';
+import { CHEST_SIZE, DAY_END_MINUTES, DAY_START_MINUTES, HOTBAR_SIZE, INVENTORY_SIZE, START_MONEY } from '../config.ts';
 import { CROPS } from '../items/crops.ts';
 import { getItem, ITEMS } from '../items/items.ts';
 import { clock } from './clock.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
+import { placed, type Placed } from './placed.ts';
+import { MAX_FRIENDSHIP, social, type Friend } from './social.ts';
 import { soil, type SoilCell } from './soil.ts';
 import { wallet } from './wallet.ts';
 
@@ -14,7 +16,7 @@ const KEY = 'top-down-farm.save';
 /** A save that couldn't be read is copied here before anything overwrites it. */
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
-const VERSION = 3; // 2 added money and the shipping bin, 3 gathered resources
+const VERSION = 5; // 2 money and shipping bin, 3 gathered resources, 4 villagers, 5 placed objects
 
 export interface PlayerLocation
 {
@@ -37,6 +39,8 @@ export interface SaveData
     bin: Record<string, number>;
     /** Hit or missing trees, rocks, etc. per map. */
     nature: Record<string, Spot[]>;
+    social: { flags: string[]; friends: Record<string, Friend> };
+    placed: Record<string, Placed[]>;
     player: PlayerLocation;
 }
 
@@ -61,6 +65,8 @@ export const saveGame = {
             money: wallet.money,
             bin: wallet.snapshotBin(),
             nature: nature.snapshot(),
+            social: social.snapshot(),
+            placed: placed.snapshot(),
             player,
         };
 
@@ -109,6 +115,8 @@ export const saveGame = {
         soil.restore(data.farms);
         wallet.restore(data.money, data.bin);
         nature.restore(data.nature);
+        social.restore(data.social.flags, data.social.friends);
+        placed.restore(data.placed);
     },
 
     /** Erase the save and reset the game stores. */
@@ -123,6 +131,8 @@ export const saveGame = {
         soil.reset();
         wallet.reset();
         nature.reset();
+        social.reset();
+        placed.reset();
     },
 };
 
@@ -151,9 +161,13 @@ export function parseSave (raw: string): SaveData | null
     let upgraded = json;
     if (json.version < 2) { upgraded = { ...upgraded, money: START_MONEY, bin: {} }; }
     if (json.version < 3) { upgraded = { ...upgraded, nature: {} }; }
+    if (json.version < 4) { upgraded = { ...upgraded, social: { flags: [], friends: {} } }; }
+    if (json.version < 5) { upgraded = { ...upgraded, placed: {} }; }
 
-    const { day, minutes, selected, slots, farms, player, money, bin, nature: spots } = upgraded;
+    const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things } = upgraded;
     if (!isInt(money, 0) || !isObject(bin) || !isObject(spots)) { return null; }
+    if (!isObject(memory) || !Array.isArray(memory.flags) || !isObject(memory.friends)) { return null; }
+    if (!isObject(things)) { return null; }
     if (!isInt(day, 1) || !isInt(minutes, DAY_START_MINUTES, DAY_END_MINUTES)) { return null; }
     if (!isInt(selected, 0, HOTBAR_SIZE - 1) || !Array.isArray(slots) || !isObject(farms)) { return null; }
     if (!isObject(player) || typeof player.map !== 'string' || !isInt(player.x, 0) || !isInt(player.y, 0)) { return null; }
@@ -170,12 +184,18 @@ export function parseSave (raw: string): SaveData | null
         day,
         minutes,
         selected,
-        slots: Array.from({ length: HOTBAR_SIZE }, (_, i) => parseSlot(slots[i])),
+        slots: Array.from({ length: INVENTORY_SIZE }, (_, i) => parseSlot(slots[i])),
         farms: parsedFarms,
         money,
         bin: parseBin(bin),
         nature: Object.fromEntries(Object.entries(spots).map(([map, list]) =>
             [map, Array.isArray(list) ? list.map(parseSpot).filter(spot => spot !== null) : []])),
+        social: {
+            flags: memory.flags.filter((flag): flag is string => typeof flag === 'string'),
+            friends: parseFriends(memory.friends),
+        },
+        placed: Object.fromEntries(Object.entries(things).map(([map, list]) =>
+            [map, Array.isArray(list) ? list.map(parsePlaced).filter(p => p !== null) : []])),
         player: { map: player.map, x: player.x, y: player.y },
     };
 }
@@ -185,6 +205,29 @@ function parseBin (bin: Record<string, unknown>): Record<string, number>
 {
     return Object.fromEntries(Object.entries(bin).filter((entry): entry is [string, number] =>
         hasKey(ITEMS, entry[0]) && getItem(entry[0])?.sellPrice !== undefined && isInt(entry[1], 1)));
+}
+
+function parseFriends (friends: Record<string, unknown>): Record<string, Friend>
+{
+    return Object.fromEntries(Object.entries(friends).filter((entry): entry is [string, Friend] =>
+    {
+        const f = entry[1];
+        return isObject(f) && isInt(f.points, 0, MAX_FRIENDSHIP) && isInt(f.talkDay, 0) && isInt(f.giftDay, 0);
+    }));
+}
+
+function parsePlaced (value: unknown): Placed | null
+{
+    if (!isObject(value) || !isInt(value.x, 0) || !isInt(value.y, 0)) { return null; }
+    if (typeof value.item !== 'string' || !hasKey(ITEMS, value.item) || getItem(value.item)?.kind !== 'placeable') { return null; }
+
+    const thing: Placed = { x: value.x, y: value.y, item: value.item };
+    if (value.item === 'chest')
+    {
+        const contents = Array.isArray(value.contents) ? value.contents : [];
+        thing.contents = Array.from({ length: CHEST_SIZE }, (_, i) => parseSlot(contents[i]));
+    }
+    return thing;
 }
 
 function parseSpot (value: unknown): Spot | null

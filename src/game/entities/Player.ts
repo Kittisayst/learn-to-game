@@ -9,6 +9,12 @@ const BODY = 10;
 /** The sprite's position within its frame, measured from the top. */
 const ANCHOR_Y = 20;
 
+/** Draw depth of a character standing at world y: between 10 and 10.5, below effects and roofs. */
+export function actorDepth (y: number): number
+{
+    return 10 + y / 100000;
+}
+
 export class Player extends Physics.Arcade.Sprite
 {
     /** Pixels per second. Public so debug tools can tweak it. */
@@ -30,7 +36,7 @@ export class Player extends Physics.Arcade.Sprite
         scene.add.existing(this);
         scene.physics.add.existing(this);
 
-        this.setDepth(10);
+        this.setDepth(actorDepth(y));
         this.setCollideWorldBounds(true);
 
         // The head overlaps the tile above; only a small box around the feet collides.
@@ -102,6 +108,9 @@ export class Player extends Physics.Arcade.Sprite
      */
     updateMovement (keyboardDirection: PMath.Vector2)
     {
+        // Whoever is lower on screen is drawn in front (villagers use the same rule).
+        this.setDepth(actorDepth(this.y));
+
         if (this.isLocked)
         {
             this.setVelocity(0, 0);

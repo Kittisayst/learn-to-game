@@ -42,6 +42,25 @@ Trees are two tiles: trunk (`T`, objects, solid) with canopy (`Y`, above) one ro
 
 `ground` (0) < `objects` (1) < player (10) < `above` (30). Debug overlays draw on top.
 
+## Villagers and dialogue
+
+Villagers follow a daily `schedule` in `npcs/npcs.ts` (time, map, tile, facing). They walk between stops, and
+between maps through a warp, so consecutive stops on different maps need warps both ways. A standing villager
+blocks its tile. To add one: an entry with a schedule, frames `<id>_<facing>`, `_a` and `_b` in `art/npcs.px.js`, `dialogue/<id>.json`, and the lines in
+`dialogue/strings.en.json` (including `<id>.gift_loved` and `<id>.gift_liked`).
+
+A dialogue graph has `entry` (checked in order; the first condition that holds starts the talk) and `nodes`.
+A node has `text` (one string id, or several that rotate by day) and either `next`, `choices`, or nothing
+(the end). `"gift": true` lets the held item be given there. Conditions: `flag`, `notFlag`, `hasItem` + `count`,
+`friendship`. Choice effects (`do`): `set`, `take`, `money`, `friendship`. Nodes may only `set` flags, so costs
+and rewards can't repeat. `npm run map:check` validates all of it.
+
+## Placed objects and crafting
+
+The player can craft (`items/recipes.ts`) and put down items of kind `placeable`; each names the tile it shows.
+They are saved state (`state/placed.ts`, with chest contents), not part of the map. Axe or pickaxe picks them up.
+Sprinklers water the four neighbouring soil tiles every morning.
+
 ## Farm soil and crops
 
 Maps only say **where** farming is possible: a ground tile flagged `tillable` (currently `dirt`) with nothing on
@@ -50,7 +69,7 @@ never written into the map file. The `soil_*` and crop tiles are drawn from that
 Rules for tools, planting, harvesting and beds are in `src/game/systems/Farming.ts`.
 
 A `bed` tile on the `objects` layer lets the player sleep (ends the day). Passing out at 02:00 wakes the player in
-map `house` at spawn `bed`.
+map `house` (`HOME_MAP`) at spawn `bed`. Beds on other maps are not usable.
 
 **Gathering:** `tree_trunk` (axe), `rock` (pickaxe), `bush` and `tall_grass` (scythe, legend `a`) on the
 `objects` layer can be gathered for wood, stone or fiber, and grow back after some days (`items/resources.ts`).

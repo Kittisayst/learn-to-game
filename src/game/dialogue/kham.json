@@ -1,0 +1,37 @@
+{
+    "entry": [
+        { "if": { "notFlag": "kham_met" }, "node": "intro" },
+        { "if": { "notFlag": "kham_asked" }, "node": "ask" },
+        { "if": { "flag": "kham_asked", "notFlag": "kham_fence_done", "hasItem": "wood", "count": 5 }, "node": "deliver" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "kham.intro1", "next": "intro2", "do": { "set": ["kham_met"] } },
+        "intro2": { "text": "kham.intro2" },
+
+        "ask": {
+            "text": "kham.ask",
+            "choices": [
+                { "text": "kham.ask_yes", "to": "asked", "do": { "set": ["kham_asked"] } },
+                { "text": "kham.ask_no", "to": "daily" }
+            ]
+        },
+        "asked": { "text": "kham.asked" },
+
+        "deliver": {
+            "text": "kham.deliver",
+            "choices": [
+                {
+                    "text": "kham.deliver_yes",
+                    "to": "thanks",
+                    "if": { "hasItem": "wood", "count": 5 },
+                    "do": { "take": { "item": "wood", "count": 5 }, "money": 120, "friendship": 2, "set": ["kham_fence_done"] }
+                },
+                { "text": "kham.deliver_no" }
+            ]
+        },
+        "thanks": { "text": "kham.thanks" },
+
+        "daily": { "text": ["kham.daily1", "kham.daily2", "kham.daily3"], "gift": true }
+    }
+}

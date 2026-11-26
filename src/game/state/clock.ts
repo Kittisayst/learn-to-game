@@ -2,6 +2,7 @@
 // so it stops while the game is paused.
 import { DAY_END_MINUTES, DAY_START_MINUTES, MS_PER_TEN_MINUTES } from '../config.ts';
 import { nature } from './nature.ts';
+import { placed } from './placed.ts';
 import { soil } from './soil.ts';
 import { wallet, type Sales } from './wallet.ts';
 
@@ -42,7 +43,8 @@ export const clock = {
         minutes = DAY_START_MINUTES;
         accumulator = 0;
         soil.newDay();
-        nature.newDay(day, (map, x, y) => soil.at(map, x, y) !== null);
+        nature.newDay(day, (map, x, y) => soil.at(map, x, y) !== null || placed.at(map, x, y) !== null);
+        placed.water(); // after drying, so the crops grow tonight
         return wallet.settle();
     },
 

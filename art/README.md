@@ -27,6 +27,15 @@ Copy-Item art/out/tiles.png, art/out/tiles.json public/assets/
 
 `art/out/_preview/board.png` shows ground tiles repeated and objects side by side.
 
+## Villagers
+
+`npcs.px.js` (reuses the farmer's parts from `player.px.js`) → `public/assets/npcs.png` + `npcs.json`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/npcs.px.js --out art/out
+Copy-Item art/out/npcs.png, art/out/npcs.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

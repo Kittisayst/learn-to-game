@@ -92,8 +92,27 @@ sprite("fiber", icon,
     line(9, 13, 7, 6, "G"), line(7, 6, 3, 1, "g"), line(11, 12, 7, 7, "g"), line(7, 7, 13, 3, "l"),
     rect(5, 7, 5, 2, "y"))
 
+// ---------- things to put down ----------
+
+sprite("chest", icon,
+    rect(1, 3, 12, 10, "N"), rect(1, 3, 12, 4, "m"), hline(1, 3, 12, "c"), hline(1, 7, 12, "k"),
+    vline(3, 3, 10, "n"), vline(10, 3, 10, "n"), rect(5, 6, 4, 4, "y"))
+
+sprite("sprinkler", icon,
+    rect(4, 9, 6, 4, "s"), hline(4, 9, 6, "t"), rect(6, 5, 2, 4, "S"), rect(3, 3, 8, 2, "s"), hline(3, 3, 8, "t"),
+    px(1, 2, "v"), px(12, 2, "v"), px(0, 5, "v"), px(13, 5, "v"), px(6, 0, "v"), px(8, 1, "v"))
+
+sprite("fence", icon,
+    rect(0, 4, 14, 2, "m"), rect(0, 9, 14, 2, "m"), hline(0, 5, 14, "N"), hline(0, 10, 14, "N"),
+    rect(2, 1, 3, 13, "n"), rect(9, 1, 3, 13, "n"), vline(2, 1, 13, "m"), vline(9, 1, 13, "m"))
+
+sprite("stone_path", icon,
+    ellipse(4, 3, 3, 2, "s"), ellipse(10, 6, 3, 2, "s"), ellipse(5, 10, 4, 2, "s"),
+    hline(2, 2, 4, "t"), hline(8, 5, 4, "t"), hline(2, 9, 5, "t"), px(11, 7, "S"), px(7, 11, "S"))
+
 sheet("items", [
     "hoe", "watering_can", "axe", "pickaxe", "scythe",
     "turnip_seeds", "tomato_seeds", "turnip", "tomato",
     "wood", "stone", "fiber",
+    "chest", "sprinkler", "fence", "stone_path",
 ], { cols: 5, pad: 0 })

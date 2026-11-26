@@ -1,0 +1,13 @@
+{
+    "entry": [
+        { "if": { "notFlag": "noy_met" }, "node": "intro" },
+        { "if": { "friendship": 6 }, "node": "friend" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "noy.intro1", "next": "intro2", "do": { "set": ["noy_met"] } },
+        "intro2": { "text": "noy.intro2" },
+        "friend": { "text": "noy.friend", "gift": true },
+        "daily": { "text": ["noy.daily1", "noy.daily2", "noy.daily3"], "gift": true }
+    }
+}

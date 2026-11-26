@@ -30,6 +30,10 @@ export class Level implements Grid
     private readonly aboveLayer: Tilemaps.TilemapLayer;
     /** "x,y" of resources that have been gathered and are currently gone. */
     private readonly cleared = new Set<string>();
+    /** "x,y" -> tile name of what the player has put down. */
+    private readonly built = new Map<string, string>();
+    /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
+    private readonly villagers = new Map<string, TilePoint & { standing: boolean }>();
 
     constructor (scene: Scene, data: ParsedMap)
     {
@@ -69,6 +73,12 @@ export class Level implements Grid
     isBlocked (tx: number, ty: number): boolean
     {
         if (tx < 0 || ty < 0 || tx >= this.cols || ty >= this.rows) { return true; }
+        for (const v of this.villagers.values())
+        {
+            if (v.standing && v.x === tx && v.y === ty) { return true; }
+        }
+        const built = this.built.get(`${tx},${ty}`);
+        if (built) { return TILES[TILE_INDEX[built]].solid === true; }
         if (this.cleared.has(`${tx},${ty}`)) { return false; } // resources only ever stand on walkable ground
         return this.data.solid[ty][tx];
     }
@@ -98,6 +108,21 @@ export class Level implements Grid
             this.cleared.delete(`${tx},${ty}`);
             this.objectLayer.putTileAt(id, tx, ty);
             if (crown) { this.aboveLayer.putTileAt(TILE_INDEX.tree_top, tx, ty - 1); }
+        }
+    }
+
+    /** Show (or with null remove) something the player put down on an empty tile. */
+    setBuilt (tx: number, ty: number, tileName: string | null)
+    {
+        const key = `${tx},${ty}`;
+        if (tileName)
+        {
+            this.built.set(key, tileName);
+            this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
+        }
+        else if (this.built.delete(key))
+        {
+            this.objectLayer.removeTileAt(tx, ty);
         }
     }
 
@@ -137,6 +162,27 @@ export class Level implements Grid
         return points;
     }
 
+    /** Record (or with null forget) a villager's tile. */
+    setVillager (id: string, at: (TilePoint & { standing: boolean }) | null)
+    {
+        if (at) { this.villagers.set(id, at); }
+        else { this.villagers.delete(id); }
+    }
+
+    npcTile (id: string): TilePoint | undefined
+    {
+        return this.villagers.get(id);
+    }
+
+    npcAt (tx: number, ty: number): { id: string } | undefined
+    {
+        for (const [id, v] of this.villagers)
+        {
+            if (v.x === tx && v.y === ty) { return { id }; }
+        }
+        return undefined;
+    }
+
     get spawnNames (): string[]
     {
         return Object.keys(this.data.spawns);
@@ -155,6 +201,8 @@ export class Level implements Grid
         if (!info) { return null; }
 
         if (this.cleared.has(`${tx},${ty}`)) { info.objects = null; info.solid = false; }
+        const built = this.built.get(`${tx},${ty}`);
+        if (built) { info.objects = built; info.solid = this.isBlocked(tx, ty); }
         if (info.above === 'tree_top' && this.cleared.has(`${tx},${ty + 1}`)) { info.above = null; }
         return info;
     }

@@ -8,11 +8,20 @@ export interface FarmTile
     tillable: boolean;
     soil: 'tilled' | 'watered' | null;
     crop: { name: string; ripe: boolean } | null;
+    /** Something the player put down here. `empty` is false for a chest with things in it. */
+    placed: { item: string; name: string; empty: boolean } | null;
+    /** A held placeable could be put down here. */
+    canPlace: boolean;
+    /** A bed here is the player's own. */
+    ownBed: boolean;
+    /** A villager standing here. */
+    npc: { name: string } | null;
     /** Something gatherable standing here (a tree, a rock, ...), with the tool it needs. */
     resource: { name: string; tool: string; toolName: string } | null;
 }
 
-export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather';
+export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
+    | 'place' | 'pickup' | 'open';
 
 export interface Outcome
 {
@@ -26,16 +35,17 @@ export interface ActingItem
 {
     id: string;
     name: string;
-    kind: 'tool' | 'seed' | 'produce';
+    kind: 'tool' | 'seed' | 'produce' | 'placeable';
 }
 
 const nothing = (message: string): Outcome => ({ effect: null, message });
 const does = (effect: Effect, message: string): Outcome => ({ effect, message });
 
-/** `item` is undefined for an empty hand. Beds, shop stalls and ripe crops work whatever you hold. */
+/** `item` is undefined for an empty hand. Villagers, beds, shop stalls and ripe crops work whatever you hold. */
 export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Outcome
 {
-    if (tile.objects === 'bed') { return does('sleep', 'Good night'); }
+    if (tile.npc) { return does('talk', tile.npc.name); }
+    if (tile.objects === 'bed') { return tile.ownBed ? does('sleep', 'Good night') : nothing("That's not your bed"); }
     if (tile.objects === 'shop_stall') { return does('shop', 'Welcome!'); }
     if (tile.objects === 'shipping_bin')
     {
@@ -51,6 +61,22 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         if (item.id !== 'hoe' && item.id !== 'watering_can') { return nothing(`${gathering.name}: needs the ${gathering.toolName}`); }
     }
     if (gathering && !item) { return nothing(`${gathering.name}: needs the ${gathering.toolName}`); }
+
+    const thing = tile.placed;
+    if (thing)
+    {
+        if (item?.id === 'axe' || item?.id === 'pickaxe')
+        {
+            return thing.empty ? does('pickup', `Picked up the ${thing.name}`) : nothing('Empty the chest first');
+        }
+        if (thing.item === 'chest') { return does('open', 'Chest'); }
+        if (thing.item === 'sprinkler') { return nothing('The sprinkler waters its neighbours each morning'); }
+    }
+
+    if (item?.kind === 'placeable')
+    {
+        return tile.canPlace ? does('place', `Placed the ${item.name}`) : nothing(`Can't put the ${item.name} there`);
+    }
 
     // The pickaxe digs things up instead of picking them.
     if (tile.crop?.ripe && item?.id !== 'pickaxe') { return does('harvest', `Harvested ${tile.crop.name}`); }

@@ -1,7 +1,7 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GAME_HEIGHT, GameEvent, SceneKey, START_MAP } from '../config';
+import { GAME_HEIGHT, GameEvent, HOME_MAP, SceneKey, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
@@ -9,6 +9,9 @@ import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
+import { placed } from '../state/placed';
+import { getItem } from '../items/items';
+import { social } from '../state/social';
 import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
 import { soil } from '../state/soil';
@@ -16,6 +19,8 @@ import { wallet } from '../state/wallet';
 import { ActionSystem } from '../systems/ActionSystem';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
+import { facingFromVector } from '../systems/Targeting';
+import { Villagers } from '../systems/Villagers';
 import type { WarpJson } from '../world/MapData';
 import { Level } from '../world/Level';
 import { loadMap, MAP_NAMES } from '../world/maps';
@@ -43,6 +48,7 @@ export class Game extends Scene
     private controls: InputController;
     private overlay: DebugOverlay;
     private actions: ActionSystem;
+    private villagers: Villagers;
 
     private mapName = START_MAP;
     private spawnName = 'default';
@@ -94,6 +100,20 @@ export class Game extends Scene
             this.overlay.redrawCollision();
         });
 
+        // And what the player has put down.
+        const showBuilt = (x: number, y: number) =>
+        {
+            const thing = placed.at(this.mapName, x, y);
+            this.level.setBuilt(x, y, thing ? getItem(thing.item)!.tile! : null);
+        };
+        placed.all(this.mapName).forEach(p => showBuilt(p.x, p.y));
+        const unsubscribePlaced = placed.subscribe((map, x, y) =>
+        {
+            if (map !== this.mapName) { return; }
+            showBuilt(x, y);
+            this.overlay.redrawCollision();
+        });
+
         // Player
         const at = data?.at;
         const spawn = at && !this.level.isBlocked(at.x, at.y) && !this.level.warpAt(at.x, at.y)
@@ -101,6 +121,8 @@ export class Game extends Scene
             : this.level.spawnPoint(this.spawnName);
         this.player = new Player(this, spawn.x, spawn.y);
         this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
+
+        this.villagers = new Villagers(this, this.level, this.player);
 
         // Camera (bounds depend on the zoom, see fitCameraBounds)
         this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -115,11 +137,23 @@ export class Game extends Scene
             this.scene.pause();
         });
 
+        // I: backpack, C: crafting.
+        for (const [key, menu] of [['I', SceneKey.Inventory], ['C', SceneKey.Crafting]] as const)
+        {
+            this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) =>
+            {
+                const typing = event.target instanceof HTMLInputElement;
+                if (!event.repeat && !typing && !this.busy) { this.openMenu(menu); }
+            });
+        }
+
         this.input.mouse?.disableContextMenu(); // right click = use tool
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
             sleep: () => this.endDay(false),
             openShop: () => this.openShop(),
+            talk: npcId => this.talk(npcId),
+            openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
         });
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
@@ -152,6 +186,8 @@ export class Game extends Scene
         {
             saveGame.startNew();
             this.scene.stop(SceneKey.Pause);
+            this.scene.stop(SceneKey.Shop);
+            this.scene.stop(SceneKey.Dialogue);
             this.scene.restart({ map: START_MAP, spawn: 'default', toast: 'New game' } satisfies GameSceneData);
         };
 
@@ -187,6 +223,7 @@ export class Game extends Scene
             unsubscribe();
             unsubscribeSoil();
             unsubscribeNature();
+            unsubscribePlaced();
             EventBus.off(DebugEvent.Teleport, onTeleport);
             EventBus.off(DebugEvent.StopPlayer, onStop);
             EventBus.off(DebugEvent.ResetPlayer, onReset);
@@ -196,10 +233,42 @@ export class Game extends Scene
             removePageListeners();
             this.scene.stop(SceneKey.UI);
             this.scene.stop(SceneKey.Shop);
+            this.scene.stop(SceneKey.Dialogue);
+            this.scene.stop(SceneKey.Inventory);
+            this.scene.stop(SceneKey.Crafting);
         });
 
         EventBus.emit('current-scene-ready', this);
         this.writeSave(); // entering a map is a checkpoint
+    }
+
+    /** Face each other and open the conversation; the game waits while it's open. */
+    private talk (npcId: string)
+    {
+        this.villagers.face(npcId, this.player.x, this.player.y);
+        const at = this.level.npcTile(npcId);
+        if (at)
+        {
+            const { x, y } = this.level.tileCenter(at.x, at.y);
+            this.player.setFacing(facingFromVector(x - this.player.x, y - this.player.y, this.player.facing));
+        }
+
+        this.player.clearPath();
+        this.player.setVelocity(0, 0);
+        social.chat(npcId, clock.day);
+        this.scene.launch(SceneKey.Dialogue, { npc: npcId });
+        this.scene.pause();
+    }
+
+    /** Open a menu screen over the game, which waits (with its clock) until the screen closes. */
+    private openMenu (key: string, data?: object)
+    {
+        this.actions.cancel();
+        this.player.clearPath();
+        this.player.setVelocity(0, 0);
+        this.save();
+        this.scene.launch(key, data);
+        this.scene.pause();
     }
 
     /** The shop is its own scene; the game (and the clock) waits while it's open. */
@@ -226,7 +295,10 @@ export class Game extends Scene
         this.saveFailed = !ok;
     }
 
-    /** Keep the camera inside the map; a map smaller than the view is centred, clear of the hotbar if it fits. */
+    /**
+     * Keep the camera inside the map; a map smaller than the view is centred, clear of the hotbar if it fits.
+     * It may scroll past the bottom edge by the hotbar's height, so the last rows are never hidden under it.
+     */
     private fitCameraBounds ()
     {
         const camera = this.cameras.main;
@@ -236,7 +308,7 @@ export class Game extends Scene
         const hotbar = (GAME_HEIGHT - BAR_Y) / camera.zoom;
         const padTop = Math.max(0, freeY - hotbar) / 2;
 
-        camera.setBounds(-padX, -padTop, widthPx + 2 * padX, heightPx + freeY);
+        camera.setBounds(-padX, -padTop, widthPx + 2 * padX, heightPx + padTop + Math.max(freeY - padTop, hotbar));
     }
 
     update (_time: number, delta: number)
@@ -247,6 +319,7 @@ export class Game extends Scene
 
         this.checkWarps();
         this.passTime(delta);
+        this.villagers.update(delta);
 
         this.autosaveTimer += delta;
         if (this.autosaveTimer >= AUTOSAVE_MS)
@@ -327,7 +400,7 @@ export class Game extends Scene
             if (passedOut)
             {
                 const toast = `You passed out... Day ${clock.day}${earned}`;
-                this.scene.restart({ map: 'house', spawn: 'bed', toast } satisfies GameSceneData);
+                this.scene.restart({ map: HOME_MAP, spawn: 'bed', toast } satisfies GameSceneData);
                 return;
             }
 

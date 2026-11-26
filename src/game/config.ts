@@ -15,11 +15,16 @@ export const DEFAULT_ZOOM = 3;
 export const PLAYER_SPEED = 90; // px / second (~5.5 tiles/s)
 
 export const START_MAP = 'farm';
+/** The player's house: its bed ends the day, and passing out wakes you there. */
+export const HOME_MAP = 'house';
 
 // How many tiles away (Chebyshev, from the player's tile) a tool can reach. Farther tiles are walked to first.
 export const TOOL_REACH = 1;
 
 export const HOTBAR_SIZE = 12;
+/** Hotbar plus backpack, in rows of HOTBAR_SIZE. Chests hold as much. */
+export const INVENTORY_SIZE = HOTBAR_SIZE * 3;
+export const CHEST_SIZE = HOTBAR_SIZE * 3;
 /** Keyboard keys that select hotbar slots, in order. */
 export const HOTBAR_KEYS = '1234567890-=';
 export const START_MONEY = 500;
@@ -41,6 +46,9 @@ export const SceneKey = {
     UI: 'UI',
     Pause: 'Pause',
     Shop: 'Shop',
+    Dialogue: 'Dialogue',
+    Inventory: 'Inventory',
+    Crafting: 'Crafting',
 } as const;
 
 // Texture keys of the images in public/assets.
@@ -49,4 +57,6 @@ export const TextureKey = {
     Player: 'player',
     /** Atlas of item icons, one frame per item id. */
     Items: 'items',
+    /** Atlas of villagers, frames "<npc id>_<facing>". */
+    Npcs: 'npcs',
 } as const;

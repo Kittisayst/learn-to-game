@@ -1,0 +1,44 @@
+{
+  "layers": {
+    "ground": [
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww"
+    ],
+    "objects": [
+      "IIIIIIIIIIII",
+      "IIIIIIIIIIII",
+      "I.B......B.I",
+      "I....tt....I",
+      "I..........I",
+      "I...uuuu...I",
+      "I..........I",
+      "I..........I",
+      "IIIIIDIIIIII"
+    ]
+  },
+  "spawns": {
+    "default": {
+      "x": 5,
+      "y": 7
+    },
+    "door": {
+      "x": 5,
+      "y": 7
+    }
+  },
+  "warps": [
+    {
+      "x": 5,
+      "y": 8,
+      "to": "village",
+      "spawn": "from_kham"
+    }
+  ]
+}

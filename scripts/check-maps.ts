@@ -1,4 +1,5 @@
-// Validate every map in src/game/maps/*.json, and that the art matches the tile and item registries.
+// Validate every map in src/game/maps/*.json, and that the art matches the tile and item registries,
+// that villager schedules can be walked and that their dialogue holds together.
 //
 //   npm run map:check            summary + problems (exit code 1 if any map has errors)
 //   npm run map:check -- --show  also print an ASCII overview of each map
@@ -10,6 +11,10 @@ import { analyzeMap } from '../src/game/world/MapData.ts';
 import type { MapJson, ParsedMap } from '../src/game/world/MapData.ts';
 import { TILES } from '../src/game/world/tiles.ts';
 import { ITEMS } from '../src/game/items/items.ts';
+import { validateGraph, type Graph } from '../src/game/dialogue/runner.ts';
+import { NPCS, type NpcDef } from '../src/game/npcs/npcs.ts';
+import { findPath } from '../src/game/systems/Pathfinder.ts';
+import { DAY_START_MINUTES } from '../src/game/config.ts';
 
 const show = process.argv.includes('--show');
 const dir = new URL('../src/game/maps/', import.meta.url);
@@ -54,6 +59,7 @@ if (Object.keys(all).length === 0)
 
 if (!checkTileset()) { failed = true; }
 if (!checkIcons()) { failed = true; }
+if (!checkVillagers()) { failed = true; }
 
 process.exit(failed ? 1 : 0);
 
@@ -97,6 +103,77 @@ function checkIcons (): boolean
 
     console.log(`✗ item icons: no art for ${missing.join(', ')} (see art/README.md)`);
     return false;
+}
+
+/** Each villager needs a walkable schedule, sprites, gifts that exist and sound dialogue. */
+function checkVillagers (): boolean
+{
+    const readJson = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
+    const strings = readJson<Record<string, string>>('../src/game/dialogue/strings.en.json');
+    const frames = readJson<{ frames: Record<string, unknown> }>('../public/assets/npcs.json').frames;
+    const items = Object.keys(ITEMS);
+    const problems: string[] = [];
+
+    for (const npc of Object.values(NPCS))
+    {
+        checkSchedule(npc).forEach(p => problems.push(`${npc.id}: ${p}`));
+        npc.loves.filter(id => !items.includes(id)).forEach(id => problems.push(`${npc.id} loves unknown item "${id}"`));
+        ['down', 'left', 'right', 'up'].flatMap(f => [f, `${f}_a`, `${f}_b`]).filter(f => !(`${npc.id}_${f}` in frames))
+            .forEach(f => problems.push(`no sprite frame ${npc.id}_${f} (see art/README.md)`));
+
+        try
+        {
+            const graph = readJson<Graph>(`../src/game/dialogue/${npc.id}.json`);
+            validateGraph(npc.id, graph, strings, items).forEach(p => problems.push(`dialogue/${npc.id}.json: ${p}`));
+        }
+        catch (e)
+        {
+            problems.push(`dialogue/${npc.id}.json: ${(e as Error).message}`);
+        }
+    }
+
+    if (problems.length === 0)
+    {
+        console.log(`✓ villagers (${Object.keys(NPCS).length}, dialogue ok)`);
+        return true;
+    }
+
+    console.log('✗ villagers');
+    problems.forEach(p => console.log(`    error: ${p}`));
+    return false;
+}
+
+/** Stops must be walkable, reachable tiles, and consecutive maps joined by a warp. */
+function checkSchedule (npc: NpcDef): string[]
+{
+    const problems: string[] = [];
+    const { schedule } = npc;
+
+    if (schedule[0]?.from !== DAY_START_MINUTES) { problems.push('the first stop must be at the start of the day'); }
+
+    schedule.forEach((stop, i) =>
+    {
+        const label = `stop ${stop.from / 60}:00 on "${stop.map}" (${stop.x},${stop.y})`;
+        if (i > 0 && stop.from <= schedule[i - 1].from) { problems.push(`${label} is out of time order`); }
+
+        const json = all[stop.map];
+        const map = json ? analyzeMap(stop.map, json, all).map : null;
+        if (!map) { problems.push(`${label}: no such map`); return; }
+        if (map.solid[stop.y]?.[stop.x] !== false) { problems.push(`${label} is not a walkable tile`); return; }
+        if (map.warps.some(w => w.x === stop.x && w.y === stop.y)) { problems.push(`${label} is on a warp`); }
+
+        const grid = { cols: map.cols, rows: map.rows, isBlocked: (x: number, y: number) => map.solid[y]?.[x] !== false };
+        if (!findPath(grid, map.spawns.default, stop)) { problems.push(`${label} cannot be reached`); }
+
+        const next = schedule[(i + 1) % schedule.length];
+        if (next.map !== stop.map)
+        {
+            if (!map.warps.some(w => w.to === next.map)) { problems.push(`${label}: no way from there to "${next.map}"`); }
+            if (!all[next.map]?.warps?.some(w => w.to === stop.map)) { problems.push(`${label}: "${next.map}" has no entrance from "${stop.map}"`); }
+        }
+    });
+
+    return problems;
 }
 
 /** '#' solid, 'W' warp, 'S' spawn, '.' walkable. */

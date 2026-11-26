@@ -30,7 +30,7 @@
       "ggggggggggggggggggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg"
+      "ggggggggggggggggggpggggggggggggggggggggg"
     ],
     "objects": [
       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -40,7 +40,7 @@
       "b........aaa...HHHHHHHH..............T.b",
       "b..T......aa...HHHHHHHH................b",
       "b..............HHHHHHHH................b",
-      "b..............HHHHHHHH................b",
+      "b..............HoHHHoHH................b",
       "b....T.........HHHDHHHHN...............b",
       "b...............FF.FF..................b",
       "b.........T............................b",
@@ -62,7 +62,7 @@
       "b.......................T......aa......b",
       "b.....r.aaa...bb.......................b",
       "b........a.............................b",
-      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      "bbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbb"
     ],
     "above": [
       "........................................",
@@ -105,6 +105,10 @@
     "house_door": {
       "x": 18,
       "y": 9
+    },
+    "from_village": {
+      "x": 18,
+      "y": 28
     }
   },
   "warps": [
@@ -113,6 +117,12 @@
       "y": 8,
       "to": "house",
       "spawn": "door"
+    },
+    {
+      "x": 18,
+      "y": 29,
+      "to": "village",
+      "spawn": "from_farm"
     }
   ]
 }

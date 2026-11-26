@@ -198,6 +198,28 @@ draw("tall_grass", full,
         px(x, y - h - 2, "L"), px(x - 2, y - h, "l"),
     ]))
 
+// a framed pane set into the house wall
+draw("window", { base: "house_wall" },
+    rect(2, 3, 12, 10, "M"), rect(3, 4, 10, 8, "x"), rect(4, 5, 8, 6, "u"),
+    vline(7, 5, 6, "x"), hline(4, 8, 8, "x"), px(5, 6, "v"), px(9, 6, "v"), hline(2, 13, 12, "m"))
+
+draw("door_shut", { base: "door" })
+
+// ---------- things the player puts down ----------
+
+draw("chest", obj,
+    rect(0, 3, 14, 11, "N"), rect(0, 3, 14, 4, "m"), hline(0, 3, 14, "x"), hline(0, 7, 14, "M"),
+    vline(2, 3, 11, "M"), vline(11, 3, 11, "M"), rect(5, 6, 4, 4, "y"), rect(6, 8, 2, 1, "Y"))
+
+draw("sprinkler", full,
+    rect(5, 9, 6, 6, "k"), rect(6, 10, 4, 4, "s"), hline(6, 10, 4, "t"), rect(7, 5, 2, 5, "S"),
+    rect(4, 3, 8, 3, "k"), hline(5, 4, 6, "t"), dots("v", [2, 2], [13, 2], [1, 5], [14, 5], [7, 1], [9, 0]))
+
+// flagstones over whatever ground is there
+draw("stone_path", full,
+    [[1, 1, 6, 5], [9, 2, 6, 5], [2, 8, 6, 7], [10, 9, 5, 6]].map(([x, y, w, h]) =>
+        [rect(x, y, w, h, "S"), rect(x, y, w, h - 1, "s"), hline(x, y, w - 1, "t")]))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -207,7 +229,8 @@ const ORDER = [
     "soil_tilled", "soil_watered",
     "crop_seed", "crop_sprout", "turnip_growing", "turnip_ripe", "tomato_growing", "tomato_ripe",
     "shipping_bin", "shop_stall",
-    "fence_post", "tall_grass",
+    "fence_post", "tall_grass", "window", "door_shut",
+    "chest", "sprinkler", "stone_path",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

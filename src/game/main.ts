@@ -1,6 +1,9 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from './config';
+import { Crafting } from './scenes/Crafting';
+import { Dialogue } from './scenes/Dialogue';
 import { Game as MainGame } from './scenes/Game';
+import { Inventory } from './scenes/Inventory';
 import { MainMenu } from './scenes/MainMenu';
 import { Pause } from './scenes/Pause';
 import { Preloader } from './scenes/Preloader';
@@ -34,7 +37,10 @@ const config: Phaser.Types.Core.GameConfig = {
         MainGame,
         UI,
         Pause,
-        Shop
+        Shop,
+        Dialogue,
+        Inventory,
+        Crafting
     ]
 };
 

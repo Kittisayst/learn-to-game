@@ -1,0 +1,94 @@
+// Things the player has put down on maps (chests, sprinklers, fences, paths). Pure: no Phaser.
+import { CHEST_SIZE } from '../config.ts';
+import { copyContainer, type Container } from './containers.ts';
+import { soil } from './soil.ts';
+
+export interface Placed
+{
+    x: number;
+    y: number;
+    /** Item id of what was placed. */
+    item: string;
+    /** Chests only. */
+    contents?: Container;
+}
+
+/** Called when something is put down or picked up; read the new value with `placed.at`. */
+type Listener = (map: string, x: number, y: number) => void;
+
+const maps = new Map<string, Map<string, Placed>>();
+const listeners = new Set<Listener>();
+
+function emit (map: string, x: number, y: number)
+{
+    listeners.forEach(listener => listener(map, x, y));
+}
+
+const copy = (p: Placed): Placed => ({ ...p, contents: p.contents && copyContainer(p.contents, CHEST_SIZE) });
+
+export const placed = {
+    at (map: string, x: number, y: number): Placed | null
+    {
+        return maps.get(map)?.get(`${x},${y}`) ?? null;
+    },
+
+    all (map: string): readonly Placed[]
+    {
+        return [...(maps.get(map)?.values() ?? [])];
+    },
+
+    add (map: string, x: number, y: number, item: string)
+    {
+        let things = maps.get(map);
+        if (!things) { maps.set(map, things = new Map()); }
+        if (things.has(`${x},${y}`)) { return; }
+
+        things.set(`${x},${y}`, { x, y, item, ...(item === 'chest' ? { contents: copyContainer([], CHEST_SIZE) } : {}) });
+        emit(map, x, y);
+    },
+
+    remove (map: string, x: number, y: number)
+    {
+        if (maps.get(map)?.delete(`${x},${y}`)) { emit(map, x, y); }
+    },
+
+    /** Morning: every sprinkler waters the tilled soil on its four sides. */
+    water ()
+    {
+        maps.forEach((things, map) => things.forEach(thing =>
+        {
+            if (thing.item !== 'sprinkler') { return; }
+
+            for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]])
+            {
+                soil.water(map, thing.x + dx, thing.y + dy);
+            }
+        }));
+    },
+
+    snapshot (): Record<string, Placed[]>
+    {
+        return Object.fromEntries([...maps].map(([map, things]) => [map, [...things.values()].map(copy)]));
+    },
+
+    /** Replace everything (loading a save). Listeners are not told: restart the scene afterwards. */
+    restore (saved: Record<string, Placed[]>)
+    {
+        maps.clear();
+        for (const [map, things] of Object.entries(saved))
+        {
+            maps.set(map, new Map(things.map(p => [`${p.x},${p.y}`, copy(p)])));
+        }
+    },
+
+    reset ()
+    {
+        this.restore({});
+    },
+
+    subscribe (listener: Listener): () => void
+    {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+    },
+};

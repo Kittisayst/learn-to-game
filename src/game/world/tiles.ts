@@ -58,6 +58,12 @@ export const TILES: TileDef[] = [
     // --- later additions ---
     { name: 'fence_post', solid: true },
     { name: 'tall_grass' }, // scythe it for fiber
+    { name: 'window', solid: true },
+    { name: 'door_shut', solid: true }, // a house you can't enter
+    // --- only put down by the player ---
+    { name: 'chest', solid: true },
+    { name: 'sprinkler', solid: true },
+    { name: 'stone_path' },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -79,7 +85,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     g: 'grass', d: 'dirt', p: 'path', s: 'sand', '~': 'water', w: 'wood_floor',
     // objects
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', b: 'bush',
-    f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass',
+    f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut',
     // above
     Y: 'tree_top', R: 'roof',
 };

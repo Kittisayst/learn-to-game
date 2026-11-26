@@ -11,6 +11,7 @@ export const EMPTY_CHAR = '.';
 export interface SpawnJson { x: number; y: number }
 export interface WarpJson { x: number; y: number; to: string; spawn: string }
 
+
 /** The shape of src/game/maps/<name>.json */
 export interface MapJson
 {

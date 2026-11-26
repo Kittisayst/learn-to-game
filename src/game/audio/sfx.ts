@@ -27,6 +27,7 @@ export const SOUNDS = {
     chop: { vary: true, layers: [tone('triangle', 220, 0.09, 0.35, { to: 110 }), noise('bandpass', 1200, 0.06, 0.45, { q: 1 })] },
     cut: { vary: true, layers: [noise('highpass', 2500, 0.12, 0.2), noise('bandpass', 3000, 0.14, 0.3, { to: 1500, q: 1 })] },
     fell: { vary: true, layers: [noise('lowpass', 900, 0.6, 0.45, { to: 150 }), tone('sine', 90, 0.35, 0.35, { to: 40, at: 0.4 })] },
+    blip: { vary: true, layers: [tone('triangle', 420, 0.035, 0.07)] },
     plant: { vary: true, layers: [tone('sine', 420, 0.06, 0.22, { to: 520 }), tone('sine', 560, 0.06, 0.18, { to: 700, at: 0.07 })] },
     harvest: { layers: [tone('triangle', 520, 0.09, 0.25, { to: 780 }), tone('triangle', 780, 0.14, 0.22, { to: 1170, at: 0.08 })] },
     ship: { vary: true, layers: [noise('lowpass', 500, 0.12, 0.4), tone('sine', 110, 0.18, 0.35, { to: 70 })] },

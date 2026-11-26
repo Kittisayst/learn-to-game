@@ -1,0 +1,37 @@
+{
+    "entry": [
+        { "if": { "notFlag": "mali_met" }, "node": "intro" },
+        { "if": { "notFlag": "mali_asked" }, "node": "ask" },
+        { "if": { "flag": "mali_asked", "notFlag": "mali_soup_done", "hasItem": "turnip", "count": 3 }, "node": "deliver" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "mali.intro1", "next": "intro2", "do": { "set": ["mali_met"] } },
+        "intro2": { "text": "mali.intro2" },
+
+        "ask": {
+            "text": "mali.ask",
+            "choices": [
+                { "text": "mali.ask_yes", "to": "asked", "do": { "set": ["mali_asked"] } },
+                { "text": "mali.ask_no", "to": "daily" }
+            ]
+        },
+        "asked": { "text": "mali.asked" },
+
+        "deliver": {
+            "text": "mali.deliver",
+            "choices": [
+                {
+                    "text": "mali.deliver_yes",
+                    "to": "thanks",
+                    "if": { "hasItem": "turnip", "count": 3 },
+                    "do": { "take": { "item": "turnip", "count": 3 }, "money": 250, "friendship": 2, "set": ["mali_soup_done"] }
+                },
+                { "text": "mali.deliver_no" }
+            ]
+        },
+        "thanks": { "text": "mali.thanks" },
+
+        "daily": { "text": ["mali.daily1", "mali.daily2", "mali.daily3"], "gift": true }
+    }
+}

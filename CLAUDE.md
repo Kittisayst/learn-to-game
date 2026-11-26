@@ -34,11 +34,12 @@ The two sides talk through `EventBus` (event names: `DebugEvent` in `game/debug/
 `game/config.ts`) and through module-level stores.
 
 **Scenes** (registered in `game/main.ts`, keys in `config.ts`): `Preloader → MainMenu → Game`. `Game` launches `UI`
-(HUD) alongside itself; `Pause` and `Shop` are overlays that pause `Game`, which also stops the clock because time
+(HUD) alongside itself; `Pause`, `Shop`, `Dialogue`, `Inventory` and `Crafting` are overlays that pause `Game`, which also stops the clock because time
 only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
 it cannot live on the scene.
 
-**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `hotbar` = the 12-slot inventory, `wallet`).
+**State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `social` = flags and friendship,
+`hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`).
 Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and `nature`
 and redraws changed tiles; the HUD reads the others.
 
@@ -51,6 +52,9 @@ A new interaction usually means a new `Effect`, a rule there, and a case in `Act
 **Feedback.** `audio/sfx.ts` synthesizes every sound with WebAudio (no audio files; `renderSound` also works on an
 `OfflineAudioContext` to measure levels). `systems/Effects.ts` is cosmetic only. Tool effects are applied when the
 swing lands (`IMPACT_AT`), not on click, so a test must step past `useMs`.
+
+**Villagers.** Defined with daily schedules in `npcs/npcs.ts` and moved by `systems/Villagers.ts` (maps don't list them); `dialogue/runner.ts` (pure) walks the JSON graphs and
+reaches the game only through its `World` interface (`dialogue/world.ts`). All text is string ids.
 
 **World.** `world/MapData.ts` parses and validates `maps/*.json` (shared with the Node checker), `world/maps.ts`
 loads them via `import.meta.glob`, `world/Level.ts` turns one into tile layers and is also the pathfinding grid.
@@ -76,7 +80,7 @@ source, rebuild into `art/out/` and copy to `public/assets/`; don't edit the PNG
 
 - Code that Node can run (`config.ts`, `items/`, `state/` except the HUD's `hotbarLayout.ts`, `world/MapData.ts`,
   `world/tiles.ts`, the pure `systems/`) must not import Phaser, and its relative value imports need the `.ts`
-  extension.
+  extension. Node only strips types, so no `constructor (private x)` parameter properties or enums there.
 - Allman braces, 4-space indent, CRLF (`.editorconfig`).
 - `Game` removes its `EventBus` and store subscriptions on `shutdown`; `window`/`document` listeners also on
   `destroy`, because destroying the whole game (React remount) does not fire `shutdown`.
