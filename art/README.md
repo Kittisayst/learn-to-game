@@ -92,6 +92,27 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/decor.px.js --out art/out
 Copy-Item art/out/decor.png, art/out/decor.json, art/out/sprites/shadow_*.png public/assets/
 ```
 
+## Map border
+
+`border.px.js` → `public/assets/border.png` + `border.json`: the cliff face, the steps through it and hedges.
+The border's trees (including `blossom`) are in `trees.px.js`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/border.px.js --out art/out
+Copy-Item art/out/border.png, art/out/border.json public/assets/
+```
+
+## Buildings
+
+`buildings.px.js` → `public/assets/buildings.png` + `buildings.json`: homes, town shops and farm buildings,
+built from shared parts (walls, roofs, windows, doors). The kinds follow those found in farming games such as
+Stardew Valley; the art itself is drawn here.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/buildings.px.js --out art/out
+Copy-Item art/out/buildings.png, art/out/buildings.json public/assets/
+```
+
 ## Item icons
 
 `items.px.js` → `public/assets/items.png` + `items.json` (16×16, one frame per item, named by item id;

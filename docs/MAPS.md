@@ -16,7 +16,9 @@ automatically (no registration) and hot-reloads in `npm run dev-nolog`.
     "above":   ["...", ".Y."]         // optional. Drawn OVER the player (roofs, tree tops)
   },
   "spawns": { "default": { "x": 1, "y": 1 } },        // "default" is required
-  "warps":  [{ "x": 2, "y": 0, "to": "house", "spawn": "door" }]
+  "warps":  [{ "x": 2, "y": 0, "to": "house", "spawn": "door" }],
+  "buildings": [{ "type": "barn", "x": 4, "y": 3 }],  // optional, see Buildings
+  "border": true                      // optional, outdoors: a cliff and woods around the map
 }
 ```
 
@@ -38,6 +40,32 @@ Fences: `f` for east-west runs and corners, `v` for north-south runs.
 
 A tree is one `T` (trunk, objects, solid). The game draws a big tree sprite there (48x64: one tile either side and
 three above), so leave room for the crown; only the trunk blocks.
+
+## Buildings
+
+Houses, shops and farm buildings are one sprite each, listed in a map's `buildings` (not painted tile by tile).
+`x`,`y` is the top-left of the footprint; types and footprints are in `src/game/world/buildings.ts`:
+
+| Type | Footprint | Door column |
+|---|---|---|
+| `farmhouse` | 8x6 | 3 |
+| `cottage_blue`, `cottage_green`, `cottage_purple` | 6x4 | 2 |
+| `cabin` | 5x4 | 2 |
+| `general_store`, `saloon`, `carpenter` | 7x4 | 3 |
+| `blacksmith`, `clinic` | 6x4 | 2 |
+| `barn`, `slime_hutch` | 7x4 | 3 |
+| `coop` | 6x3 | 2 |
+| `shed` | 5x3 | 2 |
+| `greenhouse` | 7x5 | 3 |
+| `stable`, `mill` | 4x3 | none |
+| `silo` | 3x3 | none |
+| `well` | 3x2 | none |
+
+The footprint must be empty on `objects`; all of it blocks. To make a building enterable, put a warp on its door
+(footprint column from the table, bottom row) and give the interior map a warp back. The art stands up to a few
+tiles above the footprint, so leave room; it fades when the player is behind it. None of them do anything else yet
+(no animals, no town services). To add one: a frame in `art/buildings.px.js`, `w * 16` px wide, and an entry in
+`buildings.ts`.
 
 ## Layers and depth
 
@@ -75,7 +103,7 @@ map `house` (`HOME_MAP`) at spawn `bed`. Beds on other maps are not usable.
 
 **Gathering:** `tree_trunk` (axe), `rock` (pickaxe), `bush` and `tall_grass` (scythe, legend `a`) on the
 `objects` layer can be gathered for wood, stone or fiber, and grow back after some days (`items/resources.ts`).
-The outermost ring of a map is never gatherable, so it can serve as the boundary. The whole tree sprite goes with its trunk. Which spots are damaged or empty is saved state
+The outermost ring of a map is never gatherable or built on. The whole tree sprite goes with its trunk. Which spots are damaged or empty is saved state
 (`state/nature.ts`), keyed by tile coordinates.
 
 The shop stall is three `M` in a row; the game draws one 48x48 stall over them, reaching two tiles above.
@@ -95,6 +123,11 @@ Where `grass` meets `dirt`, `path` or `sand` the grass is drawn spilling over th
 
 Sticks, pebbles, mushrooms and tufts are scattered over empty `grass`, `path` and `sand` automatically
 (`world/Decor.ts`); they are decoration only. A felled tree leaves a stump until it grows back.
+
+With `"border": true`, `world/Border.ts` draws scenery outside the map: a cliff with woods on top to the north,
+hedges and trees on the other sides (`art/border.px.js`). It is outside the tile grid, so it needs no room in the
+layers and the map edge can be left open. A warp on an edge tile gets a way through: steps up the cliff, or a gap
+with the path carrying on. Leave interiors without it.
 
 **Money:** put produce in a `shipping_bin` tile (paid overnight), or trade at a `shop_stall` tile: buy seeds, or
 sell goods for the same price paid at once (both on

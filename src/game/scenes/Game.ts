@@ -303,13 +303,19 @@ export class Game extends Scene
     private fitCameraBounds ()
     {
         const camera = this.cameras.main;
-        const { widthPx, heightPx } = this.level;
-        const padX = Math.max(0, camera.width / camera.zoom - widthPx) / 2;
-        const freeY = Math.max(0, camera.height / camera.zoom - heightPx);
-        const hotbar = (GAME_HEIGHT - BAR_Y) / camera.zoom;
-        const padTop = Math.max(0, freeY - hotbar) / 2;
+        const { widthPx, heightPx, margin } = this.level;
+        const width = widthPx + 2 * margin.side;
+        const height = heightPx + margin.top + margin.bottom;
+        const padX = Math.max(0, camera.width / camera.zoom - width) / 2;
+        const freeY = Math.max(0, camera.height / camera.zoom - height);
+        // Room the hotbar still needs below, beyond what the scenery already gives.
+        const below = Math.max(0, (GAME_HEIGHT - BAR_Y) / camera.zoom - margin.bottom);
+        const padTop = Math.max(0, freeY - below) / 2;
 
-        camera.setBounds(-padX, -padTop, widthPx + 2 * padX, heightPx + padTop + Math.max(freeY - padTop, hotbar));
+        camera.setBounds(
+            -margin.side - padX, -margin.top - padTop,
+            width + 2 * padX, height + padTop + Math.max(freeY - padTop, below),
+        );
     }
 
     update (time: number, delta: number)

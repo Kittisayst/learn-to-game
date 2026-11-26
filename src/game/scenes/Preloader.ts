@@ -20,6 +20,8 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Water, 'assets/water.png', 'assets/water.json');
         this.load.atlas(TextureKey.Edges, 'assets/edges.png', 'assets/edges.json');
         this.load.atlas(TextureKey.Decor, 'assets/decor.png', 'assets/decor.json');
+        this.load.atlas(TextureKey.Border, 'assets/border.png', 'assets/border.json');
+        this.load.atlas(TextureKey.Buildings, 'assets/buildings.png', 'assets/buildings.json');
         this.load.image(TextureKey.ShadowActor, 'assets/shadow_actor.png');
         this.load.image(TextureKey.ShadowTree, 'assets/shadow_tree.png');
         this.load.image(TextureKey.ShadowStall, 'assets/shadow_stall.png');

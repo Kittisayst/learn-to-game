@@ -70,6 +70,10 @@ export const TextureKey = {
     Edges: 'edges',
     /** Atlas of ground clutter and the tree stump. */
     Decor: 'decor',
+    /** Atlas of the cliff face and hedges around outdoor maps. */
+    Border: 'border',
+    /** Atlas of houses, shops and farm buildings. */
+    Buildings: 'buildings',
     ShadowActor: 'shadow-actor',
     ShadowTree: 'shadow-tree',
     ShadowStall: 'shadow-stall',

@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { analyzeMap } from '../src/game/world/MapData.ts';
 import type { MapJson, ParsedMap } from '../src/game/world/MapData.ts';
 import { TILES } from '../src/game/world/tiles.ts';
+import { BUILDINGS } from '../src/game/world/buildings.ts';
 import { ITEMS } from '../src/game/items/items.ts';
 import { validateGraph, type Graph } from '../src/game/dialogue/runner.ts';
 import { NPCS, type NpcDef } from '../src/game/npcs/npcs.ts';
@@ -59,6 +60,7 @@ if (Object.keys(all).length === 0)
 
 if (!checkTileset()) { failed = true; }
 if (!checkIcons()) { failed = true; }
+if (!checkBuildings()) { failed = true; }
 if (!checkVillagers()) { failed = true; }
 
 process.exit(failed ? 1 : 0);
@@ -85,6 +87,23 @@ function checkTileset (): boolean
     console.log('✗ tileset: art/tiles.px.js and world/tiles.ts disagree (rebuild the art, see art/README.md)');
     wrong.forEach(t => console.log(`    error: "${t.name}" is missing from the sheet or in the wrong place`));
     if (extra > 0) { console.log(`    error: the sheet has ${extra} more tile(s) than TILES`); }
+    return false;
+}
+
+/** Every building needs art as wide as its footprint (public/assets/buildings.json, from pxl). */
+function checkBuildings (): boolean
+{
+    const sheet = JSON.parse(readFileSync(new URL('../public/assets/buildings.json', import.meta.url), 'utf8')) as
+        { frames: Record<string, { frame: { w: number } }> };
+
+    const wrong = Object.entries(BUILDINGS).filter(([type, def]) => sheet.frames[type]?.frame.w !== def.w * 16);
+    if (wrong.length === 0)
+    {
+        console.log(`✓ buildings (${Object.keys(BUILDINGS).length})`);
+        return true;
+    }
+
+    console.log(`✗ buildings: missing or wrong width: ${wrong.map(([type]) => type).join(', ')} (see art/README.md)`);
     return false;
 }
 

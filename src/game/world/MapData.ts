@@ -3,6 +3,7 @@
 // Imports use explicit .ts extensions so Node can run this file directly.
 
 import { findPath } from '../systems/Pathfinder.ts';
+import { getBuilding } from './buildings.ts';
 import type { Grid } from '../systems/Pathfinder.ts';
 import { DEFAULT_LEGEND, TILES, TILE_INDEX } from './tiles.ts';
 
@@ -10,6 +11,8 @@ export const EMPTY_CHAR = '.';
 
 export interface SpawnJson { x: number; y: number }
 export interface WarpJson { x: number; y: number; to: string; spawn: string }
+/** A building from world/buildings.ts; x,y is the top-left tile of its footprint. */
+export interface BuildingJson { type: string; x: number; y: number }
 
 
 /** The shape of src/game/maps/<name>.json */
@@ -24,6 +27,9 @@ export interface MapJson
     };
     spawns: Record<string, SpawnJson>;   // must include "default"
     warps?: WarpJson[];
+    buildings?: BuildingJson[];
+    /** Outdoors: draw a cliff and woods around the map (world/Border.ts). */
+    border?: boolean;
 }
 
 export interface ParsedMap
@@ -39,6 +45,8 @@ export interface ParsedMap
     solid: boolean[][];
     spawns: Record<string, SpawnJson>;
     warps: WarpJson[];
+    buildings: BuildingJson[];
+    border: boolean;
 }
 
 /** What is on one tile, for debug display. */
@@ -134,6 +142,29 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
     const objects = parseLayer('objects', json.layers.objects);
     const above = parseLayer('above', json.layers.above);
 
+    // A building fills its footprint on the objects layer, so it blocks like any wall.
+    const buildings = json.buildings ?? [];
+    for (const { type, x, y } of errors.length > 0 ? [] : buildings)
+    {
+        const def = getBuilding(type);
+        const label = `building "${type}" at (${x},${y})`;
+        if (!def) { errors.push(`${label}: unknown type`); continue; }
+        if (x < 0 || y < 0 || x + def.w > cols || y + def.h > rows) { errors.push(`${label} does not fit in the map`); continue; }
+
+        let overlaps = false;
+        for (let ty = y; ty < y + def.h; ty++)
+        {
+            for (let tx = x; tx < x + def.w; tx++)
+            {
+                overlaps ||= objects[ty][tx] !== -1;
+                const entrance = def.door !== null && tx === x + def.door && ty === y + def.h - 1
+                    && (json.warps ?? []).some(w => w.x === tx && w.y === ty);
+                objects[ty][tx] = TILE_INDEX[entrance ? 'door' : 'house_wall'];
+            }
+        }
+        if (overlaps) { errors.push(`${label} overlaps something on the objects layer or another building`); }
+    }
+
     if (errors.length > 0) { return { errors, warnings, map: null }; }
 
     const solid = ground.map((row, y) => row.map((g, x) =>
@@ -143,6 +174,8 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         name, cols, rows, ground, objects, above, solid,
         spawns: json.spawns ?? {},
         warps: json.warps ?? [],
+        buildings,
+        border: json.border === true,
     };
 
     checkSemantics(map, all, errors, warnings);

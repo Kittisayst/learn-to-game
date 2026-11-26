@@ -8,6 +8,8 @@ import type { Grid, TilePoint } from '../systems/Pathfinder';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
 import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 import { Water } from './Water';
+import { BORDER, createBorder } from './Border';
+import { getBuilding } from './buildings';
 import { createDecor } from './Decor';
 import { createGrassEdges } from './Edges';
 
@@ -34,6 +36,8 @@ export class Level implements Grid
     readonly widthPx: number;
     readonly heightPx: number;
     readonly warps: WarpJson[];
+    /** Scenery past each side of the map, in pixels (all 0 indoors). The camera may show it. */
+    readonly margin: { top: number; side: number; bottom: number };
 
     /** Layers the player collides with. */
     readonly solidLayers: Tilemaps.TilemapLayer[];
@@ -45,6 +49,9 @@ export class Level implements Grid
     /** "x,y" of a trunk -> the big tree drawn there. */
     private readonly trees = new Map<string, GameObjects.Image>();
     private readonly stalls: GameObjects.Image[] = [];
+    /** The trees around the map: only scenery, but they too can hide the player. */
+    private readonly borderTrees: GameObjects.Image[];
+    private readonly buildings: GameObjects.Image[] = [];
     /** Per trunk tile: the shadow of the standing tree, and the stump shown once it is felled. */
     private readonly treeRemains = new Map<string, { shadow: GameObjects.Image; stump: GameObjects.Image }>();
     private readonly decor: Map<string, GameObjects.Image>;
@@ -70,12 +77,17 @@ export class Level implements Grid
         this.heightPx = data.rows * TILE_SIZE;
         this.warps = data.warps;
 
+        const scale = data.border ? TILE_SIZE : 0;
+        this.margin = { top: BORDER.top * scale, side: BORDER.side * scale, bottom: BORDER.bottom * scale };
+        this.borderTrees = data.border ? createBorder(scene, data) : [];
+
         const ground = this.createLayer(scene, data.ground, DEPTH.ground, true);
         const objects = this.createLayer(scene, data.objects, DEPTH.objects, true);
         this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
         this.createTrees(scene);
         this.createStalls(scene);
+        this.createBuildings(scene);
         this.createGrass(scene);
         this.water = new Water(scene, data, ground);
         createGrassEdges(scene, data);
@@ -176,6 +188,27 @@ export class Level implements Grid
         return true;
     }
 
+    /** One sprite over each building's footprint, whose tiles only block. */
+    private createBuildings (scene: Scene)
+    {
+        for (const { type, x, y } of this.data.buildings)
+        {
+            const { w, h } = getBuilding(type)!; // the map parser has checked it
+            for (let ty = y; ty < y + h; ty++)
+            {
+                for (let tx = x; tx < x + w; tx++) { this.objectLayer.getTileAt(tx, ty).setAlpha(0); }
+            }
+
+            const middle = (x + w / 2) * TILE_SIZE;
+            const foot = (y + h) * TILE_SIZE;
+            scene.add.rectangle(middle, foot, w * TILE_SIZE - 4, 4, 0x000000, 0.22).setDepth(SHADOW_DEPTH);
+            // Sorted by the top of the door row: someone in the doorway stands in front of the house.
+            this.buildings.push(scene.add.image(middle, foot, TextureKey.Buildings, type)
+                .setOrigin(0.5, 1)
+                .setDepth(actorDepth(foot - TILE_SIZE)));
+        }
+    }
+
     private createStalls (scene: Scene)
     {
         const isStall = (x: number, y: number) => this.data.objects[y]?.[x] === TILE_INDEX.shop_stall;
@@ -220,7 +253,7 @@ export class Level implements Grid
     /** Per frame: see through a tree crown or stall that is hiding the player. */
     fadeTall (playerX: number, playerY: number)
     {
-        for (const tree of [...this.trees.values(), ...this.stalls])
+        for (const tree of [...this.trees.values(), ...this.stalls, ...this.borderTrees, ...this.buildings])
         {
             const behind = playerY < tree.y - TILE_SIZE / 2
                 && playerY > tree.y - tree.height + 4 // the head reaches the tip
