@@ -75,7 +75,10 @@ Outdoor maps (`"border": true`) darken through the evening; interiors only a lit
 `world/daylight.ts`, drawing in `systems/Lighting.ts`. Light comes from `lamp` tiles (legend `L`, also a craftable
 and shop item the player can place), building windows (listed per type in `world/buildings.ts`; shops go dark at
 20:00, neighbours at midnight), the farm stall, the smithy's forge, torches the player has stuck in the ground
-(walked past, not blocking) and the player, who sees little without a torch in hand.
+(walked past, not blocking), burning campfires and the player, who sees little without a torch in hand.
+
+A campfire can only be put down outdoors. One log (right click with wood in hand) keeps it burning 12 game hours,
+it holds two at most, and it cooks the dishes in `items/cooking.ts` only while burning (`state/fire.ts`).
 
 ## Wild creatures
 

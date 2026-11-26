@@ -1,5 +1,5 @@
 // Day and night on screen. A canvas the size of the view is filled with the sky's colour each frame and has
-// holes of light cut out of it around lamps, torches, lit windows and the player; windows also glow.
+// holes of light cut out of it around lamps, torches, campfires, lit windows and the player; windows also glow.
 // Colours and hours are in world/daylight.ts.
 import { GameObjects, Scene, Textures } from 'phaser';
 import { EventBus } from '../EventBus';
@@ -175,3 +175,7 @@ export const lampLight = (tx: number, ty: number): Light =>
 /** The light of a torch stuck in a tile: smaller than a lamp's. */
 export const torchLight = (tx: number, ty: number): Light =>
     ({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.3) * TILE_SIZE, radius: 48, kind: 'always', flicker: true });
+
+/** A burning campfire lights more than anything else put down. */
+export const campfireLight = (tx: number, ty: number): Light =>
+    ({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.4) * TILE_SIZE, radius: 76, kind: 'always', flicker: true });

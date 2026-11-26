@@ -84,6 +84,8 @@ export const TextureKey = {
     Chicken: 'chicken',
     /** Torch frames: held (0, 1) and standing (2, 3). */
     Torch: 'torch',
+    /** Campfire frames: out (0), burning (1 to 3). */
+    Campfire: 'campfire',
     /** Atlas of connecting fences and the gate. */
     Fences: 'fences',
     /** Atlas of wild creatures, facing left. */

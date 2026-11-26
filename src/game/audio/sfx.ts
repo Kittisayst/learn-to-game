@@ -45,6 +45,8 @@ export const SOUNDS = {
     flap: { vary: true, layers: [noise('bandpass', 900, 0.05, 0.4, { q: 1.2 }), noise('bandpass', 1200, 0.05, 0.3, { q: 1.2, at: 0.08 }), noise('bandpass', 1500, 0.05, 0.2, { q: 1.2, at: 0.16 })] },
     squeak: { vary: true, layers: [tone('triangle', 5200, 0.05, 0.05, { to: 6400 }), tone('triangle', 6000, 0.06, 0.04, { to: 4800, at: 0.07 })] },
     eat: { vary: true, layers: [noise('lowpass', 1400, 0.07, 0.4), noise('lowpass', 1100, 0.07, 0.35, { at: 0.12 }), tone('sine', 320, 0.12, 0.14, { to: 520, at: 0.22 })] },
+    ignite: { vary: true, layers: [noise('lowpass', 500, 0.45, 0.4, { to: 2200 }), noise('highpass', 2800, 0.05, 0.15, { at: 0.2 }), noise('highpass', 3500, 0.04, 0.12, { at: 0.33 })] },
+    sizzle: { vary: true, layers: [noise('highpass', 3200, 0.5, 0.14), noise('bandpass', 1800, 0.35, 0.2, { to: 900, q: 0.8 }), noise('highpass', 4500, 0.05, 0.15, { at: 0.18 })] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

@@ -271,6 +271,9 @@ draw("gate_open", full, rect(1, 3, 4, 12, "k"), rect(2, 4, 2, 10, "n"), rect(12,
 draw("torch", full,
     rect(6, 8, 4, 8, "k"), vline(7, 9, 6, "n"), vline(8, 9, 6, "N"), rect(5, 2, 6, 7, "k"), rect(6, 3, 4, 5, "o"), rect(7, 5, 2, 3, "y"))
 
+// a campfire; the game draws it from campfire.px.js over this stand-in
+draw("campfire", full, rect(1, 9, 14, 6, "k"), rect(2, 10, 12, 4, "S"), hline(3, 10, 10, "t"), rect(6, 4, 4, 7, "o"), rect(7, 7, 2, 3, "y"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -287,7 +290,7 @@ const ORDER = [
     "potato_growing", "potato_ripe", "pumpkin_growing", "pumpkin_ripe",
     "lamp",
     "fence_hard", "fence_stone", "fence_iron", "gate", "gate_open",
-    "torch",
+    "torch", "campfire",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

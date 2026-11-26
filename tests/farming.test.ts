@@ -62,6 +62,19 @@ describe('what an action does', () =>
         assert.equal(resolveAction(tool('axe'), mine).effect, 'pickup');
     });
 
+    test('a campfire takes wood, cooks for anything else, and comes up with the axe', () =>
+    {
+        const wood: ActingItem = { id: 'wood', name: 'Wood', kind: 'produce' };
+        const fire = (lit: boolean, hasRoom: boolean) => tile({
+            objects: 'campfire', placed: { item: 'campfire', name: 'Campfire', empty: true }, fire: { lit, hasRoom },
+        });
+        assert.equal(resolveAction(wood, fire(false, true)).effect, 'stoke');
+        assert.equal(resolveAction(wood, fire(true, false)).effect, null);
+        assert.equal(resolveAction(undefined, fire(true, true)).effect, 'cook');
+        assert.equal(resolveAction(hoe, fire(false, true)).effect, 'cook');
+        assert.equal(resolveAction(tool('axe'), fire(true, true)).effect, 'pickup');
+    });
+
     test('a chest with things in it stays put', () =>
     {
         const full = tile({ objects: 'chest', placed: { item: 'chest', name: 'Chest', empty: false } });

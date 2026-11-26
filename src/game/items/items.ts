@@ -65,6 +65,17 @@ export const ITEMS = {
     old_boot:     { id: 'old_boot',     name: 'Old Boot',     kind: 'produce', color: 0x7a4c2a, useMs: 200, sellPrice: 2 },
 
     torch:        { id: 'torch',        name: 'Torch',        kind: 'placeable', color: 0xf58a2a, useMs: 150, tile: 'torch', buyPrice: 20 },
+    campfire:     { id: 'campfire',     name: 'Campfire',     kind: 'placeable', color: 0xf58a2a, useMs: 150, tile: 'campfire', buyPrice: 100 },
+    // cooked at a campfire (items/cooking.ts)
+    grilled_fish:    { id: 'grilled_fish',    name: 'Grilled Fish',    kind: 'produce', color: 0xc5935f, useMs: 200, sellPrice: 55,  energy: 35 },
+    fried_egg:       { id: 'fried_egg',       name: 'Fried Egg',       kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 75,  energy: 35 },
+    baked_potato:    { id: 'baked_potato',    name: 'Baked Potato',    kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 160, energy: 45 },
+    tomato_omelette: { id: 'tomato_omelette', name: 'Tomato Omelette', kind: 'produce', color: 0xf2c94c, useMs: 200, sellPrice: 260, energy: 65 },
+    fish_soup:       { id: 'fish_soup',       name: 'Fish Soup',       kind: 'produce', color: 0xf58a2a, useMs: 200, sellPrice: 280, energy: 75 },
+    grilled_catfish: { id: 'grilled_catfish', name: 'Grilled Catfish', kind: 'produce', color: 0x74737f, useMs: 200, sellPrice: 260, energy: 80 },
+    vegetable_stew:  { id: 'vegetable_stew',  name: 'Vegetable Stew',  kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 430, energy: 90 },
+    pumpkin_custard: { id: 'pumpkin_custard', name: 'Pumpkin Custard', kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 590, energy: 100 },
+
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
     sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },

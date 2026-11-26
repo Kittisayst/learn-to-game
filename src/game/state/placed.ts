@@ -1,4 +1,4 @@
-// Things the player has put down on maps (chests, sprinklers, fences, paths). Pure: no Phaser.
+// Things the player has put down on maps (chests, sprinklers, fences, campfires, paths). Pure: no Phaser.
 import { CHEST_SIZE } from '../config.ts';
 import { copyContainer, type Container } from './containers.ts';
 import { soil } from './soil.ts';
@@ -11,6 +11,8 @@ export interface Placed
     item: string;
     /** Chests only. */
     contents?: Container;
+    /** Campfires only: the game time the fire goes out (state/fire.ts). Absent = never lit. */
+    fuelUntil?: number;
 }
 
 /** Called when something is put down or picked up; read the new value with `placed.at`. */
@@ -44,6 +46,16 @@ export const placed = {
         if (things.has(`${x},${y}`)) { return; }
 
         things.set(`${x},${y}`, { x, y, item, ...(item === 'chest' ? { contents: copyContainer([], CHEST_SIZE) } : {}) });
+        emit(map, x, y);
+    },
+
+    /** Set when a campfire will go out. */
+    fuel (map: string, x: number, y: number, until: number)
+    {
+        const thing = maps.get(map)?.get(`${x},${y}`);
+        if (thing?.item !== 'campfire') { return; }
+
+        thing.fuelUntil = until;
         emit(map, x, y);
     },
 

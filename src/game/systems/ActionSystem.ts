@@ -25,6 +25,7 @@ import { isTillable } from '../world/tiles';
 import { findApproach, findCastSpot, isWithinReach } from './Approach';
 import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
 import { resolveAction, type Effect, type Outcome } from './Farming';
+import { canStoke, isBurning, stoked } from '../state/fire';
 import type { Fishing } from './Fishing';
 import type { Hens } from './Hens';
 import type { NetCatching } from './NetCatching';
@@ -35,10 +36,11 @@ import { facingFromVector, pickTarget, type Target } from './Targeting';
 const HIGHLIGHT_DEPTH = 11;
 
 export const EXHAUSTED = "You're exhausted: eat something (F) or sleep";
+const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -79,6 +81,7 @@ export interface ActionHooks
     /** The player spoke to a villager. */
     talk: (npcId: string) => void;
     /** The player opened the chest at a tile. */
+    openCooking: () => void;
     openChest: (tx: number, ty: number) => void;
     fishing: Fishing;
     hens: Hens;
@@ -255,8 +258,9 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | 'campfire' | null
     {
+        if (placed.at(this.level.name, tx, ty)?.item === 'campfire') { return 'campfire'; }
         const standing = this.level.tileInfo(tx, ty)?.objects;
         if (standing === 'gate' || standing === 'gate_open') { return 'gate'; }
         const building = this.level.buildingAt(tx, ty)?.type;
@@ -283,6 +287,12 @@ export class ActionSystem
         if (kind === 'gate')
         {
             this.toast(this.swingGate(tx, ty));
+            return;
+        }
+        if (kind === 'campfire')
+        {
+            const why = this.cook(tx, ty);
+            if (why) { this.toast(why); }
             return;
         }
         if (kind === 'shop' || kind === 'smith')
@@ -525,6 +535,7 @@ export class ActionSystem
             && !this.level.isBlocked(tx, ty) && !this.level.isEdge(tx, ty)
             && !this.level.npcAt(tx, ty)
             && !(here.x === tx && here.y === ty)
+            && (itemId !== 'campfire' || this.level.outdoors) // no open fires in the house
             // A sprinkler may stand on bare tilled soil; nothing else goes on the farm patch's furrows.
             && (!cell || (itemId === 'sprinkler' && !cell.crop));
     }
@@ -583,6 +594,10 @@ export class ActionSystem
                 break;
 
             case 'open': sfx.play('ship'); break;
+            case 'stoke':
+                sfx.play('ignite');
+                burst(this.scene, x, y, [0xf58a2a, 0xffd23e, 0xd9432f], 10);
+                break;
             case 'place':
                 sfx.play('chop');
                 if (item) { burst(this.scene, x, y, [item.color, 0xad835a], 6); }
@@ -607,6 +622,8 @@ export class ActionSystem
             case 'shop': return this.visit('shop', tx, ty);
             case 'smith': return this.visit('smith', tx, ty);
             case 'open': this.hooks.openChest(tx, ty); break;
+            case 'cook': return this.cook(tx, ty);
+            case 'stoke': return this.stoke(tx, ty);
             case 'collect': return this.collectEggs();
             case 'gate': return this.swingGate(tx, ty);
 
@@ -638,6 +655,7 @@ export class ActionSystem
                     placed.add(map, tx, ty, item.id);
                     if (item.id === 'gate') { gates.set(map, tx, ty, true); }
                     hotbar.consumeSelected();
+                    if (item.id === 'campfire') { return 'Hold wood and right click to light it'; }
                 }
                 break;
 
@@ -669,6 +687,31 @@ export class ActionSystem
         }
 
         return undefined;
+    }
+
+    /** Open the cooking screen, or say why not. */
+    private cook (tx: number, ty: number): string | undefined
+    {
+        if (!isBurning(placed.at(this.level.name, tx, ty)?.fuelUntil))
+        {
+            sfx.play('deny');
+            return FIRE_OUT;
+        }
+        this.hooks.openCooking();
+        return undefined;
+    }
+
+    /** Put the held log on the fire. */
+    private stoke (tx: number, ty: number): string | undefined
+    {
+        const map = this.level.name;
+        const fire = placed.at(map, tx, ty);
+        if (!fire) { return undefined; }
+
+        const wasOut = !isBurning(fire.fuelUntil);
+        placed.fuel(map, tx, ty, stoked(fire.fuelUntil));
+        hotbar.consumeSelected();
+        return wasOut ? 'The campfire is burning' : 'Added wood to the fire';
     }
 
     /** Open a shut gate or shut an open one. Not on top of anyone. */
@@ -764,6 +807,7 @@ export class ActionSystem
                 ? { item: thing.item, name: getItem(thing.item)!.name, empty: !thing.contents?.some(Boolean) }
                 : null,
             canPlace: held?.kind === 'placeable' && this.canPlaceAt(tx, ty, held.id),
+            fire: thing?.item === 'campfire' ? { lit: isBurning(thing.fuelUntil), hasRoom: canStoke(thing.fuelUntil) } : null,
             npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
             hen: !!this.hooks.hens.at(tx, ty),
             coop: this.level.buildingAt(tx, ty)?.type === 'coop',

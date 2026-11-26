@@ -8,6 +8,7 @@ import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
+import { isBurning } from '../state/fire';
 import { gates } from '../state/gates';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
@@ -125,6 +126,7 @@ export class Game extends Scene
         {
             const thing = placed.at(this.mapName, x, y);
             this.level.setBuilt(x, y, thing ? getItem(thing.item)!.tile! : null);
+            if (thing?.item === 'campfire') { this.level.setFire(x, y, isBurning(thing.fuelUntil)); }
         };
         placed.all(this.mapName).forEach(p => showBuilt(p.x, p.y));
         const unsubscribePlaced = placed.subscribe((map, x, y) =>
@@ -205,6 +207,7 @@ export class Game extends Scene
             sleep: () => this.endDay(false),
             openShop: shop => this.openShop(shop),
             openSmith: () => this.openMenu(SceneKey.Smith),
+            openCooking: () => this.openMenu(SceneKey.Crafting, { cooking: true }),
             talk: npcId => this.talk(npcId),
             hail: npcId => this.villagers.hail(npcId),
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
@@ -372,7 +375,8 @@ export class Game extends Scene
         this.player.clearPath();
         this.player.setVelocity(0, 0);
         this.save();
-        this.scene.launch(key, data);
+        // Always pass something: given nothing, Phaser hands the screen the data of the last time again.
+        this.scene.launch(key, data ?? {});
         this.scene.pause();
     }
 
@@ -439,6 +443,7 @@ export class Game extends Scene
 
         this.checkWarps();
         this.passTime(delta);
+        this.tendFires();
         this.villagers.update(delta);
         this.hens.update(delta);
         this.fishing.update(delta);
@@ -468,6 +473,15 @@ export class Game extends Scene
         {
             this.statsTimer = 0;
             this.publishStats(hover);
+        }
+    }
+
+    /** Campfires go out when their wood is used up. */
+    private tendFires ()
+    {
+        for (const thing of placed.all(this.mapName))
+        {
+            if (thing.item === 'campfire') { this.level.setFire(thing.x, thing.y, isBurning(thing.fuelUntil)); }
         }
     }
 

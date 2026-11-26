@@ -26,8 +26,8 @@ const KEY = 'top-down-farm.save';
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
-// 9 collection book, 10 energy, 11 gates, 12 weather
-const VERSION = 12;
+// 9 collection book, 10 energy, 11 gates, 12 weather, 13 campfire fuel (absent = out, so nothing to convert)
+const VERSION = 13;
 
 export interface PlayerLocation
 {
@@ -329,6 +329,7 @@ function parsePlaced (value: unknown): Placed | null
         const contents = Array.isArray(value.contents) ? value.contents : [];
         thing.contents = Array.from({ length: CHEST_SIZE }, (_, i) => parseSlot(contents[i]));
     }
+    if (value.item === 'campfire' && isInt(value.fuelUntil, 0)) { thing.fuelUntil = value.fuelUntil; }
     return thing;
 }
 

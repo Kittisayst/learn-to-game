@@ -6,7 +6,7 @@ import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
 import type { Spot } from '../critters/brain';
 import type { Habitat } from '../critters/species';
-import { drawPane, lampLight, torchLight, type Light } from '../systems/Lighting';
+import { campfireLight, drawPane, lampLight, torchLight, type Light } from '../systems/Lighting';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import type { LightKind } from './daylight';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
@@ -27,6 +27,9 @@ const CROWN = { side: 1, up: 3 };
 const STALL_UP = 2;
 /** Frames of a standing torch in torch.png, and how long each shows. */
 const TORCH_FRAMES = [2, 3];
+/** Frames of campfire.png: out, then burning. */
+const FIRE_OUT = 0;
+const FIRE_FRAMES = [1, 2, 3];
 const FLICKER_MS = 160;
 
 /** Where the clumps of one grass tile sit, from its centre: one behind whoever stands there, two in front. */
@@ -79,6 +82,8 @@ export class Level implements Grid
     private readonly built = new Map<string, string>();
     /** "x,y" -> the burning torch drawn on that tile. */
     private readonly torches = new Map<string, GameObjects.Image>();
+    /** "x,y" -> the campfire drawn on that tile, and whether it burns. */
+    private readonly campfires = new Map<string, { sprite: GameObjects.Image; lit: boolean }>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
     private readonly villagers = new Map<string, TilePoint & { standing: boolean }>();
 
@@ -294,6 +299,7 @@ export class Level implements Grid
             const [x, y] = key.split(',').map(Number);
             if (tile === 'lamp') { lamps.push(lampLight(x, y)); }
             if (tile === 'torch') { lamps.push(torchLight(x, y)); }
+            if (this.campfires.get(key)?.lit) { lamps.push(campfireLight(x, y)); }
         }
         return [...this.fixedLights, ...lamps];
     }
@@ -400,7 +406,7 @@ export class Level implements Grid
         return (tx * 7 + ty * 13) % 5 < 3 ? 'pine' : 'oak';
     }
 
-    /** Per frame: move the water and the torch flames. */
+    /** Per frame: move the water and the flames. */
     animate (time: number)
     {
         this.water.update(time);
@@ -409,6 +415,10 @@ export class Level implements Grid
         {
             // Neighbours flicker out of step.
             torch.setFrame(TORCH_FRAMES[(beat + Math.floor(torch.x / TILE_SIZE)) % TORCH_FRAMES.length]);
+        }
+        for (const { sprite, lit } of this.campfires.values())
+        {
+            sprite.setFrame(lit ? FIRE_FRAMES[(beat + Math.floor(sprite.x / TILE_SIZE)) % FIRE_FRAMES.length] : FIRE_OUT);
         }
     }
 
@@ -497,7 +507,7 @@ export class Level implements Grid
         {
             this.built.set(key, tileName);
             const tile = this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
-            if (isFenceOrGate(tileName) || tileName === 'torch') { tile.setAlpha(0); } // drawn as sprites
+            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire') { tile.setAlpha(0); } // drawn as sprites
         }
         else if (this.built.delete(key))
         {
@@ -506,6 +516,32 @@ export class Level implements Grid
         }
         this.fences.refresh(tx, ty);
         this.showTorch(tx, ty, tileName === 'torch');
+        this.showCampfire(tx, ty, tileName === 'campfire');
+    }
+
+    /** Light or put out the campfire standing on a tile. */
+    setFire (tx: number, ty: number, lit: boolean)
+    {
+        const fire = this.campfires.get(`${tx},${ty}`);
+        if (!fire || fire.lit === lit) { return; }
+
+        fire.lit = lit;
+        fire.sprite.setFrame(lit ? FIRE_FRAMES[0] : FIRE_OUT);
+    }
+
+    /** Like a torch, a sprite sorted with the characters; its flame reaches into the tile above. */
+    private showCampfire (tx: number, ty: number, standing: boolean)
+    {
+        const key = `${tx},${ty}`;
+        this.campfires.get(key)?.sprite.destroy();
+        this.campfires.delete(key);
+        if (!standing) { return; }
+
+        const { x, y } = this.tileCenter(tx, ty);
+        const sprite = this.objectLayer.scene.add.image(x, (ty + 1) * TILE_SIZE, TextureKey.Campfire, FIRE_OUT)
+            .setOrigin(0.5, 1)
+            .setDepth(actorDepth(y));
+        this.campfires.set(key, { sprite, lit: false });
     }
 
     /** A torch is a sprite sorted with the characters, so one can walk behind it. */

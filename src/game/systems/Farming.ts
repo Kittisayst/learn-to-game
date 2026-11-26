@@ -10,6 +10,8 @@ export interface FarmTile
     crop: { name: string; ripe: boolean } | null;
     /** Something the player put down here. `empty` is false for a chest with things in it. */
     placed: { item: string; name: string; empty: boolean } | null;
+    /** The campfire on this tile: is it burning, and would another log fit. */
+    fire?: { lit: boolean; hasRoom: boolean } | null;
     /** A held placeable could be put down here. */
     canPlace: boolean;
     /** A bed here is the player's own. */
@@ -28,7 +30,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke';
 
 export interface Outcome
 {
@@ -87,6 +89,12 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
             return thing.empty ? does('pickup', `Picked up the ${thing.name}`) : nothing('Empty the chest first');
         }
         if (thing.item === 'chest') { return does('open', 'Chest'); }
+        if (tile.fire)
+        {
+            // Wood in hand feeds the fire; anything else means cooking (or being told it is out).
+            if (item?.id !== 'wood') { return does('cook', 'Campfire'); }
+            return tile.fire.hasRoom ? does('stoke', 'Added wood') : nothing('The fire has plenty of wood');
+        }
         if (thing.item === 'gate') { return does('gate', 'Gate'); }
         if (thing.item === 'sprinkler') { return nothing('The sprinkler waters its neighbours each morning'); }
     }

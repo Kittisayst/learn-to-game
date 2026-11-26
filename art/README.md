@@ -37,6 +37,16 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/torch.px.js --out art/out
 Copy-Item art/out/torch.png public/assets/torch.png
 ```
 
+## Campfire
+
+`campfire.px.js` → `public/assets/campfire.png` (16×24 frames: out, then three burning; anchored at the bottom of
+its tile). Dish icons are in `items.px.js`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/campfire.px.js --out art/out
+Copy-Item art/out/campfire.png public/assets/campfire.png
+```
+
 ## Villagers
 
 `npcs.px.js` (reuses the farmer's parts from `player.px.js`) → `public/assets/npcs.png` + `npcs.json`.
