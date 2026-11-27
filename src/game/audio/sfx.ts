@@ -59,13 +59,15 @@ export const SOUNDS = {
 
 export type SoundName = keyof typeof SOUNDS;
 
-/** Sounds played from a file (their volume is in the file). */
-const RECORDED: Partial<Record<SoundName, string>> = { rustle: 'assets/audio/grass-step.wav' };
+/** Sounds played from a file, each at `volume` times the level in the file. */
+const RECORDED: Partial<Record<SoundName, { url: string; volume: number }>> = {
+    rustle: { url: 'assets/audio/grass-step.wav', volume: 0.5 },
+};
 const recordings = new Map<SoundName, AudioBuffer>();
 
 function loadRecordings (ctx: BaseAudioContext)
 {
-    for (const [name, url] of Object.entries(RECORDED) as [SoundName, string][])
+    for (const [name, { url }] of Object.entries(RECORDED) as [SoundName, { url: string }][])
     {
         fetch(url)
             .then(response => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status} ${url}`))))
@@ -268,7 +270,9 @@ export const sfx = {
                 const source = context.createBufferSource();
                 source.buffer = recording;
                 source.playbackRate.value = pitch;
-                source.connect(out);
+                const level = context.createGain();
+                level.gain.value = RECORDED[name]!.volume;
+                source.connect(level).connect(out);
                 source.start(context.currentTime + delay);
             }
             else { renderSound(context, out, name, context.currentTime + delay, pitch); }
