@@ -1,5 +1,5 @@
 {
-  "name": "template-react-ts",
+  "name": "learn-to-game",
   "description": "A Phaser 3 TypeScript project template that demonstrates React communication and uses Vite for bundling.",
   "version": "1.1.0",
   "repository": {
