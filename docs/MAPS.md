@@ -71,7 +71,8 @@ tiles above the footprint, so leave room; it fades when the player is behind it.
 
 ## Rooms and furniture
 
-A room has three rows of wall at the top (tiles `wall_top`, `wall_paper`, `wall_skirt`: legend `1`, `2`, `3`), the
+A room has three rows of wall at the top (tiles `wall_top`, `wall_paper`, `wall_skirt`: legend `1` `2` `3`; `mali_*` is `4` `5` `6` and
+`kham_*` is `7` `8` `9`), the
 floor, and a wooden edge round it (`[`, `]`, `_`) with the `door` in the bottom row. Furniture is listed like
 buildings: `"furniture": [{ "type": "bed_red", "x": 15, "y": 3 }]`, x,y being the top-left tile of the footprint
 (kinds and sizes in `world/furniture.ts`). Solid pieces block and may not overlap anything; floor and wall pieces

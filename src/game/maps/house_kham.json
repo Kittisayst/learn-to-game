@@ -1,44 +1,54 @@
 {
   "layers": {
     "ground": [
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww"
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeee"
     ],
     "objects": [
-      "IIIIIIIIIIII",
-      "IIIIIIIIIIII",
-      "I.B......B.I",
-      "I....tt....I",
-      "I..........I",
-      "I...uuuu...I",
-      "I..........I",
-      "I..........I",
-      "IIIIIDIIIIII"
+      "7777777777777777",
+      "8888888888888888",
+      "9999999999999999",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "_______D________"
     ]
   },
+  "furniture": [
+    { "type": "tools_rack", "x": 2, "y": 1 },
+    { "type": "window", "x": 4, "y": 0 },
+    { "type": "clock", "x": 9, "y": 1 },
+    { "type": "dresser", "x": 1, "y": 3 },
+    { "type": "fireplace", "x": 6, "y": 3 },
+    { "type": "rocker", "x": 5, "y": 4 },
+    { "type": "bed_small", "x": 11, "y": 3 },
+    { "type": "bed_blue", "x": 13, "y": 3 },
+    { "type": "toy", "x": 10, "y": 5 },
+    { "type": "rug_blue", "x": 6, "y": 6 },
+    { "type": "loom", "x": 1, "y": 7 },
+    { "type": "basket", "x": 3, "y": 7 },
+    { "type": "basket", "x": 1, "y": 9 },
+    { "type": "basket", "x": 2, "y": 9 },
+    { "type": "chair", "x": 10, "y": 7 },
+    { "type": "table", "x": 11, "y": 7 },
+    { "type": "mat", "x": 7, "y": 9 }
+  ],
   "spawns": {
-    "default": {
-      "x": 5,
-      "y": 7
-    },
-    "door": {
-      "x": 5,
-      "y": 7
-    }
+    "default": { "x": 7, "y": 9 },
+    "door": { "x": 7, "y": 9 }
   },
-  "warps": [
-    {
-      "x": 5,
-      "y": 8,
-      "to": "village",
-      "spawn": "from_kham"
-    }
-  ]
+  "warps": [{ "x": 7, "y": 10, "to": "village", "spawn": "from_kham" }]
 }

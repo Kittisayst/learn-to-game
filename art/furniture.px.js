@@ -51,11 +51,15 @@ const bed = (name, quilt, dark, light) => sprite(name, { w: 30, h: 46, outline: 
     ...[8, 15, 22].flatMap(x => [vline(x, 24, 17, dark)]), ...[29, 35].flatMap(y => [hline(1, y, 28, light)]),
     rect(0, 41, 30, 5, "N"), hline(0, 41, 30, "m"), rect(0, 38, 3, 8, "M"), rect(27, 38, 3, 8, "M"))
 bed("bed_red", "r", "R", "o")
+bed("bed_flower", "p", "P", "x")
+bed("bed_blue", "u", "U", "v")
 
 const rug = (name, w, h, edge, mid, centre) => sprite(name, { w, h },
     rect(0, 0, w, h, edge), rect(2, 2, w - 4, h - 4, "x"), rect(4, 4, w - 8, h - 8, mid),
     poly([w / 2, 6, w - 8, h / 2, w / 2, h - 6, 8, h / 2], centre), ellipse(w / 2, h / 2, 3, 3, "y"))
 rug("rug_red", 48, 32, "R", "r", "o")
+rug("rug_green", 48, 32, "G", "g", "l")
+rug("rug_blue", 48, 32, "U", "u", "v")
 sprite("mat", { w: 28, h: 10 }, rect(0, 0, 28, 10, "M"), rect(2, 2, 24, 6, "n"), ...[4, 8, 12, 16, 20, 24].flatMap(x => [vline(x, 3, 4, "N")]))
 
 sprite("fireplace_a", { w: 30, h: 54, outline: "k" },
@@ -77,5 +81,22 @@ sprite("fireplace_c", { w: 30, h: 54, outline: "k" },
     rect(7, 34, 16, 18, "d"), ellipse(16, 46, 5, 5, "F"), ellipse(14, 46, 3, 5, "y"), ellipse(15, 49, 1, 2, "w"), px(19, 36, "r"),
     rect(8, 50, 14, 2, "N"), rect(10, 48, 4, 2, "M"))
 
+sprite("pot", { w: 22, h: 20, outline: "k" },
+    rect(1, 5, 20, 12, "S"), rect(0, 4, 22, 3, "s"), ellipse(11, 4, 9, 2, "F"), px(7, 3, "g"), px(13, 3, "r"), px(11, 4, "y"),
+    rect(3, 17, 3, 3, "d"), rect(16, 17, 3, 3, "d"), hline(2, 12, 18, "t"), px(8, 0, "t"), px(12, 1, "t"))
+sprite("tools_rack", { w: 28, h: 18, outline: "k" },
+    rect(0, 3, 28, 3, "M"), line(4, 3, 4, 16, "n", 2), rect(1, 14, 8, 3, "s"), line(13, 3, 13, 15, "n", 2), poly([13, 12, 19, 10, 19, 16, 14, 16], "s"), line(23, 3, 23, 16, "n", 2), rect(20, 3, 7, 3, "S"))
+sprite("rocker", { w: 20, h: 24, outline: "k" },
+    rect(3, 0, 12, 14, "N"), vline(6, 2, 11, "m"), vline(9, 2, 11, "m"), vline(12, 2, 11, "m"), rect(2, 13, 16, 5, "r"), rect(3, 18, 2, 4, "M"), rect(15, 18, 2, 4, "M"), line(0, 21, 10, 23, "M", 2), line(10, 23, 19, 20, "M", 2))
+sprite("toy", { w: 12, h: 10, outline: "k" }, rect(1, 2, 8, 5, "u"), rect(7, 0, 4, 4, "r"), ellipse(3, 8, 1, 1, "y"), ellipse(8, 8, 1, 1, "y"))
+sprite("loom", { w: 30, h: 24, outline: "k" },
+    rect(1, 0, 3, 24, "N"), rect(26, 0, 3, 24, "N"), rect(0, 2, 30, 3, "n"), rect(0, 19, 30, 3, "n"), ...[6, 9, 12, 15, 18, 21, 24].flatMap(x => [vline(x, 5, 14, "c")]), rect(5, 12, 21, 7, "o"), hline(5, 14, 21, "y"), hline(5, 17, 21, "r"))
+sprite("basket", { w: 14, h: 12, outline: "k" },
+    rect(1, 4, 12, 8, "m"), ...[5, 8, 11].flatMap(y => [hline(1, y, 12, "N")]), ...[3, 6, 9, 12].flatMap(x => [vline(x, 4, 8, "n")]), rect(0, 3, 14, 2, "n"), px(3, 1, "l"), px(4, 2, "g"), px(9, 2, "l"), px(10, 1, "g"))
+sprite("bed_small", { w: 14, h: 30, outline: "k" },
+    rect(0, 0, 14, 6, "N"), hline(0, 0, 14, "m"), rect(1, 5, 12, 21, "x"), rect(3, 7, 8, 5, "t"),
+    rect(1, 13, 12, 14, "y"), hline(1, 13, 12, "x"), hline(1, 19, 12, "Y"), vline(7, 14, 13, "Y"), rect(0, 26, 14, 4, "N"), hline(0, 26, 14, "m"))
+
 sheet("furniture", ["window", "painting", "clock", "stove", "counter", "dresser", "bookshelf", "table", "chair",
-    "plant_big", "flower_pot", "bed_red", "sleeper", "rug_red", "mat", "fireplace_a", "fireplace_b", "fireplace_c"], { cols: 6, pad: 1 })
+    "plant_big", "flower_pot", "bed_red", "sleeper", "rug_red", "mat", "fireplace_a", "fireplace_b", "fireplace_c",
+    "bed_flower", "bed_blue", "rug_green", "rug_blue", "pot", "tools_rack", "rocker", "toy", "loom", "basket", "bed_small"], { cols: 6, pad: 1 })

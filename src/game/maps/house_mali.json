@@ -1,44 +1,56 @@
 {
   "layers": {
     "ground": [
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww",
-      "wwwwwwwwwwww"
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww"
     ],
     "objects": [
-      "IIIIIIIIIIII",
-      "IIIIIIIIIIII",
-      "I.FF.....B.I",
-      "I..........I",
-      "I.tt.......I",
-      "I...uuuu...I",
-      "I..........I",
-      "I..........I",
-      "IIIIIDIIIIII"
+      "4444444444444444",
+      "5555555555555555",
+      "6666666666666666",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "_______D________"
     ]
   },
+  "furniture": [
+    { "type": "window", "x": 7, "y": 0 },
+    { "type": "painting", "x": 10, "y": 1 },
+    { "type": "stove", "x": 1, "y": 3 },
+    { "type": "counter", "x": 2, "y": 3 },
+    { "type": "pot", "x": 4, "y": 3 },
+    { "type": "plant_big", "x": 6, "y": 3 },
+    { "type": "flower_pot", "x": 9, "y": 3 },
+    { "type": "bookshelf", "x": 10, "y": 3 },
+    { "type": "bed_flower", "x": 13, "y": 3 },
+    { "type": "table", "x": 2, "y": 6 },
+    { "type": "chair", "x": 4, "y": 5 },
+    { "type": "rug_green", "x": 7, "y": 6 },
+    { "type": "flower_pot", "x": 14, "y": 6 },
+    { "type": "plant_big", "x": 1, "y": 9 },
+    { "type": "flower_pot", "x": 2, "y": 9 },
+    { "type": "flower_pot", "x": 3, "y": 9 },
+    { "type": "flower_pot", "x": 13, "y": 9 },
+    { "type": "plant_big", "x": 14, "y": 9 },
+    { "type": "mat", "x": 7, "y": 9 }
+  ],
   "spawns": {
-    "default": {
-      "x": 5,
-      "y": 7
-    },
-    "door": {
-      "x": 5,
-      "y": 7
-    }
+    "default": { "x": 7, "y": 9 },
+    "door": { "x": 7, "y": 9 }
   },
-  "warps": [
-    {
-      "x": 5,
-      "y": 8,
-      "to": "village",
-      "spawn": "from_mali"
-    }
-  ]
+  "warps": [{ "x": 7, "y": 10, "to": "village", "spawn": "from_mali" }]
 }

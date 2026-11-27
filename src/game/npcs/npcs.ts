@@ -39,16 +39,16 @@ export const NPCS: Record<string, NpcDef> = {
             at(6, 'village', 9, 9, 3),                // in her garden
             at(12, 'village', 13, 10, 1, 'right'),   // lunch in the square
             at(15, 'village', 9, 9, 3),
-            at(19, 'house_mali', 4, 3, 2),
+            at(19, 'house_mali', 5, 5, 2),
         ],
     },
     kham: {
         id: 'kham', name: 'Uncle Kham', loves: ['tomato'],
         schedule: [
             at(6, 'village', 22, 12, 3),              // by his fence
-            at(11, 'house_kham', 4, 4, 2),
+            at(11, 'house_kham', 4, 5, 2),
             at(13, 'village', 22, 12, 3),
-            at(18, 'house_kham', 4, 4, 2),
+            at(18, 'house_kham', 4, 5, 2),
         ],
     },
     noy: {
@@ -57,7 +57,7 @@ export const NPCS: Record<string, NpcDef> = {
             at(6, 'village', 12, 15, 4, 'left'),      // at the pond
             at(14, 'farm', 21, 14, 3, 'up'),          // visits your farm
             at(17, 'village', 17, 10, 3),
-            at(19, 'house_kham', 8, 4, 1),
+            at(19, 'house_kham', 4, 8, 1),
         ],
     },
 };

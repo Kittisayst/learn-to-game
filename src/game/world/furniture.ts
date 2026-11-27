@@ -32,6 +32,20 @@ export const FURNITURE: Record<string, FurnitureDef> = {
     bed_red: { w: 2, h: 2, kind: 'solid', bed: true },
     rug_red: { w: 3, h: 2, kind: 'floor' },
     mat: { w: 1, h: 1, kind: 'floor' },
+
+    // Mali's
+    bed_flower: { w: 2, h: 2, kind: 'solid', bed: true },
+    pot: { w: 1, h: 1, kind: 'solid' },
+    rug_green: { w: 3, h: 2, kind: 'floor' },
+    // Uncle Kham and Noy's
+    bed_blue: { w: 2, h: 2, kind: 'solid', bed: true },
+    bed_small: { w: 1, h: 2, kind: 'solid', bed: true },
+    tools_rack: { w: 2, h: 1, kind: 'wall' },
+    rocker: { w: 1, h: 1, kind: 'solid' },
+    loom: { w: 2, h: 1, kind: 'solid' },
+    basket: { w: 1, h: 1, kind: 'solid' },
+    toy: { w: 1, h: 1, kind: 'floor' },
+    rug_blue: { w: 3, h: 2, kind: 'floor' },
 };
 
 export function getFurniture (type: string): FurnitureDef | undefined

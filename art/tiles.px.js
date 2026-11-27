@@ -292,6 +292,21 @@ draw("edge_left", full, rect(0, 0, 16, 16, "k"), rect(12, 0, 3, 16, "n"), vline(
 draw("edge_right", full, rect(0, 0, 16, 16, "k"), rect(1, 0, 3, 16, "n"), vline(1, 0, 16, "m"))
 draw("edge_bottom", full, rect(0, 0, 16, 16, "k"), rect(0, 1, 16, 3, "n"), hline(0, 1, 16, "m"))
 
+// Mali's walls: green paper with little flowers
+const bloom = (x, y) => [px(x, y, "i"), px(x - 1, y + 1, "i"), px(x + 1, y + 1, "i"), px(x, y + 2, "i"), px(x, y + 1, "y"), px(x, y + 3, "G")]
+draw("mali_top", full, rect(0, 0, 16, 16, "L"), ...bloom(4, 8), ...bloom(12, 11),
+    rect(0, 0, 16, 5, "M"), hline(0, 1, 16, "n"), hline(0, 4, 16, "M"))
+draw("mali_paper", full, rect(0, 0, 16, 16, "L"), ...bloom(4, 1), ...bloom(12, 9))
+draw("mali_skirt", { base: "wall_skirt", swap: { c: "L" } })
+// Uncle Kham's: upright boards all the way up
+draw("kham_top", full, rect(0, 0, 16, 16, "n"), ...[0, 8].flatMap(x => [vline(x, 0, 16, "M"), vline(x + 1, 0, 16, "m")]),
+    rect(0, 0, 16, 5, "M"), hline(0, 1, 16, "n"), hline(0, 4, 16, "M"))
+draw("kham_paper", full, rect(0, 0, 16, 16, "n"), ...[0, 8].flatMap(x => [vline(x, 0, 16, "M"), vline(x + 1, 0, 16, "m")]), px(4, 6, "M"), px(12, 13, "M"))
+draw("kham_skirt", { base: "wall_skirt", swap: { c: "n" } })
+draw("floor_check", full, rect(0, 0, 16, 16, "x"), rect(0, 0, 8, 8, "C"), rect(8, 8, 8, 8, "C"))
+draw("floor_dark", full, rect(0, 0, 16, 16, "N"), hline(0, 0, 16, "n"), hline(0, 7, 16, "M"),
+    hline(0, 8, 16, "n"), hline(0, 15, 16, "M"), vline(10, 0, 8, "M"), vline(3, 8, 8, "M"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -310,6 +325,7 @@ const ORDER = [
     "fence_hard", "fence_stone", "fence_iron", "gate", "gate_open",
     "torch", "campfire", "poison_grass", "sign",
     "wall_top", "wall_paper", "wall_skirt", "edge_left", "edge_right", "edge_bottom",
+    "mali_top", "mali_paper", "mali_skirt", "kham_top", "kham_paper", "kham_skirt", "floor_check", "floor_dark",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

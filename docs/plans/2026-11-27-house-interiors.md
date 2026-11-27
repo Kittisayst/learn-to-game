@@ -1,7 +1,7 @@
 # ພາຍໃນບ້ານ ແລະການນອນທີ່ຕຽງ
 
 - **Date:** 2026-11-27
-- **Status:** in progress (ໄລຍະ A ເຮັດແລ້ວ; B ຍັງບໍ່ເລີ່ມ)
+- **Status:** done
 - **Project:** learn-to-game
 
 ## ເປົ້າໝາຍ (Goal)
