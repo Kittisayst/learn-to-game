@@ -110,7 +110,6 @@ export class Level implements Grid
         this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
         this.createTrees(scene);
-        this.createHives(scene);
         this.createStalls(scene);
         this.createBuildings(scene);
         this.createGrass(scene);
@@ -182,19 +181,6 @@ export class Level implements Grid
         }));
     }
 
-    private createHives (scene: Scene)
-    {
-        for (const { x, y } of this.data.hives)
-        {
-            const tree = this.trees.get(`${x},${y}`)!; // the map parser has checked there is one
-            const left = this.tileCenter(x, y).x + HIVE.dx;
-            const top = (y + 1) * TILE_SIZE - HIVE.up;
-            const sprite = scene.add.image(left, top, TextureKey.Hive, HIVE.full).setOrigin(0.5, 0).setDepth(tree.depth + 0.0000005);
-            const bees = [0, 1, 2].map(() => scene.add.rectangle(left, top, 1, 1, 0x2a1c26).setDepth(tree.depth + 0.000001));
-            this.hives.set(`${x},${y}`, { sprite, bees, ripe: true });
-        }
-    }
-
     /** The dangerous animals that live here. */
     get beasts (): ParsedMap['beasts']
     {
@@ -222,9 +208,22 @@ export class Level implements Grid
         return this.data.objects[ty]?.[tx] === TILE_INDEX.poison_grass && !this.cleared.has(`${tx},${ty}`);
     }
 
-    get hiveSpots (): readonly { x: number; y: number }[]
+    /** Where the hives hang just now. */
+    get hiveSpots (): { x: number; y: number }[]
+    {
+        return [...this.hives.keys()].map(key => { const [x, y] = key.split(',').map(Number); return { x, y }; });
+    }
+
+    /** Where the map itself puts hives. */
+    get naturalHives (): readonly { x: number; y: number }[]
     {
         return this.data.hives;
+    }
+
+    /** Is there a tree standing on this tile? */
+    treeAt (tx: number, ty: number): boolean
+    {
+        return this.trees.has(`${tx},${ty}`) && !this.cleared.has(`${tx},${ty}`);
     }
 
     /** Is there a hive in a standing tree on this tile? */
@@ -233,11 +232,41 @@ export class Level implements Grid
         return this.hives.has(`${tx},${ty}`) && !this.cleared.has(`${tx},${ty}`);
     }
 
-    /** Show a hive full of honey, or robbed. */
-    setHive (tx: number, ty: number, ripe: boolean)
+    /**
+     * Show exactly these hives (state/hives.ts says which there are), each hanging in the tree on its tile and
+     * looking full of honey or not.
+     */
+    setHives (list: readonly { x: number; y: number; ripe: boolean }[])
     {
-        const hive = this.hives.get(`${tx},${ty}`);
-        if (hive) { hive.ripe = ripe; }
+        const wanted = new Set(list.map(({ x, y }) => `${x},${y}`));
+        for (const [key, hive] of this.hives)
+        {
+            if (wanted.has(key)) { continue; }
+            hive.sprite.destroy();
+            hive.bees.forEach(bee => bee.destroy());
+            this.hives.delete(key);
+        }
+
+        for (const { x, y, ripe } of list)
+        {
+            const tree = this.trees.get(`${x},${y}`);
+            if (!tree) { continue; } // a save can outlive a map edit
+
+            const hive = this.hives.get(`${x},${y}`) ?? this.createHive(tree, x, y);
+            hive.ripe = ripe;
+        }
+    }
+
+    private createHive (tree: GameObjects.Image, tx: number, ty: number)
+    {
+        const scene = tree.scene;
+        const left = this.tileCenter(tx, ty).x + HIVE.dx;
+        const top = (ty + 1) * TILE_SIZE - HIVE.up;
+        const sprite = scene.add.image(left, top, TextureKey.Hive, HIVE.full).setOrigin(0.5, 0).setDepth(tree.depth + 0.0000005);
+        const bees = [0, 1, 2].map(() => scene.add.rectangle(left, top, 1, 1, 0x2a1c26).setDepth(tree.depth + 0.000001));
+        const hive = { sprite, bees, ripe: true };
+        this.hives.set(`${tx},${ty}`, hive);
+        return hive;
     }
 
     /**

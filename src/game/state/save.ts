@@ -11,7 +11,7 @@ import { collection, type Book, type Entry } from './collection.ts';
 import { energy } from './energy.ts';
 import { gates } from './gates.ts';
 import { health } from './health.ts';
-import { hives } from './hives.ts';
+import { hives, type HiveMoves } from './hives.ts';
 import { hunting, type Hunt } from './hunt.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
@@ -32,8 +32,9 @@ const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
 // 9 collection book, 10 energy, 11 gates, 12 weather, 13 campfire fuel (absent = out, so nothing to convert),
-// 14 experience and stat points, 15 health and robbed beehives, 16 beasts killed today
-const VERSION = 16;
+// 14 experience and stat points, 15 health and robbed beehives, 16 beasts killed today,
+// 17 hives carried off and hung up
+const VERSION = 17;
 
 export interface PlayerLocation
 {
@@ -70,6 +71,7 @@ export interface SaveData
     health: number;
     /** "map:x,y" of a beehive -> the day its honey was taken. */
     hives: Record<string, number>;
+    hiveMoves: HiveMoves;
     hunt: Hunt;
     /** Shut gates, by "map:x,y". */
     gates: string[];
@@ -108,6 +110,7 @@ export const saveGame = {
             progress: progress.snapshot(),
             health: health.value,
             hives: hives.snapshot(),
+            hiveMoves: hives.snapshotMoves(),
             hunt: hunting.snapshot(),
             gates: gates.snapshot(),
             weather: weather.snapshot(),
@@ -169,7 +172,7 @@ export const saveGame = {
         progress.restore(data.progress.xp, data.progress.spent);
         energy.restore(data.energy);
         health.restore(data.health);
-        hives.restore(data.hives);
+        hives.restore(data.hives, data.hiveMoves);
         hunting.restore(data.hunt);
         gates.restore(data.gates);
         weather.restore(data.weather);
@@ -301,6 +304,7 @@ export function parseSave (raw: string): SaveData | null
         // Saves from before health, and nonsense, wake up well.
         health: isInt(upgraded.health, 1, mostHealth) ? upgraded.health : mostHealth,
         hives: parseHives(upgraded.hives),
+        hiveMoves: parseMoves(upgraded.hiveMoves),
         hunt: parseHunt(upgraded.hunt),
         gates: shut.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
         weather: { today: parseSky(skies.today), tomorrow: parseSky(skies.tomorrow) },
@@ -335,6 +339,17 @@ function parseHunt (value: unknown): Hunt
 {
     if (!isObject(value) || !isInt(value.day, 0) || !Array.isArray(value.dead)) { return { day: 0, dead: [] }; }
     return { day: value.day, dead: value.dead.filter((id): id is string => typeof id === 'string') };
+}
+
+function parseMoves (value: unknown): HiveMoves
+{
+    if (!isObject(value)) { return { gone: {}, hung: [] }; }
+
+    const hung = Array.isArray(value.hung) ? value.hung : [];
+    return {
+        gone: parseHives(value.gone),
+        hung: hung.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
+    };
 }
 
 const parseSky = (value: unknown): Sky => (value === 'rain' ? 'rain' : 'sunny');

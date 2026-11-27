@@ -1,11 +1,12 @@
 // Health, fainting and beehives.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { BEE_STING, HIVE_DAYS } from '../src/game/items/hazards.ts';
+import { BEE_STING, HIVE_DAYS, HIVE_RETURN_DAYS } from '../src/game/items/hazards.ts';
 import { ITEMS } from '../src/game/items/items.ts';
 import { growth } from '../src/game/state/growth.ts';
 import { faintFine, health } from '../src/game/state/health.ts';
 import { hives } from '../src/game/state/hives.ts';
+import { placed } from '../src/game/state/placed.ts';
 import { MAX_XP } from '../src/game/state/progress.ts';
 import { parseSave, saveGame } from '../src/game/state/save.ts';
 import { stats } from '../src/game/state/stats.ts';
@@ -89,16 +90,71 @@ describe('beehives', () =>
         assert.equal(hives.isRipe('farm', 1, 1, 2 + HIVE_DAYS), true);
     });
 
-    test('give honey to a torch and stings to anything else', () =>
+    test('give honey to a torch or through smoke, and stings otherwise', () =>
     {
         const torch: ActingItem = ITEMS.torch;
-        const ripe = tile({ objects: 'tree_trunk', hive: { ripe: true }, resource: { name: 'Tree', tool: 'axe', toolName: 'Axe' } });
+        const resource = { name: 'Tree', tool: 'axe', toolName: 'Axe' };
+        const ripe = tile({ objects: 'tree_trunk', hive: { ripe: true, smoked: false }, resource });
         assert.equal(resolveAction(torch, ripe).effect, 'honey');
         assert.equal(resolveAction(undefined, ripe).effect, 'sting');
-        assert.equal(resolveAction(ITEMS.axe, ripe).effect, 'sting');
+        assert.equal(resolveAction(undefined, tile({ ...ripe, hive: { ripe: true, smoked: true } })).effect, 'honey');
 
-        const empty = tile({ ...ripe, hive: { ripe: false } });
-        assert.equal(resolveAction(ITEMS.axe, empty).effect, null);
+        const empty = tile({ ...ripe, hive: { ripe: false, smoked: false } });
         assert.equal(resolveAction(torch, empty).effect, null);
+    });
+
+    test('trees with hives can be felled, and a carried hive hung on a bare tree', () =>
+    {
+        const resource = { name: 'Tree', tool: 'axe', toolName: 'Axe' };
+        const withHive = tile({ objects: 'tree_trunk', hive: { ripe: true, smoked: false }, resource });
+        assert.equal(resolveAction(ITEMS.axe, withHive).effect, 'gather');
+        assert.equal(resolveAction(ITEMS.beehive, withHive).effect, null);
+        assert.equal(resolveAction(ITEMS.beehive, tile({ objects: 'tree_trunk', hangable: true, resource })).effect, 'hang');
+        assert.equal(resolveAction(ITEMS.beehive, tile()).effect, null);
+    });
+
+    test('a carried-off natural hive is built again later; a hung one fills after a few days', () =>
+    {
+        assert.equal(hives.isThere('farm', 1, 1, true, 1), true);
+        assert.equal(hives.isThere('farm', 2, 2, false, 1), false);
+
+        hives.fell('farm', 1, 1, true, 3);
+        assert.equal(hives.isThere('farm', 1, 1, true, 3 + HIVE_RETURN_DAYS - 1), false);
+        assert.equal(hives.isThere('farm', 1, 1, true, 3 + HIVE_RETURN_DAYS), true);
+
+        hives.hang('farm', 2, 2, 5);
+        assert.equal(hives.isThere('farm', 2, 2, false, 5), true);
+        assert.deepEqual(hives.hungOn('farm'), [{ x: 2, y: 2 }]);
+        assert.equal(hives.isRipe('farm', 2, 2, 5), false);
+        assert.equal(hives.isRipe('farm', 2, 2, 5 + HIVE_DAYS), true);
+        hives.fell('farm', 2, 2, false, 9);
+        assert.equal(hives.isThere('farm', 2, 2, false, 9), false);
+    });
+
+    test('smoke from a torch or a burning campfire nearby calms them', () =>
+    {
+        assert.equal(hives.isSmoked('farm', 5, 5), false);
+        placed.add('farm', 8, 5, 'torch');
+        assert.equal(hives.isSmoked('farm', 5, 5), false);
+        placed.add('farm', 7, 7, 'torch');
+        assert.equal(hives.isSmoked('farm', 5, 5), true);
+
+        placed.add('farm', 20, 20, 'campfire');
+        assert.equal(hives.isSmoked('farm', 21, 20), false); // not lit
+        placed.fuel('farm', 20, 20, 999999);
+        assert.equal(hives.isSmoked('farm', 21, 20), true);
+    });
+
+    test('where they went is saved', () =>
+    {
+        hives.fell('farm', 10, 10, true, 2);
+        hives.hang('forest', 3, 4, 2);
+        const store = fakeStore();
+        saveGame.write({ map: 'farm', x: 1, y: 1 }, store);
+        const raw = store.getItem()!;
+        newGame();
+        saveGame.load(parseSave(raw)!);
+        assert.equal(hives.isThere('farm', 10, 10, true, 3), false);
+        assert.equal(hives.isThere('forest', 3, 4, false, 3), true);
     });
 });

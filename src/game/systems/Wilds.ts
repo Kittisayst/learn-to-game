@@ -81,7 +81,7 @@ export class Wilds
         for (const { x, y } of this.level.hiveSpots)
         {
             const at = this.level.tileCenter(x, y);
-            if (!this.level.hiveAt(x, y) || !hives.isRipe(this.level.name, x, y, clock.day)
+            if (!this.level.hiveAt(x, y) || !hives.isRipe(this.level.name, x, y, clock.day) || hives.isSmoked(this.level.name, x, y)
                 || PMath.Distance.Between(this.player.x, this.player.y, at.x, at.y) > HIVE_TERRITORY * TILE_SIZE) { continue; }
 
             this.beesAfter = BEES_REST;

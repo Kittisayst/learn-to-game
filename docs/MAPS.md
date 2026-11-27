@@ -84,8 +84,9 @@ it holds two at most, and it cooks the dishes in `items/cooking.ts` only while b
 
 Health drops from bee stings (later also beasts); sleeping restores it and food restores half its energy value in
 health. At zero the player faints: home the next day, half health and energy, a tenth of the money gone (500g at
-most). A map lists beehives as `"hives": [{ "x": 10, "y": 10 }]`; each must be on a `tree_trunk` tile, and that
-tree can't be felled.
+most). A map lists its natural beehives as `"hives": [{ "x": 10, "y": 10 }]`; each must be on a `tree_trunk` tile.
+Felling the tree gives the hive, which can be sold or hung on any other tree (`state/hives.ts`); a natural one is
+built again after a while.
 
 ## Wild places
 

@@ -46,7 +46,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -396,6 +396,13 @@ export class ActionSystem
             return;
         }
 
+        if (outcome.effect === 'gather' && this.level.hiveAt(tx, ty) && !hotbar.canAdd('beehive'))
+        {
+            sfx.play('deny');
+            this.toast('Inventory full');
+            return;
+        }
+
         if (outcome.effect === 'honey' && !hotbar.canAdd('honey'))
         {
             sfx.play('deny');
@@ -510,6 +517,11 @@ export class ActionSystem
         const kind = this.level.tileInfo(tx, ty)?.objects ?? '';
         const strong = resource.tool === 'scythe' ? 0 : stats.fewerSwings; // heavy work only
         const needed = Math.max(1, resource.hits - upgrades.level(resource.tool) - strong);
+        // Taken now: a felled tree takes its hive with it.
+        const hive = this.level.hiveAt(tx, ty);
+        const ripe = hive && hives.isRipe(map, tx, ty, clock.day);
+        const angry = hive && !hives.isSmoked(map, tx, ty);
+        if (angry) { this.swarmAt(tx, ty); }
         const felled = nature.hit(map, tx, ty, needed, clock.day + resource.regrowDays);
 
         sfx.play(resource.tool === 'axe' ? 'chop' : resource.tool === 'pickaxe' ? 'break' : 'cut');
@@ -520,6 +532,8 @@ export class ActionSystem
             this.toast(`${resource.name}: ${needed - nature.hitsAt(map, tx, ty)} more`);
             return;
         }
+
+        if (hive) { this.bringDownHive(tx, ty, ripe); }
 
         if (resource.tool === 'axe')
         {
@@ -537,7 +551,27 @@ export class ActionSystem
 
         hotbar.add(resource.drop, count);
         popItem(this.scene, x, y, resource.drop);
-        this.toast(`+${count} ${getItem(resource.drop)?.name}`);
+        this.toast(`+${count} ${getItem(resource.drop)?.name}${hive ? `, +1 Beehive${ripe ? ', +1 Honey' : ''}` : ''}`);
+    }
+
+    /** The hive comes home with whoever felled its tree, and its honey too if there was any. */
+    private bringDownHive (tx: number, ty: number, ripe: boolean)
+    {
+        const map = this.level.name;
+        const natural = this.level.naturalHives.some(h => h.x === tx && h.y === ty);
+        hives.fell(map, tx, ty, natural, clock.day);
+        hotbar.add('beehive');
+        if (ripe) { hotbar.add('honey'); }
+        const { x, y } = this.level.tileCenter(tx, ty);
+        popItem(this.scene, x, y - 18, 'beehive');
+    }
+
+    private swarmAt (tx: number, ty: number)
+    {
+        const { x, y } = this.level.tileCenter(tx, ty);
+        sfx.play('buzz');
+        swarm(this.scene, { x: x + 5, y: y - 24 }, () => this.player);
+        this.hooks.hurt(BEE_STING);
     }
 
     /** Take something the player put down back into the inventory. */
@@ -592,7 +626,8 @@ export class ActionSystem
         const stall = !this.level.npcAt(x, y) && this.level.stallFor(x, y);
         if (stall) { return stall; }
 
-        return (hotbar.selectedItem()?.id === 'axe' && this.level.trunkFor(x, y)) || { x, y };
+        const held = hotbar.selectedItem()?.id;
+        return ((held === 'axe' || held === 'beehive') && this.level.trunkFor(x, y)) || { x, y };
     }
 
     private hover (): HoverPoint | null
@@ -663,6 +698,11 @@ export class ActionSystem
             case 'stoke': return this.stoke(tx, ty);
             case 'honey': return this.takeHoney(tx, ty);
             case 'sting': return this.stung(tx, ty);
+            case 'hang':
+                hives.hang(map, tx, ty, clock.day);
+                hotbar.consumeSelected();
+                sfx.play('plant');
+                return 'Hung the hive: honey in a few days';
             case 'collect': return this.collectEggs();
             case 'gate': return this.swingGate(tx, ty);
 
@@ -747,10 +787,7 @@ export class ActionSystem
 
     private stung (tx: number, ty: number): string
     {
-        const { x, y } = this.level.tileCenter(tx, ty);
-        sfx.play('buzz');
-        swarm(this.scene, { x: x + 5, y: y - 12 }, () => this.player);
-        this.hooks.hurt(BEE_STING);
+        this.swarmAt(tx, ty);
         return 'The bees sting! Smoke from a torch calms them';
     }
 
@@ -879,7 +916,10 @@ export class ActionSystem
                 ? { item: thing.item, name: getItem(thing.item)!.name, empty: !thing.contents?.some(Boolean) }
                 : null,
             canPlace: held?.kind === 'placeable' && this.canPlaceAt(tx, ty, held.id),
-            hive: this.level.hiveAt(tx, ty) ? { ripe: hives.isRipe(this.level.name, tx, ty, clock.day) } : null,
+            hive: this.level.hiveAt(tx, ty)
+                ? { ripe: hives.isRipe(this.level.name, tx, ty, clock.day), smoked: hives.isSmoked(this.level.name, tx, ty) }
+                : null,
+            hangable: this.level.treeAt(tx, ty) && !this.level.hiveAt(tx, ty) && !this.level.isEdge(tx, ty),
             fire: thing?.item === 'campfire' ? { lit: isBurning(thing.fuelUntil), hasRoom: canStoke(thing.fuelUntil) } : null,
             npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
             hen: !!this.hooks.hens.at(tx, ty),

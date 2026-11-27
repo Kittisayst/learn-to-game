@@ -86,6 +86,7 @@ export const ITEMS = {
     grilled_boar: { id: 'grilled_boar', name: 'Grilled Boar', kind: 'produce', color: 0x8d5f3a, useMs: 200, sellPrice: 140, energy: 70 },
     boar_stew:    { id: 'boar_stew',    name: 'Boar Stew',    kind: 'produce', color: 0xc24a38, useMs: 200, sellPrice: 470, energy: 100 },
 
+    beehive:      { id: 'beehive',      name: 'Beehive',      kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 300 }, // hang it or sell it
     honey:        { id: 'honey',        name: 'Honey',        kind: 'produce', color: 0xf2a33a, useMs: 200, sellPrice: 100, energy: 25 },
 
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },

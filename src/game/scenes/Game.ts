@@ -164,6 +164,8 @@ export class Game extends Scene
             this.overlay.redrawCollision();
         });
 
+        this.tendHives();
+
         // Player
         const at = data?.at;
         const spawn = at && !this.level.isBlocked(at.x, at.y) && !this.level.warpAt(at.x, at.y)
@@ -220,7 +222,7 @@ export class Game extends Scene
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
             sleep: () => this.endDay('bed'),
-            hurt: damage => this.hurt(damage),
+            hurt: damage => this.hurt(damage, undefined, true),
             openShop: shop => this.openShop(shop),
             openSmith: () => this.openMenu(SceneKey.Smith),
             openCooking: () => this.openMenu(SceneKey.Crafting, { cooking: true }),
@@ -372,10 +374,11 @@ export class Game extends Scene
     }
 
     /** Take a blow: it shows, and with no health left the player faints. `from` knocks the player away. */
-    private hurt (damage: number, from?: { x: number; y: number })
+    private hurt (damage: number, from?: { x: number; y: number }, own = false)
     {
-        // A moment's grace after each, so that a pack can't finish you at once.
-        if (this.busy || this.time.now < this.safeUntil) { return; }
+        // A moment's grace after each, so that a pack can't finish you at once. Not for what you do to yourself
+        // (`own`): every swing at a hive tree stings.
+        if (this.busy || (!own && this.time.now < this.safeUntil)) { return; }
         this.safeUntil = this.time.now + 1000;
 
         if (from)
@@ -531,13 +534,16 @@ export class Game extends Scene
         }
     }
 
-    /** Robbed hives fill again with the days. */
+    /** Which hives there are today, and which hold honey. */
     private tendHives ()
     {
-        for (const { x, y } of this.level.hiveSpots)
-        {
-            this.level.setHive(x, y, hives.isRipe(this.mapName, x, y, clock.day));
-        }
+        const map = this.mapName;
+        const natural = this.level.naturalHives;
+        const spots = [...natural, ...hives.hungOn(map).filter(h => !natural.some(n => n.x === h.x && n.y === h.y))];
+
+        this.level.setHives(spots
+            .filter(({ x, y }) => hives.isThere(map, x, y, natural.some(n => n.x === x && n.y === y), clock.day))
+            .map(({ x, y }) => ({ x, y, ripe: hives.isRipe(map, x, y, clock.day) })));
     }
 
     /** Campfires go out when their wood is used up. */

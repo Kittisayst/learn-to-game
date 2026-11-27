@@ -7,7 +7,7 @@ import { BEASTS, type BeastId } from '../src/game/beasts/species.ts';
 import { SPECIES } from '../src/game/critters/species.ts';
 import { CROPS } from '../src/game/items/crops.ts';
 import { FISH } from '../src/game/items/fish.ts';
-import { BEE_STING, HIVE_DAYS } from '../src/game/items/hazards.ts';
+import { BEE_STING, HIVE_DAYS, HIVE_RETURN_DAYS, SMOKE_TILES } from '../src/game/items/hazards.ts';
 import { getItem, ITEMS, type ItemDef } from '../src/game/items/items.ts';
 import { RESOURCES } from '../src/game/items/resources.ts';
 import { WEAPONS } from '../src/game/items/weapons.ts';
@@ -114,6 +114,10 @@ describe('docs/game stays true to the code', () =>
         assert.equal(Number(row['ພະລັງ']), item(row.id).energy);
         assert.equal(row['ຂາຍ'], gold(item(row.id).sellPrice));
         assert.equal(Number(row.XP), XP.honey);
+
+        const [hive] = table('animals.md', 'beehive');
+        assert.equal(hive['ຂາຍ'], gold(item(hive.id).sellPrice));
+        assert.deepEqual([Number(hive['ເກີດໃໝ່']), Number(hive['ໄລຍະຄວັນໄຟ'])], [HIVE_RETURN_DAYS, SMOKE_TILES]);
     });
 
     test('weapons', () =>

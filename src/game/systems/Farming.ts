@@ -22,7 +22,9 @@ export interface FarmTile
     /** Something gatherable standing here (a tree, a rock, ...), with the tool it needs. */
     resource: { name: string; tool: string; toolName: string } | null;
     /** The beehive in this tree, and whether it holds honey. */
-    hive?: { ripe: boolean } | null;
+    hive?: { ripe: boolean; smoked: boolean } | null;
+    /** A standing tree a carried hive could be hung on. */
+    hangable?: boolean;
     /** A hen standing here. */
     hen: boolean;
     /** This tile is part of the chicken coop. */
@@ -33,7 +35,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang';
 
 export interface Outcome
 {
@@ -58,11 +60,17 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
 {
     if (tile.npc) { return does('talk', tile.npc.name); }
     if (tile.hen) { return does('pet', 'Cluck!'); }
-    if (tile.hive)
+    // The axe fells a hive tree like any other (and brings the hive home); anything else is after the honey,
+    // which comes out safely only through smoke: a torch in hand, or smoke close by.
+    if (tile.hive && item?.id !== 'axe')
     {
-        // A tree with a hive is never felled. Its honey comes out safely only through smoke.
-        if (!tile.hive.ripe) { return nothing(item?.id === 'axe' ? 'Bees live in this tree: it stays' : 'No honey yet'); }
-        return item?.id === BEE_SMOKE ? does('honey', 'Got honey') : does('sting', 'Bees!');
+        if (item?.id === 'beehive') { return nothing('This tree has a hive already'); }
+        if (!tile.hive.ripe) { return nothing('No honey yet'); }
+        return item?.id === BEE_SMOKE || tile.hive.smoked ? does('honey', 'Got honey') : does('sting', 'Bees!');
+    }
+    if (item?.id === 'beehive')
+    {
+        return tile.hangable ? does('hang', 'Hung the hive') : nothing('Hang the hive on a tree');
     }
     if (tile.objects === 'sign') { return does('read', 'Beware: wild animals ahead. Take a weapon!'); }
     if (tile.service === 'general') { return does('shop', 'Welcome!'); }
