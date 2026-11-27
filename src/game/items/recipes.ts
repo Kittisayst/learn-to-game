@@ -12,6 +12,7 @@ export interface Recipe
 
 export const RECIPES: Recipe[] = [
     { item: 'chicken_feed', makes: 1, needs: { fiber: 2 }, about: 'One hen, one day.' },
+    { item: 'spear', makes: 1, needs: { wood: 5, stone: 2 }, about: 'Keeps wild animals at a distance.' },
     { item: 'campfire', makes: 1, needs: { wood: 6, stone: 4 }, about: 'A fire to cook on. Feed it wood.' },
     { item: 'torch', makes: 2, needs: { wood: 1, fiber: 2 }, about: 'A light to carry or stick in the ground.' },
     { item: 'lamp', makes: 1, needs: { wood: 4, stone: 2 }, about: 'Lights the night.' },

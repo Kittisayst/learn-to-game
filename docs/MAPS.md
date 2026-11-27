@@ -87,6 +87,13 @@ health. At zero the player faints: home the next day, half health and energy, a 
 most). A map lists beehives as `"hives": [{ "x": 10, "y": 10 }]`; each must be on a `tree_trunk` tile, and that
 tree can't be felled.
 
+## Wild places
+
+A map may list dangerous animals (`"beasts": { "snake": 4 }`, kinds in `beasts/species.ts`) and set
+`"angryBees": true` so that its hives sting passers-by. The forest (`maps/forest.json`, east of the farm) does both
+and has `poison_grass` (legend `q`). Beasts appear at least 8 tiles from the map's `default` spawn, and one killed
+stays dead until the next day. The `sign` tile (legend `j`) is read with a click.
+
 ## Wild creatures
 
 Birds and butterflies by day; fireflies, crickets and bats by night, on outdoor maps. They live where the map has

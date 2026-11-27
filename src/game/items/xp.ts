@@ -7,7 +7,7 @@ export const XP = {
     /** By crop. */
     harvest: { turnip: 8, potato: 10, tomato: 12, pumpkin: 25 } as Record<string, number>,
     /** By the tile gathered (items/resources.ts). */
-    gather: { tree_trunk: 12, rock: 8, bush: 4, tall_grass: 1 } as Record<string, number>,
+    gather: { tree_trunk: 12, rock: 8, bush: 4, tall_grass: 1, poison_grass: 1 } as Record<string, number>,
     /** By fish; an old boot teaches nothing. */
     fish: { carp: 8, perch: 14, catfish: 22 } as Record<string, number>,
     /** Per creature netted. */

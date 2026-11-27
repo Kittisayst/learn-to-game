@@ -3,13 +3,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
+import { BEASTS, type BeastId } from '../src/game/beasts/species.ts';
 import { SPECIES } from '../src/game/critters/species.ts';
 import { CROPS } from '../src/game/items/crops.ts';
 import { FISH } from '../src/game/items/fish.ts';
 import { BEE_STING, HIVE_DAYS } from '../src/game/items/hazards.ts';
 import { getItem, ITEMS, type ItemDef } from '../src/game/items/items.ts';
 import { RESOURCES } from '../src/game/items/resources.ts';
+import { WEAPONS } from '../src/game/items/weapons.ts';
 import { XP } from '../src/game/items/xp.ts';
+import forest from '../src/game/maps/forest.json' with { type: 'json' };
 import { TOOL_COST } from '../src/game/state/energy.ts';
 import { LEVELS, UPGRADABLE } from '../src/game/state/upgrades.ts';
 
@@ -111,6 +114,35 @@ describe('docs/game stays true to the code', () =>
         assert.equal(Number(row['ພະລັງ']), item(row.id).energy);
         assert.equal(row['ຂາຍ'], gold(item(row.id).sellPrice));
         assert.equal(Number(row.XP), XP.honey);
+    });
+
+    test('weapons', () =>
+    {
+        const rows = table('tools-and-weapons.md', 'weapons');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(WEAPONS)));
+        for (const row of rows)
+        {
+            const weapon = WEAPONS[row.id];
+            assert.deepEqual([Number(row['ແຮງ']), Number(row['ໄລຍະ']), Number(row['ຊ່ວງ'])], [weapon.damage, weapon.reach, weapon.cooldown], row.id);
+        }
+    });
+
+    test('dangerous animals and what they leave', () =>
+    {
+        const rows = table('animals.md', 'beasts');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(BEASTS)));
+        for (const row of rows)
+        {
+            const beast = BEASTS[row.id as BeastId];
+            assert.deepEqual([Number(row.HP), Number(row['ແຮງ']), Number(row.XP)], [beast.health, beast.damage, beast.xp], row.id);
+            assert.equal(Number(row['ຈຳນວນ']), forest.beasts[row.id as BeastId], row.id);
+            assert.equal(row['ອອກ'], beast.from ? clockTime(beast.from) : 'ທັງມື້', row.id);
+        }
+
+        const drops = table('animals.md', 'drops').map(r => `${r['ຈາກ']} ${r.id} ${r['ໂອກາດ']} ${r['ຈຳນວນ']} ${r['ຂາຍ']}`);
+        const real = Object.values(BEASTS).flatMap(beast => beast.drops.map(d =>
+            `${beast.id} ${d.item} ${d.chance * 100}% ${d.min}–${d.max} ${gold(item(d.item).sellPrice)}`));
+        assert.deepEqual(sorted(drops), sorted(real));
     });
 
     test('fish and eggs', () =>

@@ -67,6 +67,28 @@ export function swingTool (scene: Scene, pose: ToolPose)
     });
 }
 
+/** Jab a long weapon straight out the way the player faces, and draw it back. */
+export function thrust (scene: Scene, pose: ToolPose)
+{
+    const way = { right: 0, down: 90, left: 180, up: -90 }[pose.facing];
+    const ahead = { x: Math.cos(PMath.DegToRad(way)), y: Math.sin(PMath.DegToRad(way)) };
+
+    // The icon points up-right (-45 degrees).
+    const spear = scene.add.image(pose.x + ahead.x * 3, pose.y - 6 + ahead.y * 3, TextureKey.Items, pose.itemId)
+        .setRotation(PMath.DegToRad(way + 45))
+        .setDepth(pose.facing === 'up' ? FX_DEPTH - 2 : FX_DEPTH);
+
+    scene.tweens.chain({
+        targets: spear,
+        tweens: [
+            { x: pose.x - ahead.x * 2, y: pose.y - 6 - ahead.y * 2, duration: pose.duration * WINDUP },
+            { x: pose.x + ahead.x * 15, y: pose.y - 6 + ahead.y * 15, duration: pose.duration * STRIKE, ease: 'Quad.easeIn' },
+            { x: pose.x + ahead.x * 6, y: pose.y - 6 + ahead.y * 6, alpha: 0.6, duration: pose.duration * (1 - IMPACT_AT) },
+        ],
+        onComplete: () => spear.destroy(),
+    });
+}
+
 /** Tip the watering can toward the target; `wet` adds the drops. */
 export function pourWater (scene: Scene, pose: ToolPose, target: { x: number; y: number }, wet: boolean)
 {

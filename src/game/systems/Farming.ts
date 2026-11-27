@@ -33,7 +33,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read';
 
 export interface Outcome
 {
@@ -64,6 +64,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         if (!tile.hive.ripe) { return nothing(item?.id === 'axe' ? 'Bees live in this tree: it stays' : 'No honey yet'); }
         return item?.id === BEE_SMOKE ? does('honey', 'Got honey') : does('sting', 'Bees!');
     }
+    if (tile.objects === 'sign') { return does('read', 'Beware: wild animals ahead. Take a weapon!'); }
     if (tile.service === 'general') { return does('shop', 'Welcome!'); }
     if (tile.service === 'smith') { return does('smith', 'Welcome!'); }
     if (tile.coop)

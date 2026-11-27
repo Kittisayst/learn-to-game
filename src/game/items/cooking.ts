@@ -11,4 +11,6 @@ export const COOKING: Recipe[] = [
     { item: 'grilled_catfish', makes: 1, needs: { catfish: 1, turnip: 1 } },
     { item: 'vegetable_stew', makes: 1, needs: { turnip: 1, potato: 1, tomato: 1 } },
     { item: 'pumpkin_custard', makes: 1, needs: { pumpkin: 1, large_egg: 1 } },
+    { item: 'grilled_boar', makes: 1, needs: { boar_meat: 1 } },
+    { item: 'boar_stew', makes: 1, needs: { boar_meat: 1, potato: 1, tomato: 1 } },
 ];

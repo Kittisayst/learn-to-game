@@ -99,6 +99,46 @@
     "w": 16,
     "h": 14
    }
+  },
+  "poison_a": {
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 16,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 14
+   }
+  },
+  "poison_b": {
+   "frame": {
+    "x": 96,
+    "y": 0,
+    "w": 16,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 14
+   }
   }
  },
  "meta": {
@@ -106,7 +146,7 @@
   "image": "grass.png",
   "format": "RGBA8888",
   "size": {
-   "w": 80,
+   "w": 112,
    "h": 14
   },
   "scale": "1"

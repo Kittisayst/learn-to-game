@@ -33,6 +33,8 @@ export const ITEMS = {
     scythe:       { id: 'scythe',       name: 'Scythe',       kind: 'tool', color: 0x6aa84f, useMs: 250 },
 
     net:          { id: 'net',          name: 'Net',          kind: 'tool', color: 0xeadbbc, useMs: 260, buyPrice: 250 },
+    spear:        { id: 'spear',        name: 'Wooden Spear', kind: 'tool', color: 0xc5935f, useMs: 620 },
+    sword:        { id: 'sword',        name: 'Sword',        kind: 'tool', color: 0xdcdce4, useMs: 400, buyPrice: 600 }, // at the smithy
     fishing_rod:  { id: 'fishing_rod',  name: 'Fishing Rod',  kind: 'tool', color: 0x74b2e0, useMs: 300 },
 
     turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
@@ -75,6 +77,14 @@ export const ITEMS = {
     grilled_catfish: { id: 'grilled_catfish', name: 'Grilled Catfish', kind: 'produce', color: 0x74737f, useMs: 200, sellPrice: 260, energy: 80 },
     vegetable_stew:  { id: 'vegetable_stew',  name: 'Vegetable Stew',  kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 430, energy: 90 },
     pumpkin_custard: { id: 'pumpkin_custard', name: 'Pumpkin Custard', kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 590, energy: 100 },
+
+    // from beasts (beasts/species.ts); the meat is cooked first
+    snake_skin:   { id: 'snake_skin',   name: 'Snake Skin',   kind: 'produce', color: 0x93c764, useMs: 200, sellPrice: 40 },
+    hide:         { id: 'hide',         name: 'Hide',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 70 },
+    fang:         { id: 'fang',         name: 'Fang',         kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 60 },
+    boar_meat:    { id: 'boar_meat',    name: 'Boar Meat',    kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 90 },
+    grilled_boar: { id: 'grilled_boar', name: 'Grilled Boar', kind: 'produce', color: 0x8d5f3a, useMs: 200, sellPrice: 140, energy: 70 },
+    boar_stew:    { id: 'boar_stew',    name: 'Boar Stew',    kind: 'produce', color: 0xc24a38, useMs: 200, sellPrice: 470, energy: 100 },
 
     honey:        { id: 'honey',        name: 'Honey',        kind: 'produce', color: 0xf2a33a, useMs: 200, sellPrice: 100, energy: 25 },
 

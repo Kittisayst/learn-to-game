@@ -7,6 +7,7 @@ pal({
     // blue-green variety
     A: "#1f4d5c", B: "#2a6c7c", C: "#368b96", D: "#55aeb0", E: "#93d6cc",
     p: "#f3b6d2", w: "#fdf3f7", y: "#f2d36b",       // tiny blossoms
+    F: "#3a1f4a", G: "#5f2f78", H: "#8a46a8", I: "#c07fd8", R: "#e0503c",   // poison grass
 })
 
 const size = { w: 16, h: 14 }
@@ -24,6 +25,7 @@ const blade = (x, lean, top, [dark, mid, light, tip]) => {
 
 const GREEN = ["a", "b", "c", "d"]
 const BLUE = ["A", "B", "C", "D"]
+const PURPLE = ["F", "G", "H", "I"]
 
 /** Back blades first (darker), front blades last. */
 const clump = (colors, blades) => blades.flatMap(([x, lean, top, back]) =>
@@ -46,7 +48,11 @@ sprite("green_c", size, ...roots("a", "b"), ...clump(GREEN, C), px(8, 3, "e"), p
 sprite("blue_a", size, ...roots("A", "B"), ...clump(BLUE, A), px(7, 0, "E"), px(9, 3, "E"), px(4, 5, "w"), px(12, 6, "w"))
 sprite("blue_b", size, ...roots("A", "B"), ...clump(BLUE, B), px(7, 2, "E"), px(11, 4, "E"), px(5, 6, "w"), px(10, 3, "E"))
 
-sheet("grass", ["green_a", "green_b", "green_c", "blue_a", "blue_b"], { cols: 5, pad: 0 })
+// poison grass: purple with red seed heads, so it can be told apart at a glance
+sprite("poison_a", size, ...roots("F", "G"), ...clump(PURPLE, A), px(7, 0, "R"), px(9, 3, "R"), px(4, 5, "R"), px(12, 6, "R"))
+sprite("poison_b", size, ...roots("F", "G"), ...clump(PURPLE, B), px(7, 2, "R"), px(11, 4, "R"), px(5, 6, "R"), px(10, 3, "R"))
+
+sheet("grass", ["green_a", "green_b", "green_c", "blue_a", "blue_b", "poison_a", "poison_b"], { cols: 7, pad: 0 })
 
 // review board (not shipped): a patch as the game lays it out, on the lawn colour
 scene("grass_patch", { w: 96, h: 64, bg: "#5e9c48" },

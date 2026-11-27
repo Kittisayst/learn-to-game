@@ -76,7 +76,7 @@ export class Level implements Grid
     /** "x,y" of every gate -> whether it is shut. */
     private readonly shutGates = new Map<string, boolean>();
     private readonly water: Water;
-    /** "x,y" -> the clumps drawn on a tall_grass tile. */
+    /** "x,y" -> the clumps drawn on a tall_grass or poison_grass tile. */
     private readonly grass = new Map<string, GameObjects.Image[]>();
     /** Which tile each walker was last on, so grass rustles once per step into it. */
     private readonly walkers = new Map<string, string>();
@@ -195,6 +195,33 @@ export class Level implements Grid
         }
     }
 
+    /** The dangerous animals that live here. */
+    get beasts (): ParsedMap['beasts']
+    {
+        return this.data.beasts;
+    }
+
+    /** Do the bees here go for passers-by? */
+    get angryBees (): boolean
+    {
+        return this.data.angryBees;
+    }
+
+    /** Tiles of tall grass still standing. */
+    tallGrass (): TilePoint[]
+    {
+        return [...this.grass.keys()]
+            .filter(key => !this.cleared.has(key) && !this.built.has(key))
+            .map(key => { const [x, y] = key.split(',').map(Number); return { x, y }; })
+            .filter(({ x, y }) => this.data.objects[y][x] === TILE_INDEX.tall_grass);
+    }
+
+    /** Is there poison grass, still uncut, on this tile? */
+    poisonAt (tx: number, ty: number): boolean
+    {
+        return this.data.objects[ty]?.[tx] === TILE_INDEX.poison_grass && !this.cleared.has(`${tx},${ty}`);
+    }
+
     get hiveSpots (): readonly { x: number; y: number }[]
     {
         return this.data.hives;
@@ -221,7 +248,8 @@ export class Level implements Grid
     {
         this.data.objects.forEach((row, y) => row.forEach((id, x) =>
         {
-            if (id !== TILE_INDEX.tall_grass) { return; }
+            const poison = id === TILE_INDEX.poison_grass;
+            if (id !== TILE_INDEX.tall_grass && !poison) { return; }
 
             this.objectLayer.getTileAt(x, y).setAlpha(0);
             const center = this.tileCenter(x, y);
@@ -231,7 +259,8 @@ export class Level implements Grid
             const clumps = CLUMPS.map(({ dx, foot }, i) =>
             {
                 const seed = hash(x * 2 + i, y);
-                const frame = blue ? ['blue_a', 'blue_b'][seed % 2] : ['green_a', 'green_b', 'green_c'][seed % 3];
+                const frame = poison ? ['poison_a', 'poison_b'][seed % 2]
+                    : blue ? ['blue_a', 'blue_b'][seed % 2] : ['green_a', 'green_b', 'green_c'][seed % 3];
 
                 return scene.add.image(center.x + dx + (seed % 3) - 1, center.y + foot, TextureKey.Grass, frame)
                     .setOrigin(0.5, 1)

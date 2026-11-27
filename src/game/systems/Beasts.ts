@@ -1,0 +1,237 @@
+// The dangerous animals on screen: who lives on this map, drawing them, and passing on their attacks.
+// What each one decides is in beasts/brain.ts; which kinds there are, in beasts/species.ts. Where they stand
+// isn't saved; only which of them were killed today (state/hunt.ts).
+import { GameObjects, Math as PMath, Scene } from 'phaser';
+import { sfx } from '../audio/sfx';
+import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
+import { createBeast, rouse, stepBeast, strike, type Beast, type Point } from '../beasts/brain';
+import { BEASTS, isOut, type BeastDef, type BeastId } from '../beasts/species';
+import { actorDepth, type Player } from '../entities/Player';
+import { clock } from '../state/clock';
+import { hunting } from '../state/hunt';
+import type { Level } from '../world/Level';
+import { burst } from './Effects';
+
+/** Tiles from the way in, and from the player, that nothing appears within. */
+const SAFE = 8;
+/** Pack mates this near (px) come along. */
+const PACK = 6 * TILE_SIZE;
+
+export interface Prey
+{
+    id: string;
+    def: BeastDef;
+    mind: Beast;
+}
+
+interface Actor extends Prey
+{
+    sprite: GameObjects.Image;
+    shadow: GameObjects.Image;
+    /** Drawn once it has been hurt. */
+    bar: GameObjects.Graphics;
+}
+
+export class Beasts
+{
+    private readonly actors: Actor[] = [];
+    /** Kinds that have already come out on this visit. */
+    private readonly out = new Set<BeastId>();
+
+    constructor (
+        private readonly scene: Scene,
+        private readonly level: Level,
+        private readonly player: Player,
+        private readonly hurt: (damage: number, from: Point) => void
+    ) {}
+
+    /** The living beast drawn at a world point. */
+    pick (x: number, y: number): Prey | null
+    {
+        return this.closest(actor => PMath.Distance.Between(x, y, actor.sprite.x, actor.sprite.y - 6), 13);
+    }
+
+    /** The beast nearest a point on the ground, within `radius`. */
+    near (x: number, y: number, radius: number): Prey | null
+    {
+        return this.closest(actor => PMath.Distance.Between(x, y, actor.mind.x, actor.mind.y), radius);
+    }
+
+    alive (prey: Prey): boolean
+    {
+        return this.actors.includes(prey as Actor);
+    }
+
+    /** Strike one. True if that killed it (it is then gone, and stays so for the day). */
+    strike (prey: Prey, damage: number): boolean
+    {
+        const actor = prey as Actor;
+        if (!this.alive(actor)) { return false; }
+
+        const { mind, sprite } = actor;
+        sprite.setTint(0xff8a7a);
+        this.scene.time.delayedCall(140, () => sprite.active && sprite.clearTint());
+        if (!strike(mind, actor.def, damage, this.player))
+        {
+            this.call(actor);
+            return false;
+        }
+
+        hunting.kill(actor.id, clock.day);
+        burst(this.scene, mind.x, mind.y - 6, [0xf4ead2, 0xc9d2e6, 0x9a99a4], 14);
+        actor.sprite.destroy();
+        actor.shadow.destroy();
+        actor.bar.destroy();
+        this.actors.splice(this.actors.indexOf(actor), 1);
+        return true;
+    }
+
+    update (delta: number)
+    {
+        this.arrive();
+        const ms = Math.min(delta, 50);
+        const ground = {
+            player: { x: this.player.x, y: this.player.y },
+            blocked: (x: number, y: number) =>
+            {
+                const t = this.level.worldToTile(x, y);
+                return this.level.isBlocked(t.x, t.y) || !!this.level.warpAt(t.x, t.y);
+            },
+        };
+
+        for (const actor of this.actors)
+        {
+            const before = actor.mind.mode;
+            if (stepBeast(actor.mind, actor.def, ground, ms))
+            {
+                sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl');
+                this.hurt(actor.def.damage, { x: actor.mind.x, y: actor.mind.y });
+            }
+            else if (before === 'idle' && actor.mind.mode !== 'idle')
+            {
+                sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl', 0.6);
+                this.call(actor);
+            }
+            this.draw(actor);
+        }
+    }
+
+    /** A pack hunts together. */
+    private call (leader: Actor)
+    {
+        if (!leader.def.pack) { return; }
+
+        for (const other of this.actors)
+        {
+            if (other.def === leader.def && PMath.Distance.Between(leader.mind.x, leader.mind.y, other.mind.x, other.mind.y) < PACK)
+            {
+                rouse(other.mind, other.def);
+            }
+        }
+    }
+
+    /** Put out each kind whose time has come. */
+    private arrive ()
+    {
+        for (const [id, count] of Object.entries(this.level.beasts) as [BeastId, number][])
+        {
+            const def = BEASTS[id];
+            if (this.out.has(id) || !isOut(def, clock.minutes)) { continue; }
+            this.out.add(id);
+
+            let den: Point | null = null;
+            for (let i = 0; i < count; i++)
+            {
+                const name = `${this.level.name}:${id}:${i}`;
+                // Pack animals come in twos and threes.
+                if (!def.pack || i % 3 === 0) { den = this.somewhere(def); }
+                if (!den || hunting.isDead(name, clock.day)) { continue; }
+
+                const at = def.pack ? this.beside(den, i % 3) : den;
+                this.actors.push(this.createActor(name, def, at));
+            }
+        }
+    }
+
+    /** A free spot well away from the way in and from the player: in tall grass for what lurks there. */
+    private somewhere (def: BeastDef): Point | null
+    {
+        const gate = this.level.spawnPoint('default');
+        const lair = def.lurks ? this.level.tallGrass() : null;
+
+        for (let tries = 0; tries < 200; tries++)
+        {
+            const tile = lair?.length
+                ? PMath.RND.pick(lair)
+                : { x: PMath.Between(2, this.level.cols - 3), y: PMath.Between(2, this.level.rows - 3) };
+            const at = this.level.tileCenter(tile.x, tile.y);
+            if (!this.level.isBlocked(tile.x, tile.y)
+                && PMath.Distance.Between(at.x, at.y, gate.x, gate.y) > SAFE * TILE_SIZE
+                && PMath.Distance.Between(at.x, at.y, this.player.x, this.player.y) > SAFE * TILE_SIZE)
+            {
+                return { x: at.x, y: at.y };
+            }
+        }
+        return null;
+    }
+
+    private beside (den: Point, i: number): Point
+    {
+        const at = { x: den.x + [0, 14, -14][i], y: den.y + [0, 10, 8][i] };
+        const t = this.level.worldToTile(at.x, at.y);
+        return this.level.isBlocked(t.x, t.y) ? { ...den } : at;
+    }
+
+    private createActor (id: string, def: BeastDef, at: Point): Actor
+    {
+        return {
+            id,
+            def,
+            mind: createBeast(def, at),
+            sprite: this.scene.add.image(at.x, at.y, TextureKey.Beasts, `${def.id}_a`).setOrigin(0.5, 0.85),
+            shadow: this.scene.add.image(at.x, at.y, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH),
+            bar: this.scene.add.graphics(),
+        };
+    }
+
+    private draw (actor: Actor)
+    {
+        const { mind, def, sprite, shadow, bar } = actor;
+        const moving = mind.mode !== 'rest' && mind.mode !== 'aim';
+        const pace = mind.mode === 'idle' ? 360 : 150;
+        // A boar pawing the ground shakes before it goes.
+        const shake = mind.mode === 'aim' ? Math.sin(this.scene.time.now / 30) : 0;
+
+        sprite.setFrame(`${def.id}_${moving && Math.floor(this.scene.time.now / pace) % 2 ? 'b' : 'a'}`)
+            .setPosition(mind.x + shake, mind.y)
+            .setFlipX(mind.facing > 0)
+            .setDepth(actorDepth(mind.y));
+        shadow.setPosition(mind.x, mind.y + 1);
+
+        bar.clear().setDepth(actorDepth(mind.y) + 0.000001);
+        if (mind.mode === 'aim')
+        {
+            // The warning mark: get out of the way.
+            bar.fillStyle(0x2a1c26).fillRect(mind.x - 2, mind.y - 26, 4, 9);
+            bar.fillStyle(0xf2c94c).fillRect(mind.x - 1, mind.y - 25, 2, 4).fillRect(mind.x - 1, mind.y - 20, 2, 2);
+        }
+        if (mind.health < def.health)
+        {
+            bar.fillStyle(0x2a1c26).fillRect(mind.x - 9, mind.y - 16, 18, 4);
+            bar.fillStyle(0xd9432f).fillRect(mind.x - 8, mind.y - 15, 16 * Math.max(0, mind.health) / def.health, 2);
+        }
+    }
+
+    private closest (distance: (actor: Actor) => number, within: number): Prey | null
+    {
+        let best: Actor | null = null;
+        let bestDistance = within;
+        for (const actor of this.actors)
+        {
+            const d = distance(actor);
+            if (d <= bestDistance) { best = actor; bestDistance = d; }
+        }
+        return best;
+    }
+}
+

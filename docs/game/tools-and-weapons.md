@@ -17,6 +17,8 @@
 | `scythe` | ກ່ຽວ | 2 | - | ໄດ້ | ມີແຕ່ຕົ້ນ | ຕັດພຸ່ມ ແລະຫຍ້າສູງ |
 | `fishing_rod` | ຄັນເບັດ | 3 | - | ໄດ້ | ມີແຕ່ຕົ້ນ | ຕົກປາ |
 | `net` | ສະວິງ | 1 | 250g | ໄດ້ | General Store | ຈັບແມງໄມ້ |
+| `spear` | ຫອກໄມ້ | 1 | - | - | craft: ໄມ້ 5 + ຫີນ 2 | ຕໍ່ສູ້ |
+| `sword` | ດາບ | 1 | 600g | - | ຊ່າງຕີເຫຼັກ | ຕໍ່ສູ້ |
 
 ## ອັບເກຣດ (ຊ່າງຕີເຫຼັກ)
 
@@ -39,6 +41,7 @@
 | `rock` | `pickaxe` | 3 | `stone` | 1–3 | 5 | 8 |
 | `bush` | `scythe` | 2 | `fiber` | 2–3 | 4 | 4 |
 | `tall_grass` | `scythe` | 1 | `fiber` | 0–1 | 3 | 1 |
+| `poison_grass` | `scythe` | 1 | `fiber` | 0–0 | 3 | 1 |
 
 ## ຂອງໃຊ້ທີ່ເຮັດເອງ ແລະໃຫ້ແສງ
 
@@ -60,12 +63,22 @@
 
 ## ອາວຸດ
 
-ຍັງບໍ່ມີໃນເກມ. ຫອກໄມ້ ແລະດາບຢູ່ໃນໄລຍະ C ຂອງ [ແຜນເລືອດ, XP ແລະປ່າ](../plans/2026-11-27-health-xp-stats.md).
+ຄລິກຂວາທີ່ສັດ (ຍ່າງໄປຕີ) ຫຼືກົດ E ຕີດ້ານໜ້າ. ຕີ 1 ຄັ້ງໃຊ້ energy 1 ແລະ**ໝົດແຮງກໍຍັງຕີໄດ້** (ປ້ອງກັນຕົວ).
+Strength ເພີ່ມແຮງ 8% ຕໍ່ point. `ໄລຍະ` ເປັນພິກເຊວ; `ຊ່ວງ` ເປັນມິນລິວິນາທີຕໍ່ການຕີ 1 ຄັ້ງ.
+
+<!-- table: weapons -->
+| id | ແຮງ | ໄລຍະ | ຊ່ວງ |
+|---|---|---|---|
+| `axe` | 4 | 20 | 500 |
+| `pickaxe` | 4 | 20 | 500 |
+| `spear` | 12 | 28 | 620 |
+| `sword` | 22 | 21 | 400 |
 
 ## ວິທີເພີ່ມເຄື່ອງມື ຫຼືອາວຸດໃໝ່
 
 1. `items/items.ts`: item ໃໝ່ (`kind: 'tool'`, `useMs`, ລາຄາ).
-2. `art/items.px.js`: ຮູບ 16×16 ຊື່ດຽວກັບ id ([art/README.md](../../art/README.md)).
-3. `state/energy.ts` (`TOOL_COST`); ຖ້າອັບເກຣດໄດ້ ເພີ່ມໃນ `UPGRADABLE`.
-4. `systems/Farming.ts`: ກົດວ່າໃຊ້ກັບຫຍັງ; `items/shops.ts` ຫຼື `recipes.ts` ວ່າໄດ້ມາແນວໃດ.
-5. ເພີ່ມແຖວໃນຕາຕະລາງຂ້າງເທິງ ແລ້ວ `npm test` ແລະ `npm run map:check`.
+2. ອາວຸດ: ເພີ່ມໃນ `items/weapons.ts` (`WEAPONS`) ແລະຕາຕະລາງອາວຸດ.
+3. `art/items.px.js`: ຮູບ 16×16 ຊື່ດຽວກັບ id ([art/README.md](../../art/README.md)).
+4. `state/energy.ts` (`TOOL_COST`); ຖ້າອັບເກຣດໄດ້ ເພີ່ມໃນ `UPGRADABLE`.
+5. `systems/Farming.ts`: ກົດວ່າໃຊ້ກັບຫຍັງ; `items/shops.ts` ຫຼື `recipes.ts` ວ່າໄດ້ມາແນວໃດ.
+6. ເພີ່ມແຖວໃນຕາຕະລາງຂ້າງເທິງ ແລ້ວ `npm test` ແລະ `npm run map:check`.

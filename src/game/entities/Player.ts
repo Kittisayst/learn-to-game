@@ -31,6 +31,8 @@ export class Player extends Physics.Arcade.Sprite
 
     private readonly heading = new PMath.Vector2();
     private lockedUntil = 0;
+    /** Knocked back by a blow: this velocity until then. */
+    private shoved = { until: 0, x: 0, y: 0 };
 
     constructor (scene: Scene, x: number, y: number)
     {
@@ -93,6 +95,13 @@ export class Player extends Physics.Arcade.Sprite
         this.stand();
     }
 
+    /** Send the player reeling: they can't steer until it is over. */
+    shove (x: number, y: number, ms: number)
+    {
+        this.clearPath();
+        this.shoved = { until: this.scene.time.now + ms, x, y };
+    }
+
     /** While standing still: dip into the step frame (the effort of a tool swing), or straighten up. */
     pose (bent: boolean)
     {
@@ -120,6 +129,12 @@ export class Player extends Physics.Arcade.Sprite
     {
         // Whoever is lower on screen is drawn in front (villagers use the same rule).
         this.setDepth(actorDepth(this.y));
+
+        if (this.scene.time.now < this.shoved.until)
+        {
+            this.setVelocity(this.shoved.x, this.shoved.y);
+            return;
+        }
 
         if (this.isLocked)
         {

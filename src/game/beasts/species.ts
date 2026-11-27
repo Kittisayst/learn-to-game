@@ -1,0 +1,59 @@
+// The dangerous animals (documented in docs/game/animals.md). Pure data. A new kind is an entry here, frames
+// "<id>_a" and "<id>_b" in art/beasts.px.js, and a count in a map's "beasts"; it needs new code only if it
+// attacks in a way these don't.
+
+export type BeastId = 'snake' | 'boar' | 'dhole';
+
+export interface Drop
+{
+    item: string;
+    min: number;
+    max: number;
+    /** 0 to 1. */
+    chance: number;
+}
+
+export interface BeastDef
+{
+    id: BeastId;
+    name: string;
+    health: number;
+    /** What one bite or charge takes, before the player's defense. */
+    damage: number;
+    xp: number;
+    /** `bite`: closes in and bites. `charge`: stops to take aim, then runs straight through. */
+    attack: 'bite' | 'charge';
+    /** Pixels per second: pottering, and coming for the player. The player walks 90. */
+    roamSpeed: number;
+    rushSpeed: number;
+    /** Tiles: it takes an interest this close, and loses it this far. */
+    notice: number;
+    giveUp: number;
+    /** Only about from this time of day (minutes since midnight). */
+    from?: number;
+    /** Hunts together: when one sets off, those nearby follow. */
+    pack?: boolean;
+    /** Keeps to tall grass. */
+    lurks?: boolean;
+    drops: Drop[];
+}
+
+export const BEASTS: Record<BeastId, BeastDef> = {
+    snake: {
+        id: 'snake', name: 'Snake', health: 20, damage: 8, xp: 10, attack: 'bite',
+        roamSpeed: 8, rushSpeed: 48, notice: 2, giveUp: 4.5, lurks: true,
+        drops: [{ item: 'snake_skin', min: 1, max: 1, chance: 1 }],
+    },
+    dhole: {
+        id: 'dhole', name: 'Dhole', health: 35, damage: 10, xp: 18, attack: 'bite',
+        roamSpeed: 22, rushSpeed: 72, notice: 5.5, giveUp: 9, from: 18 * 60, pack: true,
+        drops: [{ item: 'fang', min: 1, max: 1, chance: 0.5 }, { item: 'hide', min: 1, max: 1, chance: 0.5 }],
+    },
+    boar: {
+        id: 'boar', name: 'Wild Boar', health: 60, damage: 15, xp: 30, attack: 'charge',
+        roamSpeed: 14, rushSpeed: 150, notice: 4.5, giveUp: 8,
+        drops: [{ item: 'boar_meat', min: 1, max: 2, chance: 1 }, { item: 'hide', min: 1, max: 1, chance: 0.5 }],
+    },
+};
+
+export const isOut = (def: BeastDef, minutes: number): boolean => def.from === undefined || minutes >= def.from;

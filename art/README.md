@@ -56,6 +56,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/hive.px.js --out art/out
 Copy-Item art/out/hive.png public/assets/hive.png
 ```
 
+## Dangerous animals
+
+`beasts.px.js` → `public/assets/beasts.png` + `beasts.json` (24×18 frames `<id>_a`, `<id>_b`, facing left).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/beasts.px.js --out art/out
+Copy-Item art/out/beasts.png, art/out/beasts.json public/assets/
+```
+
 ## Villagers
 
 `npcs.px.js` (reuses the farmer's parts from `player.px.js`) → `public/assets/npcs.png` + `npcs.json`.

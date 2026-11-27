@@ -26,6 +26,9 @@ import { weather } from '../state/weather';
 import { ActionSystem } from '../systems/ActionSystem';
 import { Critters } from '../systems/Critters';
 import { Fishing } from '../systems/Fishing';
+import { Beasts } from '../systems/Beasts';
+import { Combat } from '../systems/Combat';
+import { Wilds } from '../systems/Wilds';
 import { HeldItem } from '../systems/HeldItem';
 import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
@@ -70,6 +73,11 @@ export class Game extends Scene
     private critters: Critters;
     private net: NetCatching;
     private rain: Rain;
+    private beasts: Beasts;
+    private combat: Combat;
+    private wilds: Wilds;
+    /** A blow just landed: no other can until then. */
+    private safeUntil = 0;
     private sneakKey: Input.Keyboard.Key | undefined;
 
     private mapName = START_MAP;
@@ -95,6 +103,7 @@ export class Game extends Scene
         this.pointerInside = false;
         this.statsTimer = 0;
         this.autosaveTimer = 0;
+        this.safeUntil = 0;
     }
 
     create (data: GameSceneData)
@@ -171,6 +180,9 @@ export class Game extends Scene
         this.rain = new Rain(this, this.level);
         this.critters = new Critters(this, this.level);
         this.net = new NetCatching(this, this.level, this.player, this.critters);
+        this.beasts = new Beasts(this, this.level, this.player, (damage, from) => this.hurt(damage, from));
+        this.combat = new Combat(this, this.level, this.player, this.beasts);
+        this.wilds = new Wilds(this, this.level, this.player, damage => this.hurt(damage), () => this.endDay('faint'));
         this.sneakKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SHIFT, false);
 
         // Camera (bounds depend on the zoom, see fitCameraBounds)
@@ -218,6 +230,7 @@ export class Game extends Scene
             fishing: this.fishing,
             hens: this.hens,
             net: this.net,
+            combat: this.combat,
         });
 
         this.input.on(Input.Events.POINTER_MOVE, () => { this.pointerInside = true; });
@@ -358,11 +371,21 @@ export class Game extends Scene
         EventBus.emit(GameEvent.Toast, `Ate the ${item.name}: +${gained} energy${healed ? `, +${healed} health` : ''}`);
     }
 
-    /** Take a blow: it shows, and with no health left the player faints. */
-    private hurt (damage: number)
+    /** Take a blow: it shows, and with no health left the player faints. `from` knocks the player away. */
+    private hurt (damage: number, from?: { x: number; y: number })
     {
-        if (this.busy) { return; }
+        // A moment's grace after each, so that a pack can't finish you at once.
+        if (this.busy || this.time.now < this.safeUntil) { return; }
+        this.safeUntil = this.time.now + 1000;
 
+        if (from)
+        {
+            const away = Math.atan2(this.player.y - from.y, this.player.x - from.x);
+            this.player.shove(Math.cos(away) * 150, Math.sin(away) * 150, 140);
+            this.actions.cancel();
+            this.combat.cancel();
+        }
+        this.fishing.cancel();
         const lost = health.damage(damage);
         sfx.play('hurt');
         this.player.setTint(0xff7a6b);
@@ -460,6 +483,7 @@ export class Game extends Scene
         {
             this.actions.cancel(); // keyboard overrides walking to a tile
             this.net.cancel();
+            this.combat.cancel();
             if (this.fishing.isWaiting) { this.fishing.cancel(); }
         }
         if (this.fishing.active) { direction.set(0, 0); } // stand still while a fish is on
@@ -478,6 +502,12 @@ export class Game extends Scene
         const { x, y } = this.player;
         this.critters.update(delta, [{ x, y, scale: this.player.sneaking ? SNEAK.noticed : 1 }, ...this.villagers.positions()]);
         this.net.update();
+        if (!this.busy)
+        {
+            this.beasts.update(delta);
+            this.combat.update(delta);
+            this.wilds.update(delta);
+        }
         this.level.fadeTall(this.player.x, this.player.y);
         if (this.level.stir('player', this.player.x, this.player.y)) { sfx.play('rustle'); }
         [...this.villagers.positions(), ...this.hens.positions()].forEach(v => this.level.stir(v.id, v.x, v.y));
@@ -614,6 +644,12 @@ export class Game extends Scene
 
         if (pointer.rightButtonDown())
         {
+            if (this.combat.armed)
+            {
+                const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+                if (this.combat.clickAt(point.x, point.y)) { this.actions.cancel(); return; }
+            }
+            this.combat.cancel();
             if (this.net.holding)
             {
                 const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -642,6 +678,7 @@ export class Game extends Scene
 
         this.actions.cancel();
         this.net.cancel();
+        this.combat.cancel();
         this.player.setPath(this.level.waypoints(tiles));
     }
 

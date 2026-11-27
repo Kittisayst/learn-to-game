@@ -50,6 +50,9 @@ export const SOUNDS = {
     levelup: { layers: [tone('triangle', 523, 0.12, 0.2), tone('triangle', 659, 0.12, 0.2, { at: 0.09 }), tone('triangle', 784, 0.12, 0.2, { at: 0.18 }), tone('triangle', 1047, 0.4, 0.22, { at: 0.27 }), tone('sine', 2093, 0.3, 0.07, { at: 0.3 })] },
     hurt: { vary: true, layers: [tone('square', 220, 0.14, 0.14, { to: 90 }), noise('lowpass', 900, 0.1, 0.3)] },
     buzz: { vary: true, layers: [tone('sawtooth', 210, 0.35, 0.07, { to: 260 }), tone('sawtooth', 247, 0.4, 0.05, { to: 190, at: 0.05 })] },
+    thud: { vary: true, layers: [tone('triangle', 180, 0.1, 0.35, { to: 70 }), noise('lowpass', 1400, 0.08, 0.35)] },
+    hiss: { vary: true, layers: [noise('highpass', 4000, 0.3, 0.16), noise('bandpass', 6000, 0.25, 0.12, { q: 2, at: 0.05 })] },
+    growl: { vary: true, layers: [tone('sawtooth', 110, 0.35, 0.12, { to: 70 }), noise('lowpass', 500, 0.3, 0.25)] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

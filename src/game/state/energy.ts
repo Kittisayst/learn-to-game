@@ -11,6 +11,8 @@ export const TOOL_COST: Record<string, number> = {
     pickaxe: 4,
     fishing_rod: 3,
     net: 1,
+    spear: 1,
+    sword: 1,
 };
 
 type Listener = () => void;

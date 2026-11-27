@@ -274,6 +274,14 @@ draw("torch", full,
 // a campfire; the game draws it from campfire.px.js over this stand-in
 draw("campfire", full, rect(1, 9, 14, 6, "k"), rect(2, 10, 12, 4, "S"), hline(3, 10, 10, "t"), rect(6, 4, 4, 7, "o"), rect(7, 7, 2, 3, "y"))
 
+// stand-in: the game draws purple clumps (grass.px.js) over it
+draw("poison_grass", { base: "tall_grass", swap: { g: "h", G: "H", l: "h" } })
+
+// a wooden warning board on a post
+draw("sign", full,
+    rect(2, 2, 12, 8, "k"), rect(3, 3, 10, 6, "m"), hline(3, 3, 10, "x"), hline(3, 8, 10, "N"),
+    rect(7, 4, 2, 3, "r"), rect(7, 8, 2, 1, "r"), rect(6, 10, 4, 6, "k"), vline(7, 10, 5, "n"), vline(8, 10, 5, "N"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -290,7 +298,7 @@ const ORDER = [
     "potato_growing", "potato_ripe", "pumpkin_growing", "pumpkin_ripe",
     "lamp",
     "fence_hard", "fence_stone", "fence_iron", "gate", "gate_open",
-    "torch", "campfire",
+    "torch", "campfire", "poison_grass", "sign",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

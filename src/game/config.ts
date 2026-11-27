@@ -44,6 +44,7 @@ export const MS_PER_TEN_MINUTES = 7000; // real time, as in Stardew (a full day 
 export const GameEvent = {
     Toast: 'game-toast', // Game -> UI: (text: string)
     Hurt: 'game-hurt', // Game -> UI: (health lost: number)
+    Struck: 'game-struck', // Game -> UI: (world x, world y, damage done to a beast)
 } as const;
 
 export const SceneKey = {
@@ -90,6 +91,8 @@ export const TextureKey = {
     Campfire: 'campfire',
     /** Beehive frames: empty (0), full of honey (1). */
     Hive: 'hive',
+    /** Atlas of dangerous animals, facing left. */
+    Beasts: 'beasts',
     /** Atlas of connecting fences and the gate. */
     Fences: 'fences',
     /** Atlas of wild creatures, facing left. */

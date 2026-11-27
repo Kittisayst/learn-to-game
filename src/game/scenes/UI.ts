@@ -99,6 +99,8 @@ export class UI extends Scene
         const unsubscribeHealth = health.subscribe(() => this.drawBars());
         const onHurt = (lost: number) => this.growthHud.float(`-${lost} HP`, '#ff7a6b');
         EventBus.on(GameEvent.Hurt, onHurt);
+        const onStruck = (x: number, y: number, damage: number) => this.growthHud.float(`${damage}`, '#ffffff', this.onScreen(x, y));
+        EventBus.on(GameEvent.Struck, onStruck);
         // A higher limit moves the bar even when the energy itself doesn't change.
         const unsubscribeProgress = progress.subscribe(() => this.drawBars());
         this.growthHud = new ProgressHud(this, () => this.overPlayer());
@@ -112,6 +114,7 @@ export class UI extends Scene
             unsubscribeEnergy();
             unsubscribeHealth();
             EventBus.off(GameEvent.Hurt, onHurt);
+            EventBus.off(GameEvent.Struck, onStruck);
             unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });
@@ -140,8 +143,14 @@ export class UI extends Scene
     private overPlayer (): { x: number; y: number }
     {
         const game = this.scene.get(SceneKey.Game) as Game;
-        const camera = game.cameras.main;
-        return { x: (game.player.x - camera.worldView.x) * camera.zoom, y: (game.player.y - 24 - camera.worldView.y) * camera.zoom };
+        return this.onScreen(game.player.x, game.player.y - 24);
+    }
+
+    /** Where on the screen a point of the world is drawn. */
+    private onScreen (x: number, y: number): { x: number; y: number }
+    {
+        const camera = (this.scene.get(SceneKey.Game) as Game).cameras.main;
+        return { x: (x - camera.worldView.x) * camera.zoom, y: (y - camera.worldView.y) * camera.zoom };
     }
 
     /** Health and energy in the bottom right corner, bars filled from the bottom. */

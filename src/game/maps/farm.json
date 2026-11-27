@@ -19,7 +19,7 @@
       "ggggggggggggggggggpggggggss~~~~~~~~ssggg",
       "ggggggggggggggggggpggggggssssssssssssggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
-      "ggggggggggggggggggppppppppppppppgggggggg",
+      "ggggggggggggggggggpppppppppppppppppppppp",
       "ggggggggggggggggggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
@@ -50,7 +50,7 @@
       "..aaaaaaaa......FF.FF...................",
       ".a.aaaaa.aT.aaL.........L...............",
       ".aaaa.aaaaa..a..........................",
-      ".aTaaaaaaa..raa......MMM................",
+      ".aTaaaaaaa..raa......MMM.............j..",
       ".aaa.aaaaaaa.aa.........................",
       ".aaaaaaTaaaaaa....................T.....",
       ".....................aa.......T.........",
@@ -103,6 +103,7 @@
     ]
   },
   "spawns": {
+    "from_forest": { "x": 38, "y": 13 },
     "default": {
       "x": 18,
       "y": 10
@@ -118,6 +119,7 @@
   },
   "hives": [{ "x": 10, "y": 10 }, { "x": 30, "y": 15 }],
   "warps": [
+    { "x": 39, "y": 13, "to": "forest", "spawn": "from_farm" },
     {
       "x": 18,
       "y": 8,

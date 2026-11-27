@@ -2,6 +2,7 @@
 // Pure (no Phaser) so the same code runs in the game and in scripts/check-maps.ts.
 // Imports use explicit .ts extensions so Node can run this file directly.
 
+import { BEASTS, type BeastId } from '../beasts/species.ts';
 import { findPath } from '../systems/Pathfinder.ts';
 import { getBuilding } from './buildings.ts';
 import type { Grid } from '../systems/Pathfinder.ts';
@@ -15,6 +16,8 @@ export interface WarpJson { x: number; y: number; to: string; spawn: string }
 export interface BuildingJson { type: string; x: number; y: number }
 /** A beehive hanging in the tree on this tile. */
 export interface HiveJson { x: number; y: number }
+/** How many of each dangerous animal live on a map (beasts/species.ts). */
+export type BeastCounts = Partial<Record<BeastId, number>>;
 
 
 /** The shape of src/game/maps/<name>.json */
@@ -31,6 +34,9 @@ export interface MapJson
     warps?: WarpJson[];
     buildings?: BuildingJson[];
     hives?: HiveJson[];
+    beasts?: BeastCounts;
+    /** Bees go for anyone near a hive, not only for whoever robs it badly. */
+    angryBees?: boolean;
     /** Outdoors: draw a cliff and woods around the map (world/Border.ts). */
     border?: boolean;
 }
@@ -50,6 +56,8 @@ export interface ParsedMap
     warps: WarpJson[];
     buildings: BuildingJson[];
     hives: HiveJson[];
+    beasts: BeastCounts;
+    angryBees: boolean;
     border: boolean;
 }
 
@@ -175,6 +183,14 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         if (objects[y]?.[x] !== TILE_INDEX.tree_trunk) { errors.push(`hive at (${x},${y}): there is no tree there`); }
     }
 
+    for (const [beast, count] of Object.entries(json.beasts ?? {}))
+    {
+        if (!Object.prototype.hasOwnProperty.call(BEASTS, beast) || !Number.isInteger(count) || count < 0)
+        {
+            errors.push(`beasts: "${beast}": ${count} is not a known animal with a count`);
+        }
+    }
+
     if (errors.length > 0) { return { errors, warnings, map: null }; }
 
     const solid = ground.map((row, y) => row.map((g, x) =>
@@ -186,6 +202,8 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         warps: json.warps ?? [],
         buildings,
         hives,
+        beasts: json.beasts ?? {},
+        angryBees: json.angryBees === true,
         border: json.border === true,
     };
 

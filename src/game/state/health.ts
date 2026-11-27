@@ -37,6 +37,14 @@ export const health = {
         return before - value;
     },
 
+    /** Lose health that defense does nothing against (poison). */
+    lose (amount: number): number
+    {
+        const before = value;
+        set(value - amount);
+        return before - value;
+    },
+
     /** Returns how much came back. */
     heal (amount: number): number
     {

@@ -16,8 +16,8 @@ const PIP = 17;
 const ABOUT: Record<Stat, { name: string; effect: string }> = {
     vitality: { name: 'Vitality', effect: '+10 max health' },
     endurance: { name: 'Endurance', effect: '+6 max energy' },
-    strength: { name: 'Strength', effect: '5 points: trees and rocks take a swing less' },
-    defense: { name: 'Defense', effect: 'stings and blows hurt less' },
+    strength: { name: 'Strength', effect: '+8% weapon damage; 5 points: trees and rocks take a swing less' },
+    defense: { name: 'Defense', effect: 'bites, charges and stings hurt less' },
     agility: { name: 'Agility', effect: '+2% walking speed' },
     luck: { name: 'Luck', effect: '3% chance of one more when gathering' },
 };

@@ -84,6 +84,8 @@ export const TILES: TileDef[] = [
     { name: 'gate_open' },
     { name: 'torch' }, // walked past; the flame is a sprite (world/Level.ts)
     { name: 'campfire', solid: true }, // drawn as a sprite too, out or burning
+    { name: 'poison_grass' }, // purple tall grass that poisons whoever walks in; scythe it
+    { name: 'sign', solid: true }, // read it with a click
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -106,7 +108,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     // objects
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', b: 'bush',
     f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut', k: 'storage_box', L: 'lamp',
-    S: 'fence_stone', h: 'fence_hard', n: 'fence_iron', G: 'gate',
+    S: 'fence_stone', h: 'fence_hard', n: 'fence_iron', G: 'gate', q: 'poison_grass', j: 'sign',
     // above
     Y: 'tree_top', R: 'roof',
 };

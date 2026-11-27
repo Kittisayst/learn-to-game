@@ -32,6 +32,7 @@ import { hives } from '../state/hives';
 import { growth } from '../state/growth';
 import { stats } from '../state/stats';
 import type { Fishing } from './Fishing';
+import type { Combat } from './Combat';
 import type { Hens } from './Hens';
 import type { NetCatching } from './NetCatching';
 import { AREA_EFFECT, toolArea } from './ToolArea';
@@ -45,7 +46,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -87,6 +88,7 @@ export interface ActionHooks
     talk: (npcId: string) => void;
     /** The player opened the chest at a tile. */
     openCooking: () => void;
+    combat: Combat;
     /** Something has hurt the player (damage before defense). */
     hurt: (damage: number) => void;
     openChest: (tx: number, ty: number) => void;
@@ -160,10 +162,14 @@ export class ActionSystem
         if (!this.enabled || this.player.isLocked) { return; }
         if (this.hooks.fishing.active) { this.hooks.fishing.press(); return; }
 
+        // A beast in front comes first.
+        if (this.hooks.combat.ahead()) { this.cancel(); this.hooks.combat.swing(); return; }
+
         const target = this.computeTarget();
         if (!target) { return; }
 
         this.cancel();
+        if (this.hooks.combat.onlyFights && !this.outcomeAt(target.tx, target.ty).effect) { this.hooks.combat.swing(); return; }
         // With the net, E swings unless there is something else to do here.
         if (this.hooks.net.holding && !this.outcomeAt(target.tx, target.ty).effect) { this.hooks.net.swingToward(); return; }
         this.perform(target.tx, target.ty);
@@ -187,6 +193,13 @@ export class ActionSystem
         {
             const { x, y } = this.level.tileCenter(tx, ty);
             this.hooks.net.swingToward(x, y);
+            return;
+        }
+        // A spear or sword swings where you click, unless there is something else to do there.
+        if (this.hooks.combat.onlyFights && !this.outcomeAt(tx, ty).effect)
+        {
+            const { x, y } = this.level.tileCenter(tx, ty);
+            this.hooks.combat.swing(x, y);
             return;
         }
         const near = isWithinReach(start, { x: tx, y: ty }, TOOL_REACH);
@@ -918,7 +931,7 @@ export class ActionSystem
     {
         const g = this.highlight;
         g.clear();
-        if (this.hooks.fishing.active || this.hooks.net.holding) { return; }
+        if (this.hooks.fishing.active || this.hooks.net.holding || this.hooks.combat.onlyFights) { return; }
 
         const item = hotbar.selectedItem();
         const pulse = 0.5 + 0.5 * Math.sin(this.scene.time.now / 160);

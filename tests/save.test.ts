@@ -17,7 +17,7 @@ import { fakeStore, newGame } from './helpers.ts';
 /** The version in which each field first appeared. */
 const SINCE: Record<string, number> = {
     money: 2, bin: 2, nature: 3, social: 4, placed: 5, storage: 6, animals: 7, upgrades: 8, collection: 9,
-    energy: 10, gates: 11, weather: 12, progress: 14, health: 15, hives: 15,
+    energy: 10, gates: 11, weather: 12, progress: 14, health: 15, hives: 15, hunt: 16,
 };
 
 /** A save of the game as it stands, as plain JSON. */

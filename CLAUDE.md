@@ -56,6 +56,9 @@ A new interaction usually means a new `Effect`, a rule there, and a case in `Act
 **Timed activities** that span frames (fishing, `systems/Fishing.ts`) own their input while active: `Game` and
 `ActionSystem` forward clicks and E to it. Keep the rules in a pure module (`systems/Reel.ts`) so they can be tested.
 
+**Dangerous animals** follow the same split: `beasts/species.ts` (data), `beasts/brain.ts` (pure), drawn by
+`systems/Beasts.ts`; the player's attacks are `systems/Combat.ts`, poison and angry bees `systems/Wilds.ts`.
+
 **Wild creatures** are not state: `critters/species.ts` (data) and `critters/brain.ts` (pure, testable under Node)
 drive `systems/Critters.ts`; habitats come from `Level.habitats()`.
 
