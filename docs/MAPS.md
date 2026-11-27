@@ -1,7 +1,7 @@
 # Maps
 
 Maps are plain JSON files in `src/game/maps/<name>.json`. Every file in that folder is picked up
-automatically (no registration) and hot-reloads in `npm run dev-nolog`.
+automatically (no registration) and hot-reloads in `npm run dev`.
 
 **Workflow:** edit the JSON → `npm run map:check` (add `-- --show` for an ASCII overview) → look at it in the game.
 

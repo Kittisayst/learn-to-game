@@ -13,14 +13,12 @@ animals with their numbers; `tests/docs.test.ts` fails when a table there disagr
 ## Commands
 
 ```bash
-npm run dev-nolog      # dev server on http://localhost:8080
-npm run build-nolog    # production build into dist/
+npm run dev            # dev server on http://localhost:8080
+npm run build          # production build into dist/
 npx tsc --noEmit       # typecheck (covers src/ only; Vite does not typecheck)
 npm test               # game rules, saves and maps (Node's runner, tests/*.test.ts)
 npm run map:check      # validate maps, tileset order and item icons (add `-- --show` for ASCII maps)
 ```
-
-Use the `-nolog` scripts: plain `dev` / `build` also run `log.js`, which calls an external server.
 
 `npm test` covers the Phaser-free modules only; scenes and rendering are checked in a browser (see below). Run one
 file with `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/save.test.ts`. A new rule belongs in a
