@@ -1,8 +1,6 @@
-// The player's strength: tool work spends it, food and sleep bring it back. Pure: no Phaser.
-
-export const MAX_ENERGY = 100;
-/** What you wake with after passing out instead of going to bed. */
-export const PASSED_OUT_ENERGY = 50;
+// The player's strength: tool work spends it, food and sleep bring it back. How much there can be comes from
+// level and stats (state/stats.ts). Pure: no Phaser.
+import { BASE_ENERGY, stats } from './stats.ts';
 
 /** Energy per use of each tool. A bigger area from an upgrade costs no more. */
 export const TOOL_COST: Record<string, number> = {
@@ -17,20 +15,21 @@ export const TOOL_COST: Record<string, number> = {
 
 type Listener = () => void;
 
-let value = MAX_ENERGY;
+let value = BASE_ENERGY;
 const listeners = new Set<Listener>();
 
 function set (next: number)
 {
-    value = Math.max(0, Math.min(MAX_ENERGY, next));
+    value = Math.max(0, Math.min(stats.maxEnergy, next));
     listeners.forEach(listener => listener());
 }
 
 export const energy = {
     get value (): number { return value; },
+    get max (): number { return stats.maxEnergy; },
     /** Too tired to work. */
     get exhausted (): boolean { return value <= 0; },
-    get isFull (): boolean { return value >= MAX_ENERGY; },
+    get isFull (): boolean { return value >= stats.maxEnergy; },
 
     /** Use a tool. While there is any energy left the swing goes through. */
     spend (tool: string)
@@ -49,7 +48,8 @@ export const energy = {
     /** A new morning. */
     wake (passedOut: boolean)
     {
-        set(passedOut ? PASSED_OUT_ENERGY : MAX_ENERGY);
+        // Passing out instead of going to bed leaves you half rested.
+        set(passedOut ? Math.round(stats.maxEnergy / 2) : stats.maxEnergy);
     },
 
     restore (saved: number)
@@ -59,7 +59,7 @@ export const energy = {
 
     reset ()
     {
-        set(MAX_ENERGY);
+        set(stats.maxEnergy);
     },
 
     subscribe (listener: Listener): () => void

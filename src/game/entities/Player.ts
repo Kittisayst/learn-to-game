@@ -1,6 +1,7 @@
 import { Animations, Math as PMath, Physics, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { PLAYER_SPEED, SHADOW_DEPTH, SNEAK, TextureKey } from '../config';
+import { stats } from '../state/stats';
 import { facingFromVector, type Facing } from '../systems/Targeting';
 import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
 
@@ -134,7 +135,7 @@ export class Player extends Physics.Arcade.Sprite
         }
 
         // Arcade physics steps at a fixed 60 fps, so one step moves speed/60 px.
-        const arriveRadius = Math.max(2, this.speed * (this.sneaking ? SNEAK.speed : 1) / 60);
+        const arriveRadius = Math.max(2, this.pace / 60);
 
         while (this.path.length > 0)
         {
@@ -153,10 +154,16 @@ export class Player extends Physics.Arcade.Sprite
         this.drive(this.heading.set(target.x - this.x, target.y - this.y).normalize());
     }
 
+    /** Pixels per second right now: agility quickens it, sneaking slows it. */
+    private get pace (): number
+    {
+        return this.speed * stats.walkFactor * (this.sneaking ? SNEAK.speed : 1);
+    }
+
     /** Apply a normalized direction vector. */
     private drive (direction: PMath.Vector2)
     {
-        const speed = this.speed * (this.sneaking ? SNEAK.speed : 1);
+        const speed = this.pace;
         this.setVelocity(direction.x * speed, direction.y * speed);
 
         if (direction.lengthSq() > 0)

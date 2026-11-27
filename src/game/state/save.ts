@@ -8,11 +8,13 @@ import { getItem, ITEMS } from '../items/items.ts';
 import { animals, MAX_AFFECTION, MAX_EGGS, MAX_FEED, MAX_HENS, type Coop, type Hen } from './animals.ts';
 import { clock } from './clock.ts';
 import { collection, type Book, type Entry } from './collection.ts';
-import { energy, MAX_ENERGY } from './energy.ts';
+import { energy } from './energy.ts';
 import { gates } from './gates.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
 import { placed, type Placed } from './placed.ts';
+import { levelFor, MAX_XP, progress, STAT_CAP, STATS, type Points } from './progress.ts';
+import { BASE_ENERGY, maxEnergyFor } from './stats.ts';
 import type { Container } from './containers.ts';
 import { MAX_FRIENDSHIP, social, type Friend } from './social.ts';
 import { soil, type SoilCell } from './soil.ts';
@@ -26,8 +28,9 @@ const KEY = 'top-down-farm.save';
 const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
-// 9 collection book, 10 energy, 11 gates, 12 weather, 13 campfire fuel (absent = out, so nothing to convert)
-const VERSION = 13;
+// 9 collection book, 10 energy, 11 gates, 12 weather, 13 campfire fuel (absent = out, so nothing to convert),
+// 14 experience and stat points
+const VERSION = 14;
 
 export interface PlayerLocation
 {
@@ -59,6 +62,8 @@ export interface SaveData
     upgrades: Record<string, number>;
     collection: Book;
     energy: number;
+    /** Experience, and the stat points handed out. */
+    progress: { xp: number; spent: Points };
     /** Shut gates, by "map:x,y". */
     gates: string[];
     weather: Weather;
@@ -93,6 +98,7 @@ export const saveGame = {
             upgrades: upgrades.snapshot(),
             collection: collection.snapshot(),
             energy: energy.value,
+            progress: progress.snapshot(),
             gates: gates.snapshot(),
             weather: weather.snapshot(),
             player,
@@ -149,6 +155,8 @@ export const saveGame = {
         animals.restore(data.animals);
         upgrades.restore(data.upgrades);
         collection.restore(data.collection);
+        // Before energy: the level decides how much of it there can be.
+        progress.restore(data.progress.xp, data.progress.spent);
         energy.restore(data.energy);
         gates.restore(data.gates);
         weather.restore(data.weather);
@@ -172,6 +180,7 @@ export const saveGame = {
         animals.reset();
         upgrades.reset();
         collection.reset();
+        progress.reset();
         energy.reset();
         gates.reset();
         weather.reset();
@@ -211,9 +220,10 @@ export function parseSave (raw: string): SaveData | null
     const { day, minutes, selected, slots, farms, player, money, bin, nature: spots, social: memory, placed: things, storage: boxes } = upgraded;
     if (json.version < 8) { upgraded = { ...upgraded, upgrades: {} }; }
     if (json.version < 9) { upgraded = { ...upgraded, collection: { entries: {}, rewarded: false } }; }
-    if (json.version < 10) { upgraded = { ...upgraded, energy: MAX_ENERGY }; }
+    if (json.version < 10) { upgraded = { ...upgraded, energy: BASE_ENERGY }; }
     if (json.version < 11) { upgraded = { ...upgraded, gates: [] }; }
     if (json.version < 12) { upgraded = { ...upgraded, weather: { today: 'sunny', tomorrow: 'sunny' } }; }
+    if (json.version < 14) { upgraded = { ...upgraded, progress: { xp: 0, spent: {} } }; }
     const coop = upgraded.animals;
     const skies = upgraded.weather;
     if (!isObject(skies)) { return null; }
@@ -243,6 +253,9 @@ export function parseSave (raw: string): SaveData | null
     const free = inventory.indexOf(null);
     if (json.version < 7 && free >= 0) { inventory[free] = { id: 'fishing_rod', count: 1 }; }
 
+    const growth = parseProgress(upgraded.progress);
+    const mostEnergy = maxEnergyFor(levelFor(growth.xp).level, growth.spent.endurance ?? 0);
+
     return {
         version: VERSION,
         day,
@@ -266,11 +279,28 @@ export function parseSave (raw: string): SaveData | null
         upgrades: Object.fromEntries(Object.entries(tools).filter((entry): entry is [string, number] =>
             hasKey(UPGRADABLE, entry[0]) && isInt(entry[1], 1, LEVELS.length))),
         collection: parseBook(book.entries, book.rewarded),
-        energy: isInt(upgraded.energy, 0, MAX_ENERGY) ? upgraded.energy : MAX_ENERGY,
+        energy: isInt(upgraded.energy, 0, mostEnergy) ? upgraded.energy : mostEnergy,
+        progress: growth,
         gates: shut.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
         weather: { today: parseSky(skies.today), tomorrow: parseSky(skies.tomorrow) },
         player: { map: player.map, x: player.x, y: player.y },
     };
+}
+
+/** More points than the level has earned means the save was edited: they are all handed back. */
+function parseProgress (value: unknown): { xp: number; spent: Points }
+{
+    if (!isObject(value) || !isInt(value.xp, 0, MAX_XP)) { return { xp: 0, spent: {} }; }
+
+    const saved = isObject(value.spent) ? value.spent : {};
+    const spent: Points = {};
+    for (const stat of STATS)
+    {
+        const points = saved[stat];
+        if (isInt(points, 1, STAT_CAP)) { spent[stat] = points; }
+    }
+    const total = Object.values(spent).reduce((sum, n) => sum + n, 0);
+    return { xp: value.xp, spent: total < levelFor(value.xp).level ? spent : {} };
 }
 
 const parseSky = (value: unknown): Sky => (value === 'rain' ? 'rain' : 'sunny');

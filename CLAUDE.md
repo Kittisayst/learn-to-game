@@ -7,7 +7,8 @@ and has Claude do the implementation, including maps and pixel art.
 
 `README.md` is still the upstream Phaser React template. The project's own docs are `docs/MAPS.md` (maps, tiles,
 farming, money, saving) and `art/README.md` (art sources and rebuilding). `docs/adr/` records why the main architectural
-choices were made (read before changing them), `docs/plans/` the feature plans.
+choices were made (read before changing them), `docs/plans/` the feature plans. `docs/game/` lists the tools and the
+animals with their numbers; `tests/docs.test.ts` fails when a table there disagrees with the code, so change both.
 
 ## Commands
 
@@ -40,7 +41,9 @@ only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at
 it cannot live on the scene.
 
 **State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship, `animals` = hens, feed and eggs, `upgrades` = tool levels, `collection` = what has been caught, `energy` = strength, `gates` = shut gates, `weather` = today and tomorrow,
-`hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`).
+`hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`, `progress` = experience and stat points).
+Level and what stats are worth are derived (`state/stats.ts`), never stored. While playing, add experience and
+spend points through `state/growth.ts`, which also hands over any new energy room.
 Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and `nature`
 and redraws changed tiles; the HUD reads the others.
 

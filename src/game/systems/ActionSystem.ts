@@ -26,6 +26,9 @@ import { findApproach, findCastSpot, isWithinReach } from './Approach';
 import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import { canStoke, isBurning, stoked } from '../state/fire';
+import { XP } from '../items/xp';
+import { growth } from '../state/growth';
+import { stats } from '../state/stats';
 import type { Fishing } from './Fishing';
 import type { Hens } from './Hens';
 import type { NetCatching } from './NetCatching';
@@ -480,7 +483,9 @@ export class ActionSystem
 
         const map = this.level.name;
         const { x, y } = this.level.tileCenter(tx, ty);
-        const needed = Math.max(1, resource.hits - upgrades.level(resource.tool));
+        const kind = this.level.tileInfo(tx, ty)?.objects ?? '';
+        const strong = resource.tool === 'scythe' ? 0 : stats.fewerSwings; // heavy work only
+        const needed = Math.max(1, resource.hits - upgrades.level(resource.tool) - strong);
         const felled = nature.hit(map, tx, ty, needed, clock.day + resource.regrowDays);
 
         sfx.play(resource.tool === 'axe' ? 'chop' : resource.tool === 'pickaxe' ? 'break' : 'cut');
@@ -498,7 +503,8 @@ export class ActionSystem
             fallTree(this.scene, x, y, this.level.treeKind(tx, ty), this.player.x <= x ? 1 : -1); // away from the player
         }
 
-        const count = Math.floor(Math.random() * (resource.max - resource.min + 1)) + resource.min;
+        growth.gain(XP.gather[kind] ?? 0);
+        const count = Math.floor(Math.random() * (resource.max - resource.min + 1)) + resource.min + this.lucky();
         if (count === 0)
         {
             this.toast(`Cut the ${resource.name.toLowerCase()}`);
@@ -616,7 +622,10 @@ export class ActionSystem
                 soil.till(map, tx, ty);
                 if (weather.isRaining) { soil.water(map, tx, ty); }
                 break;
-            case 'water': soil.water(map, tx, ty); break;
+            case 'water':
+                if (soil.at(map, tx, ty)?.state === 'tilled') { growth.gain(XP.water); }
+                soil.water(map, tx, ty);
+                break;
             case 'clear': soil.clear(map, tx, ty); break;
             case 'sleep': this.hooks.sleep(); break;
             case 'shop': return this.visit('shop', tx, ty);
@@ -681,7 +690,12 @@ export class ActionSystem
             case 'harvest':
             {
                 const crop = soil.at(map, tx, ty)?.crop;
-                if (crop && hotbar.add(CROPS[crop.id].produce)) { soil.removeCrop(map, tx, ty); }
+                if (crop && hotbar.add(CROPS[crop.id].produce))
+                {
+                    soil.removeCrop(map, tx, ty);
+                    growth.gain(XP.harvest[crop.id] ?? 0);
+                    if (this.lucky()) { hotbar.add(CROPS[crop.id].produce); }
+                }
                 break;
             }
         }
@@ -745,6 +759,7 @@ export class ActionSystem
 
             const count = animals.takeEggs(kind);
             hotbar.add(kind, count);
+            growth.gain(XP.egg * count);
             got.push(`+${count} ${getItem(kind)!.name}`);
             if (coop)
             {
@@ -758,6 +773,12 @@ export class ActionSystem
         const hens = animals.hens.length;
         if (hens === 0) { return 'No hens yet: buy one at the shop'; }
         return `${hens} hen${hens > 1 ? 's' : ''}, ${animals.feed} feed in the trough. No eggs yet`;
+    }
+
+    /** One more of what was just gathered, now and then. */
+    private lucky (): number
+    {
+        return Math.random() < stats.luckChance ? 1 : 0;
     }
 
     private canHarvest (tx: number, ty: number): boolean

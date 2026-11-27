@@ -4,6 +4,8 @@ import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { COOKING } from '../items/cooking';
 import { getItem } from '../items/items';
 import { canAfford, craft, RECIPES, type Recipe } from '../items/recipes';
+import { XP } from '../items/xp';
+import { growth } from '../state/growth';
 import { hotbar } from '../state/hotbar';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
@@ -102,6 +104,7 @@ export class Crafting extends Overlay
     private craftOne (recipe: Recipe)
     {
         const result = craft(recipe);
+        if (result.ok && this.cooking) { growth.gain(XP.cook); }
         sfx.play(!result.ok ? 'deny' : this.cooking ? 'sizzle' : 'chop');
         const done = this.cooking ? `Cooked ${getItem(recipe.item)!.name}!` : result.message;
         this.message.setText(result.ok ? done : result.message).setColor(result.ok ? '#7dff7d' : '#ff6b6b');

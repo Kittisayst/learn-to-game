@@ -57,6 +57,7 @@ export const SceneKey = {
     Crafting: 'Crafting',
     Smith: 'Smith',
     Book: 'Book',
+    Character: 'Character',
 } as const;
 
 // Texture keys of the images in public/assets.

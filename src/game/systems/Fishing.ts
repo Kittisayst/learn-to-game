@@ -7,6 +7,8 @@ import { GameEvent, TextureKey } from '../config';
 import type { Player } from '../entities/Player';
 import { FISH, pickFish, type FishDef } from '../items/fish';
 import { getItem } from '../items/items';
+import { XP } from '../items/xp';
+import { growth } from '../state/growth';
 import { clock } from '../state/clock';
 import { collection } from '../state/collection';
 import { energy } from '../state/energy';
@@ -189,6 +191,7 @@ export class Fishing
         sfx.play('harvest');
         burst(this.scene, this.target.x, this.target.y, SPLASH, 10);
         popItem(this.scene, this.player.x, this.player.y - 18, this.fish.item);
+        growth.gain(XP.fish[this.fish.item] ?? 0);
         const news = collection.record(this.fish.item, clock.day);
         this.toast(`Caught: ${getItem(this.fish.item)!.name}!${news ? `  ${news}` : ''}`);
     }

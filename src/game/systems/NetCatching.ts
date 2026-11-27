@@ -10,6 +10,8 @@ import { clock } from '../state/clock';
 import { collection } from '../state/collection';
 import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
+import { XP } from '../items/xp';
+import { growth } from '../state/growth';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
 import { EXHAUSTED } from './ActionSystem';
@@ -231,6 +233,7 @@ export class NetCatching
         sfx.play('harvest');
         burst(this.scene, x, y, [0xf2c94c, 0xffffff, 0x74b2e0], 7);
         popItem(this.scene, x, y, itemId);
+        growth.gain(XP.catch);
         const news = collection.record(itemId, clock.day);
         this.toast(`Caught: ${getItem(itemId)!.name}!${news ? `  ${news}` : ''}`);
     }

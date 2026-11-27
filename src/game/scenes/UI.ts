@@ -3,7 +3,7 @@ import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { clock } from '../state/clock';
-import { energy, MAX_ENERGY } from '../state/energy';
+import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import { upgrades } from '../state/upgrades';
@@ -11,6 +11,8 @@ import { wallet } from '../state/wallet';
 import { weather } from '../state/weather';
 import { isNight } from '../world/daylight';
 import type { Game } from './Game';
+import { progress } from '../state/progress';
+import { ProgressHud } from '../systems/ProgressHud';
 
 const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 
@@ -18,6 +20,7 @@ const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', s
 export class UI extends Scene
 {
     private info: GameObjects.Text;
+    private growthHud: ProgressHud;
     private slotGraphics: GameObjects.Graphics;
     private icons: GameObjects.Image[] = [];
     private counts: GameObjects.Text[] = [];
@@ -38,8 +41,8 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk   Right-click: use   E: use in front   F: eat   Shift: sneak   I: bag   C: craft   J: book   ESC: pause   F2: debug', {
-            ...TEXT_STYLE, fontSize: 16
+        this.add.text(12, 10, 'Click: walk  Right-click: use  E: use in front  F: eat  Shift: sneak  I: bag  C: craft  J: book  P: stats  ESC: pause  F2: debug', {
+            ...TEXT_STYLE, fontSize: 15
         });
 
         this.info = this.add.text(12, 32, '', {
@@ -86,6 +89,9 @@ export class UI extends Scene
         });
         const unsubscribeUpgrades = upgrades.subscribe(() => this.refreshHotbar());
         const unsubscribeEnergy = energy.subscribe(() => this.drawEnergy());
+        // A higher limit moves the bar even when the energy itself doesn't change.
+        const unsubscribeProgress = progress.subscribe(() => this.drawEnergy());
+        this.growthHud = new ProgressHud(this, () => this.overPlayer());
         this.drawEnergy();
         EventBus.on(GameEvent.Toast, onToast);
 
@@ -94,6 +100,7 @@ export class UI extends Scene
             unsubscribe();
             unsubscribeUpgrades();
             unsubscribeEnergy();
+            unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });
     }
@@ -102,6 +109,7 @@ export class UI extends Scene
     {
         const game = this.scene.get(SceneKey.Game) as Game;
         const { x, y } = game.player;
+        this.growthHud.update();
 
         this.calendar.setText(`Day ${clock.day}   ${clock.timeLabel()}`);
         this.drawSunMoon(GAME_WIDTH - 26 - this.calendar.width, 44);
@@ -116,13 +124,21 @@ export class UI extends Scene
         );
     }
 
+    /** Where on the screen the player's head is. */
+    private overPlayer (): { x: number; y: number }
+    {
+        const game = this.scene.get(SceneKey.Game) as Game;
+        const camera = game.cameras.main;
+        return { x: (game.player.x - camera.worldView.x) * camera.zoom, y: (game.player.y - 24 - camera.worldView.y) * camera.zoom };
+    }
+
     /** A bar in the bottom right corner, filled from the bottom. */
     private drawEnergy ()
     {
         const x = GAME_WIDTH - 34;
         const top = GAME_HEIGHT - 146;
         const height = 130;
-        const part = energy.value / MAX_ENERGY;
+        const part = energy.value / energy.max;
 
         const g = this.energyBar.clear();
         g.fillStyle(0x14161f, 0.85).fillRoundedRect(x, top, 20, height + 8, 5);

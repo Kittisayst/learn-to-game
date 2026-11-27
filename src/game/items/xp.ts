@@ -1,0 +1,19 @@
+// Experience for each kind of work (documented in docs/game/, which a test keeps in step). Pure data.
+// Tilling, putting things down, buying and crafting give none: they could be repeated for nothing.
+
+export const XP = {
+    /** Per tile watered that was dry. */
+    water: 1,
+    /** By crop. */
+    harvest: { turnip: 8, potato: 10, tomato: 12, pumpkin: 25 } as Record<string, number>,
+    /** By the tile gathered (items/resources.ts). */
+    gather: { tree_trunk: 12, rock: 8, bush: 4, tall_grass: 1 } as Record<string, number>,
+    /** By fish; an old boot teaches nothing. */
+    fish: { carp: 8, perch: 14, catfish: 22 } as Record<string, number>,
+    /** Per creature netted. */
+    catch: 10,
+    /** Per dish cooked. */
+    cook: 10,
+    /** Per egg collected. */
+    egg: 3,
+};

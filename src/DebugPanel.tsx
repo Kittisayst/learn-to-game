@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EventBus } from './game/EventBus';
 import { clock } from './game/state/clock';
 import { energy } from './game/state/energy';
+import { growth } from './game/state/growth';
 import { hotbar } from './game/state/hotbar';
 import { nature } from './game/state/nature';
 import { soil } from './game/state/soil';
@@ -159,6 +160,7 @@ export function DebugPanel ()
                     <button onClick={() => soil.clearAll()}>Clear tilled</button>
                     <button onClick={() => wallet.earn(500)}>+500g</button>
                     <button onClick={() => energy.reset()}>Full energy</button>
+                    <button onClick={() => growth.gain(100)}>+100 XP</button>
                     <button onClick={() => weather.set(weather.isRaining ? 'sunny' : 'rain')}>Rain on/off</button>
                     <button onClick={() => nature.regrowAll()}>Regrow all</button>
                 </div>
