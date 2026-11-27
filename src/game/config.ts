@@ -93,6 +93,8 @@ export const TextureKey = {
     Hive: 'hive',
     /** Atlas of dangerous animals, facing left. */
     Beasts: 'beasts',
+    /** Atlas of indoor furniture, and the sleeper's head. */
+    Furniture: 'furniture',
     /** Atlas of connecting fences and the gate. */
     Fences: 'fences',
     /** Atlas of wild creatures, facing left. */

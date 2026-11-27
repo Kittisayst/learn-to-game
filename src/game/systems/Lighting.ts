@@ -65,6 +65,7 @@ export class Lighting
             window.glow.setAlpha(isLit(window.kind, minutes) ? glow : 0);
         }
 
+        this.level.beams.forEach(beam => beam.setAlpha((1 - glow) * (weather.isRaining ? 0.3 : 1)));
         this.paint(time, minutes, glow);
 
         if (this.lastMinutes < 24 * 60 && clock.minutes >= 24 * 60)

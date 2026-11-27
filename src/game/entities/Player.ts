@@ -31,6 +31,7 @@ export class Player extends Physics.Arcade.Sprite
 
     private readonly heading = new PMath.Vector2();
     private lockedUntil = 0;
+    private shadow: Phaser.GameObjects.Image;
     /** Knocked back by a blow: this velocity until then. */
     private shoved = { until: 0, x: 0, y: 0 };
 
@@ -51,7 +52,7 @@ export class Player extends Physics.Arcade.Sprite
         body.setOffset((PLAYER_FRAME.width - BODY) / 2, ANCHOR_Y - BODY / 2);
 
         // The shadow follows after physics has moved us.
-        const shadow = scene.add.image(x, y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
+        const shadow = this.shadow = scene.add.image(x, y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
         const follow = () => shadow.setPosition(Math.round(this.x), Math.round(this.y) + 3);
         scene.events.on('postupdate', follow);
         this.once('destroy', () => scene.events.off('postupdate', follow));
@@ -100,6 +101,13 @@ export class Player extends Physics.Arcade.Sprite
     {
         this.clearPath();
         this.shoved = { until: this.scene.time.now + ms, x, y };
+    }
+
+    /** Out of sight, shadow and all (tucked up in bed). */
+    setHidden (hidden: boolean)
+    {
+        this.setVisible(!hidden);
+        this.shadow.setVisible(!hidden);
     }
 
     /** While standing still: dip into the step frame (the effort of a tool swing), or straighten up. */

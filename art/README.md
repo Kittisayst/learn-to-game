@@ -65,6 +65,16 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/beasts.px.js --out art/out
 Copy-Item art/out/beasts.png, art/out/beasts.json public/assets/
 ```
 
+## Furniture
+
+`furniture.px.js` → `public/assets/furniture.png` + `furniture.json`: one frame per type in `world/furniture.ts`
+(three for the fireplace's fire) and `sleeper`, the head on the pillow. `npm run map:check` looks for them all.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/furniture.px.js --out art/out
+Copy-Item art/out/furniture.png, art/out/furniture.json public/assets/
+```
+
 ## Villagers
 
 `npcs.px.js` (reuses the farmer's parts from `player.px.js`) → `public/assets/npcs.png` + `npcs.json`.

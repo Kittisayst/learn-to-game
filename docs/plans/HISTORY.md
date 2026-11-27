@@ -4,3 +4,4 @@
 | 2026-11-26 | [2026-11-26-torch-and-held-items.md](2026-11-26-torch-and-held-items.md) | done | ຖືຂອງໃນມືໃຫ້ເຫັນ ແລະຄົບເພີງໃຫ້ແສງຕອນກາງຄືນ |
 | 2026-11-27 | [2026-11-27-campfire-cooking.md](2026-11-27-campfire-cooking.md) | done | ກອງໄຟໃຫ້ແສງ ແລະເຮັດອາຫານ 8 ເມນູເພີ່ມພະລັງ |
 | 2026-11-27 | [2026-11-27-health-xp-stats.md](2026-11-27-health-xp-stats.md) | done | ເລືອດ, XP, level, stat, ອາວຸດ, ເຜິ້ງ ແລະປ່າມີສັດຮ້າຍ (3 ໄລຍະ) |
+| 2026-11-27 | [2026-11-27-house-interiors.md](2026-11-27-house-interiors.md) | in progress (A ແລ້ວ) | ພາຍໃນບ້ານ 3 ຫຼັງ, ຕຽງໃຫຍ່ ແລະການນອນທີ່ເຫັນໄດ້ |

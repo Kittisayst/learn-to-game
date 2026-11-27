@@ -86,6 +86,13 @@ export const TILES: TileDef[] = [
     { name: 'campfire', solid: true }, // drawn as a sprite too, out or burning
     { name: 'poison_grass' }, // purple tall grass that poisons whoever walks in; scythe it
     { name: 'sign', solid: true }, // read it with a click
+    // indoors: a tall wall in three rows, and the wooden edge round a room
+    { name: 'wall_top', solid: true },
+    { name: 'wall_paper', solid: true },
+    { name: 'wall_skirt', solid: true },
+    { name: 'edge_left', solid: true },
+    { name: 'edge_right', solid: true },
+    { name: 'edge_bottom', solid: true },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -109,6 +116,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', b: 'bush',
     f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut', k: 'storage_box', L: 'lamp',
     S: 'fence_stone', h: 'fence_hard', n: 'fence_iron', G: 'gate', q: 'poison_grass', j: 'sign',
+    '1': 'wall_top', '2': 'wall_paper', '3': 'wall_skirt', '[': 'edge_left', ']': 'edge_right', '_': 'edge_bottom',
     // above
     Y: 'tree_top', R: 'roof',
 };

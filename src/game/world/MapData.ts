@@ -5,6 +5,7 @@
 import { BEASTS, type BeastId } from '../beasts/species.ts';
 import { findPath } from '../systems/Pathfinder.ts';
 import { getBuilding } from './buildings.ts';
+import { getFurniture } from './furniture.ts';
 import type { Grid } from '../systems/Pathfinder.ts';
 import { DEFAULT_LEGEND, TILES, TILE_INDEX } from './tiles.ts';
 
@@ -14,6 +15,8 @@ export interface SpawnJson { x: number; y: number }
 export interface WarpJson { x: number; y: number; to: string; spawn: string }
 /** A building from world/buildings.ts; x,y is the top-left tile of its footprint. */
 export interface BuildingJson { type: string; x: number; y: number }
+/** A piece of furniture from world/furniture.ts; x,y is the top-left tile of its footprint. */
+export interface FurnitureJson { type: string; x: number; y: number }
 /** A beehive hanging in the tree on this tile. */
 export interface HiveJson { x: number; y: number }
 /** How many of each dangerous animal live on a map (beasts/species.ts). */
@@ -33,6 +36,7 @@ export interface MapJson
     spawns: Record<string, SpawnJson>;   // must include "default"
     warps?: WarpJson[];
     buildings?: BuildingJson[];
+    furniture?: FurnitureJson[];
     hives?: HiveJson[];
     beasts?: BeastCounts;
     /** Bees go for anyone near a hive, not only for whoever robs it badly. */
@@ -55,6 +59,7 @@ export interface ParsedMap
     spawns: Record<string, SpawnJson>;
     warps: WarpJson[];
     buildings: BuildingJson[];
+    furniture: FurnitureJson[];
     hives: HiveJson[];
     beasts: BeastCounts;
     angryBees: boolean;
@@ -177,6 +182,26 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         if (overlaps) { errors.push(`${label} overlaps something on the objects layer or another building`); }
     }
 
+    // Solid furniture blocks like a wall; a bed is marked as one, so it can be slept in.
+    const furniture = json.furniture ?? [];
+    for (const { type, x, y } of errors.length > 0 ? [] : furniture)
+    {
+        const def = getFurniture(type);
+        const label = `furniture "${type}" at (${x},${y})`;
+        if (!def) { errors.push(`${label}: unknown type`); continue; }
+        if (x < 0 || y < 0 || x + def.w > cols || y + def.h > rows) { errors.push(`${label} does not fit in the map`); continue; }
+        if (def.kind !== 'solid') { continue; }
+
+        for (let ty = y; ty < y + def.h; ty++)
+        {
+            for (let tx = x; tx < x + def.w; tx++)
+            {
+                if (objects[ty][tx] !== -1) { errors.push(`${label} overlaps something at (${tx},${ty})`); }
+                objects[ty][tx] = TILE_INDEX[def.bed ? 'bed' : 'house_wall'];
+            }
+        }
+    }
+
     const hives = json.hives ?? [];
     for (const { x, y } of hives)
     {
@@ -201,6 +226,7 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         spawns: json.spawns ?? {},
         warps: json.warps ?? [],
         buildings,
+        furniture,
         hives,
         beasts: json.beasts ?? {},
         angryBees: json.angryBees === true,

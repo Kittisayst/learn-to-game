@@ -27,6 +27,7 @@ import { ActionSystem } from '../systems/ActionSystem';
 import { Critters } from '../systems/Critters';
 import { Fishing } from '../systems/Fishing';
 import { Beasts } from '../systems/Beasts';
+import { Bed } from '../systems/Bed';
 import { Combat } from '../systems/Combat';
 import { Wilds } from '../systems/Wilds';
 import { HeldItem } from '../systems/HeldItem';
@@ -57,6 +58,8 @@ export interface GameSceneData
     at?: { x: number; y: number };
     /** HUD message to show once the scene is up. */
     toast?: string;
+    /** Start the day tucked up in the bed. */
+    inBed?: boolean;
 }
 
 export class Game extends Scene
@@ -76,6 +79,9 @@ export class Game extends Scene
     private beasts: Beasts;
     private combat: Combat;
     private wilds: Wilds;
+    private bed: Bed;
+    /** Having just got out of bed with the movement keys: no walking until they are let go. */
+    private stillRising = false;
     /** A blow just landed: no other can until then. */
     private safeUntil = 0;
     private sneakKey: Input.Keyboard.Key | undefined;
@@ -104,6 +110,7 @@ export class Game extends Scene
         this.statsTimer = 0;
         this.autosaveTimer = 0;
         this.safeUntil = 0;
+        this.stillRising = false;
     }
 
     create (data: GameSceneData)
@@ -174,10 +181,11 @@ export class Game extends Scene
         this.player = new Player(this, spawn.x, spawn.y);
         this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
 
+        this.bed = new Bed(this, this.level.bed);
         this.villagers = new Villagers(this, this.level, this.player);
         this.hens = new Hens(this, this.level);
         this.fishing = new Fishing(this, this.level, this.player);
-        new HeldItem(this, this.player, () => this.busy || this.fishing.active);
+        new HeldItem(this, this.player, () => this.busy || this.fishing.active || this.bed.occupied);
         this.lighting = new Lighting(this, this.level, this.player);
         this.rain = new Rain(this, this.level);
         this.critters = new Critters(this, this.level);
@@ -221,7 +229,8 @@ export class Game extends Scene
         this.input.mouse?.disableContextMenu(); // right click = use tool
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
-            sleep: () => this.endDay('bed'),
+            sleep: () => this.useBed(),
+            abed: () => this.bed.occupied,
             hurt: damage => this.hurt(damage, undefined, true),
             openShop: shop => this.openShop(shop),
             openSmith: () => this.openMenu(SceneKey.Smith),
@@ -327,6 +336,8 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Character);
         });
 
+        if (data?.inBed) { this.getIntoBed(); }
+
         EventBus.emit('current-scene-ready', this);
         this.writeSave(); // entering a map is a checkpoint
     }
@@ -339,12 +350,15 @@ export class Game extends Scene
 
         for (const thing of placed.all(this.mapName))
         {
-            const building = this.level.buildingAt(thing.x, thing.y);
-            if (!building) { continue; }
+            if (!this.level.isStructure(thing.x, thing.y)) { continue; }
 
-            for (let y = building.y + building.h; y < this.level.rows; y++)
+            // Below the building if it is one, otherwise (a room laid out anew) from where it was downward and up.
+            const building = this.level.buildingAt(thing.x, thing.y);
+            const first = building ? building.y + building.h : thing.y;
+            const rows = Array.from({ length: this.level.rows }, (_, i) => (first + i) % this.level.rows);
+            for (const y of rows)
             {
-                const x = [0, 1, -1, 2, -2, 3, -3].map(dx => thing.x + dx).find(at => !taken(at, y));
+                const x = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].map(dx => thing.x + dx).find(at => !taken(at, y));
                 if (x !== undefined) { placed.relocate(this.mapName, thing, { x, y }); break; }
             }
         }
@@ -371,6 +385,40 @@ export class Game extends Scene
         sfx.play('eat');
         popItem(this, this.player.x, this.player.y - 18, item.id);
         EventBus.emit(GameEvent.Toast, `Ate the ${item.name}: +${gained} energy${healed ? `, +${healed} health` : ''}`);
+    }
+
+    /** Get into the bed, or if already in it, sleep. Returns a hint to show. */
+    private useBed (): string | undefined
+    {
+        if (this.bed.occupied)
+        {
+            this.endDay('bed');
+            return undefined;
+        }
+        this.getIntoBed();
+        return 'Right click the bed again to sleep, or walk to get up';
+    }
+
+    private getIntoBed ()
+    {
+        if (!this.level.bed) { return; }
+
+        this.actions.cancel();
+        this.combat.cancel();
+        this.net.cancel();
+        // Stand (unseen) where one gets out, so that saving and loading find a free tile.
+        const side = this.level.spawnPoint('bed');
+        this.player.clearPath();
+        this.player.body?.reset(side.x, side.y);
+        this.player.setHidden(true);
+        this.bed.getIn();
+    }
+
+    private leaveBed ()
+    {
+        this.bed.getUp();
+        this.player.setHidden(false);
+        this.player.setFacing('left');
     }
 
     /** Take a blow: it shows, and with no health left the player faints. `from` knocks the player away. */
@@ -481,6 +529,18 @@ export class Game extends Scene
     {
         this.level.animate(time);
         const direction = this.controls.direction;
+        // A press of the movement keys gets you out of bed, and does nothing more.
+        if (this.bed.occupied && direction.lengthSq() > 0 && !this.busy)
+        {
+            this.leaveBed();
+            this.stillRising = true;
+        }
+        if (this.stillRising)
+        {
+            this.stillRising = direction.lengthSq() > 0;
+            direction.set(0, 0);
+        }
+        this.bed.update(time);
         this.player.sneaking = this.sneakKey?.isDown ?? false;
         if (direction.lengthSq() > 0)
         {
@@ -624,7 +684,7 @@ export class Game extends Scene
             {
                 const what = how === 'faint' ? `You fainted and lost ${fine}g` : 'You passed out';
                 const toast = `${what}... Day ${clock.day}${earned}`;
-                this.scene.restart({ map: HOME_MAP, spawn: 'bed', toast } satisfies GameSceneData);
+                this.scene.restart({ map: HOME_MAP, spawn: 'bed', toast, inBed: true } satisfies GameSceneData);
                 return;
             }
 
@@ -646,6 +706,15 @@ export class Game extends Scene
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
 
         this.pointerInside = true;
+        if (this.bed.occupied)
+        {
+            // Right click on the bed: sleep. Any other click: get up, and no more than that.
+            const at = this.getHoverTile();
+            const onBed = !!at && this.level.tileInfo(at.tx, at.ty)?.objects === 'bed';
+            if (pointer.rightButtonDown() && onBed) { EventBus.emit(GameEvent.Toast, this.useBed() ?? 'Good night'); }
+            else { this.leaveBed(); }
+            return;
+        }
         if (this.fishing.active) { this.fishing.press(); return; }
 
         if (pointer.rightButtonDown())
@@ -707,6 +776,7 @@ export class Game extends Scene
         if (this.level.isBlocked(tx, ty)) { return; }
 
         const { x, y } = this.level.tileCenter(tx, ty);
+        if (this.bed.occupied) { this.leaveBed(); }
         this.actions.cancel();
         this.player.clearPath();
         this.player.body?.reset(x, y);

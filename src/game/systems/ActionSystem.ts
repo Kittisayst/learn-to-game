@@ -77,8 +77,10 @@ interface PendingUse extends HoverPoint
 export interface ActionHooks
 {
     getHover: () => HoverPoint | null;
-    /** The player used a bed. */
-    sleep: () => void;
+    /** The player used their bed: gets in, or goes to sleep if already in it. Returns what to say. */
+    sleep: () => string | undefined;
+    /** Is the player in bed? */
+    abed: () => boolean;
     /** The player used the shop stall or the general store. */
     openShop: (shop: ShopId) => void;
     openSmith: () => void;
@@ -162,6 +164,8 @@ export class ActionSystem
         if (!this.enabled || this.player.isLocked) { return; }
         if (this.hooks.fishing.active) { this.hooks.fishing.press(); return; }
 
+        // In bed, the use key means sleep.
+        if (this.hooks.abed()) { this.toast(this.hooks.sleep() ?? 'Good night'); return; }
         // A beast in front comes first.
         if (this.hooks.combat.ahead()) { this.cancel(); this.hooks.combat.swing(); return; }
 
@@ -690,7 +694,7 @@ export class ActionSystem
                 soil.water(map, tx, ty);
                 break;
             case 'clear': soil.clear(map, tx, ty); break;
-            case 'sleep': this.hooks.sleep(); break;
+            case 'sleep': return this.hooks.sleep();
             case 'shop': return this.visit('shop', tx, ty);
             case 'smith': return this.visit('smith', tx, ty);
             case 'open': this.hooks.openChest(tx, ty); break;

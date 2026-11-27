@@ -1,62 +1,57 @@
 {
   "layers": {
     "ground": [
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww",
-      "wwwwwwwwwwwwww"
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww"
     ],
     "objects": [
-      "IIIIIIIIIIIIII",
-      "IIIIIIIIIIIIII",
-      "I.B..........I",
-      "I............I",
-      "I.......tt...I",
-      "I............I",
-      "I....uuuu....I",
-      "I....uuuu....I",
-      "I............I",
-      "IIIIIIDIIIIIII"
-    ],
-    "above": [
-      "..............",
-      "..............",
-      "..............",
-      "..............",
-      "..............",
-      "..............",
-      "..............",
-      "..............",
-      "..............",
-      ".............."
+      "111111111111111111",
+      "222222222222222222",
+      "333333333333333333",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "________D_________"
     ]
   },
+  "furniture": [
+    { "type": "window", "x": 4, "y": 0 },
+    { "type": "painting", "x": 5, "y": 1 },
+    { "type": "clock", "x": 11, "y": 1 },
+    { "type": "window", "x": 13, "y": 0 },
+    { "type": "stove", "x": 1, "y": 3 },
+    { "type": "counter", "x": 2, "y": 3 },
+    { "type": "fireplace", "x": 8, "y": 3 },
+    { "type": "dresser", "x": 12, "y": 3 },
+    { "type": "bed_red", "x": 15, "y": 3 },
+    { "type": "chair", "x": 2, "y": 6 },
+    { "type": "table", "x": 3, "y": 6 },
+    { "type": "chair", "x": 5, "y": 6 },
+    { "type": "rug_red", "x": 7, "y": 6 },
+    { "type": "bookshelf", "x": 15, "y": 8 },
+    { "type": "plant_big", "x": 1, "y": 10 },
+    { "type": "flower_pot", "x": 16, "y": 10 },
+    { "type": "mat", "x": 8, "y": 10 }
+  ],
   "spawns": {
-    "default": {
-      "x": 6,
-      "y": 8
-    },
-    "door": {
-      "x": 6,
-      "y": 8
-    },
-    "bed": {
-      "x": 3,
-      "y": 2
-    }
+    "default": { "x": 8, "y": 10 },
+    "door": { "x": 8, "y": 10 },
+    "bed": { "x": 14, "y": 4 }
   },
-  "warps": [
-    {
-      "x": 6,
-      "y": 9,
-      "to": "farm",
-      "spawn": "house_door"
-    }
-  ]
+  "warps": [{ "x": 8, "y": 11, "to": "farm", "spawn": "house_door" }]
 }

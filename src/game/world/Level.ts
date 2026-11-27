@@ -14,6 +14,7 @@ import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 import { Water } from './Water';
 import { BORDER, createBorder } from './Border';
 import { getBuilding } from './buildings';
+import { getFurniture } from './furniture';
 import { createDecor } from './Decor';
 import { Fences, isFenceOrGate, isGate } from './Fences';
 import { createGrassEdges } from './Edges';
@@ -25,6 +26,10 @@ const DEPTH = { ground: 0, soil: 0.5, crops: 0.7, objects: 1, above: 30 } as con
 const CROWN = { side: 1, up: 3 };
 /** The shop stall is three shop_stall tiles in a row, with its sprite reaching two tiles above them. */
 const STALL_UP = 2;
+/** Depths of furniture that isn't sorted with the characters. */
+const RUG_DEPTH = 0.45;
+const HUNG_DEPTH = 1.5;
+
 /** Frames of a standing torch in torch.png, and how long each shows. */
 const TORCH_FRAMES = [2, 3];
 /** Frames of campfire.png: out, then burning. */
@@ -67,6 +72,10 @@ export class Level implements Grid
     /** The trees around the map: only scenery, but they too can hide the player. */
     private readonly borderTrees: GameObjects.Image[];
     private readonly buildings: GameObjects.Image[] = [];
+    /** Furniture whose picture moves (a fire). */
+    private readonly burning: { sprite: GameObjects.Image; frames: string[] }[] = [];
+    /** Daylight falling from the windows; the caller fades it with the sky. */
+    readonly beams: GameObjects.Graphics[] = [];
     /** Light from windows, fires and the farm stall; lamps are added to these in `lights`. */
     private readonly fixedLights: Light[] = [];
     /** Per trunk tile: the shadow of the standing tree, and the stump shown once it is felled. */
@@ -112,6 +121,7 @@ export class Level implements Grid
         this.createTrees(scene);
         this.createStalls(scene);
         this.createBuildings(scene);
+        this.createFurniture(scene);
         this.createGrass(scene);
         this.water = new Water(scene, data, ground);
         createGrassEdges(scene, data);
@@ -354,6 +364,52 @@ export class Level implements Grid
         }
     }
 
+    /** Each piece's picture stands on the bottom of its footprint, whose tiles (if solid) only block. */
+    private createFurniture (scene: Scene)
+    {
+        for (const { type, x, y } of this.data.furniture)
+        {
+            const def = getFurniture(type)!; // the map parser has checked it
+            const middle = (x + def.w / 2) * TILE_SIZE;
+            const foot = (y + def.h) * TILE_SIZE;
+            const sprite = scene.add.image(middle, foot, TextureKey.Furniture, def.frames?.[0] ?? type).setOrigin(0.5, 1);
+
+            if (def.kind === 'solid')
+            {
+                for (let ty = y; ty < y + def.h; ty++)
+                {
+                    for (let tx = x; tx < x + def.w; tx++) { this.objectLayer.getTileAt(tx, ty).setAlpha(0); }
+                }
+                sprite.setDepth(actorDepth(foot - TILE_SIZE / 2));
+            }
+            else { sprite.setDepth(def.kind === 'floor' ? RUG_DEPTH : HUNG_DEPTH); }
+
+            if (def.frames) { this.burning.push({ sprite, frames: def.frames }); }
+            if (def.light) { this.fixedLights.push({ x: middle, y: foot - 8, radius: def.light, kind: 'always', flicker: true }); }
+            if (type === 'window')
+            {
+                const top = foot - 10;
+                this.beams.push(scene.add.graphics().setDepth(HUNG_DEPTH).fillStyle(0xfff4c8, 0.16).fillPoints([
+                    { x: middle - 6, y: top - 12 }, { x: middle + 6, y: top - 12 },
+                    { x: middle - 4, y: top + 38 }, { x: middle - 22, y: top + 38 },
+                ] as Phaser.Math.Vector2[], true));
+            }
+        }
+    }
+
+    /** The footprint of the first bed on this map. */
+    get bed (): { x: number; y: number; w: number; h: number } | null
+    {
+        const piece = this.data.furniture.find(f => getFurniture(f.type)!.bed);
+        return piece ? { x: piece.x, y: piece.y, w: getFurniture(piece.type)!.w, h: getFurniture(piece.type)!.h } : null;
+    }
+
+    /** Wall, furniture or building: part of the map itself, where nothing of the player's can be. */
+    isStructure (tx: number, ty: number): boolean
+    {
+        return !!this.buildingAt(tx, ty) || (!this.outdoors && (this.data.solid[ty]?.[tx] ?? true));
+    }
+
     private createStalls (scene: Scene)
     {
         const isStall = (x: number, y: number) => this.data.objects[y]?.[x] === TILE_INDEX.shop_stall;
@@ -505,6 +561,7 @@ export class Level implements Grid
     {
         this.water.update(time);
         const beat = Math.floor(time / FLICKER_MS);
+        for (const { sprite, frames } of this.burning) { sprite.setFrame(frames[beat % frames.length]); }
         for (const torch of this.torches.values())
         {
             // Neighbours flicker out of step.

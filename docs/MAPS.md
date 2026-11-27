@@ -69,6 +69,14 @@ tiles above the footprint, so leave room; it fades when the player is behind it.
 (no animals, no town services). To add one: a frame in `art/buildings.px.js`, `w * 16` px wide, and an entry in
 `buildings.ts`.
 
+## Rooms and furniture
+
+A room has three rows of wall at the top (tiles `wall_top`, `wall_paper`, `wall_skirt`: legend `1`, `2`, `3`), the
+floor, and a wooden edge round it (`[`, `]`, `_`) with the `door` in the bottom row. Furniture is listed like
+buildings: `"furniture": [{ "type": "bed_red", "x": 15, "y": 3 }]`, x,y being the top-left tile of the footprint
+(kinds and sizes in `world/furniture.ts`). Solid pieces block and may not overlap anything; floor and wall pieces
+block nothing. The player's bed needs a spawn named `bed` beside it, where one gets out.
+
 ## Day and night
 
 Outdoor maps (`"border": true`) darken through the evening; interiors only a little. Colours and hours are in

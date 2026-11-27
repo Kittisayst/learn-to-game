@@ -282,6 +282,16 @@ draw("sign", full,
     rect(2, 2, 12, 8, "k"), rect(3, 3, 10, 6, "m"), hline(3, 3, 10, "x"), hline(3, 8, 10, "N"),
     rect(7, 4, 2, 3, "r"), rect(7, 8, 2, 1, "r"), rect(6, 10, 4, 6, "k"), vline(7, 10, 5, "n"), vline(8, 10, 5, "N"))
 
+// indoors: a tall wall in three rows (beam, paper, skirting) and the wooden edge round a room
+draw("wall_top", full, rect(0, 0, 16, 16, "x"), vline(3, 0, 16, "c"), vline(11, 0, 16, "C"),
+    rect(0, 0, 16, 5, "M"), hline(0, 1, 16, "n"), hline(0, 4, 16, "M"))
+draw("wall_paper", full, rect(0, 0, 16, 16, "c"), vline(3, 0, 16, "x"), vline(4, 0, 16, "x"), vline(11, 0, 16, "C"))
+draw("wall_skirt", full, rect(0, 0, 16, 16, "N"), rect(0, 0, 16, 2, "c"), hline(0, 2, 16, "m"), hline(0, 3, 16, "M"),
+    vline(0, 4, 10, "M"), vline(8, 4, 10, "M"), vline(1, 4, 10, "n"), vline(9, 4, 10, "n"), rect(0, 14, 16, 2, "M"))
+draw("edge_left", full, rect(0, 0, 16, 16, "k"), rect(12, 0, 3, 16, "n"), vline(12, 0, 16, "m"))
+draw("edge_right", full, rect(0, 0, 16, 16, "k"), rect(1, 0, 3, 16, "n"), vline(1, 0, 16, "m"))
+draw("edge_bottom", full, rect(0, 0, 16, 16, "k"), rect(0, 1, 16, 3, "n"), hline(0, 1, 16, "m"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -299,6 +309,7 @@ const ORDER = [
     "lamp",
     "fence_hard", "fence_stone", "fence_iron", "gate", "gate_open",
     "torch", "campfire", "poison_grass", "sign",
+    "wall_top", "wall_paper", "wall_skirt", "edge_left", "edge_right", "edge_bottom",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

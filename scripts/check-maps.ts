@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { analyzeMap } from '../src/game/world/MapData.ts';
 import type { MapJson, ParsedMap } from '../src/game/world/MapData.ts';
 import { TILES } from '../src/game/world/tiles.ts';
+import { FURNITURE } from '../src/game/world/furniture.ts';
 import { BUILDINGS } from '../src/game/world/buildings.ts';
 import { getItem, ITEMS } from '../src/game/items/items.ts';
 import { SHOPS } from '../src/game/items/shops.ts';
@@ -63,6 +64,7 @@ if (Object.keys(all).length === 0)
 if (!checkTileset()) { failed = true; }
 if (!checkIcons()) { failed = true; }
 if (!checkBuildings()) { failed = true; }
+if (!checkFurniture()) { failed = true; }
 if (!checkShops()) { failed = true; }
 if (!checkVillagers()) { failed = true; }
 
@@ -122,6 +124,20 @@ function checkBuildings (): boolean
 
     console.log(`✗ buildings: missing or wrong width: ${wrong.map(([type]) => type).join(', ')} (see art/README.md)`);
     return false;
+}
+
+/** Every piece of furniture needs its picture (public/assets/furniture.json, from pxl). */
+function checkFurniture (): boolean
+{
+    const sheet = JSON.parse(readFileSync(new URL('../public/assets/furniture.json', import.meta.url), 'utf8')) as
+        { frames: Record<string, unknown> };
+
+    const wanted = ['sleeper', ...Object.entries(FURNITURE).flatMap(([type, def]) => def.frames ?? [type])];
+    const missing = wanted.filter(frame => !(frame in sheet.frames));
+    console.log(missing.length === 0
+        ? `✓ furniture (${Object.keys(FURNITURE).length})`
+        : `✗ furniture: no art for ${missing.join(', ')} (see art/README.md)`);
+    return missing.length === 0;
 }
 
 /** Every item needs an icon frame named after it (public/assets/items.json, from pxl). */
