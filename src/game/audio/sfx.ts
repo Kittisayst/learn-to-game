@@ -1,5 +1,5 @@
-// Sound effects, synthesized with WebAudio so the game needs no audio files. No Phaser.
-// Each sound is a few short layers (oscillator tones or filtered noise) described as data.
+// Sound effects with WebAudio. No Phaser. Nearly all are synthesized: a few short layers (oscillator tones or
+// filtered noise) described as data. A few are recordings (RECORDED); their origin is noted in docs/credits.md.
 
 type Layer =
     | { kind: 'tone'; wave: OscillatorType; from: number; to?: number; at?: number; dur: number; gain: number }
@@ -28,7 +28,7 @@ export const SOUNDS = {
     cut: { vary: true, layers: [noise('highpass', 2500, 0.12, 0.2), noise('bandpass', 3000, 0.14, 0.3, { to: 1500, q: 1 })] },
     fell: { vary: true, layers: [noise('lowpass', 900, 0.6, 0.45, { to: 150 }), tone('sine', 90, 0.35, 0.35, { to: 40, at: 0.4 })] },
     blip: { vary: true, layers: [tone('triangle', 420, 0.035, 0.07)] },
-    // soft grass brushing past the legs: low and a little drawn out
+    // stands in for the recording until it has loaded
     rustle: { vary: true, layers: [noise('bandpass', 1100, 0.2, 0.165, { to: 650, q: 0.6 }), noise('bandpass', 1900, 0.15, 0.14, { to: 1000, q: 0.7, at: 0.035 }), noise('lowpass', 600, 0.1, 0.1)] },
     plant: { vary: true, layers: [tone('sine', 420, 0.06, 0.22, { to: 520 }), tone('sine', 560, 0.06, 0.18, { to: 700, at: 0.07 })] },
     harvest: { layers: [tone('triangle', 520, 0.09, 0.25, { to: 780 }), tone('triangle', 780, 0.14, 0.22, { to: 1170, at: 0.08 })] },
@@ -58,6 +58,22 @@ export const SOUNDS = {
 } satisfies Record<string, SoundDef>;
 
 export type SoundName = keyof typeof SOUNDS;
+
+/** Sounds played from a file (their volume is in the file). */
+const RECORDED: Partial<Record<SoundName, string>> = { rustle: 'assets/audio/grass-step.wav' };
+const recordings = new Map<SoundName, AudioBuffer>();
+
+function loadRecordings (ctx: BaseAudioContext)
+{
+    for (const [name, url] of Object.entries(RECORDED) as [SoundName, string][])
+    {
+        fetch(url)
+            .then(response => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status} ${url}`))))
+            .then(data => ctx.decodeAudioData(data))
+            .then(buffer => recordings.set(name, buffer))
+            .catch(error => console.warn(`Could not load the "${name}" sound`, error));
+    }
+}
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -232,6 +248,7 @@ export const sfx = {
                 master = context.createGain();
                 master.gain.value = gain();
                 master.connect(context.destination);
+                loadRecordings(context);
             }
             if (context.state === 'suspended') { void context.resume(); }
 
@@ -244,7 +261,17 @@ export const sfx = {
                 quieter.connect(master!);
                 out = quieter;
             }
-            renderSound(context, out, name, context.currentTime + delay, 2 ** (semitones / 12));
+            const pitch = 2 ** (semitones / 12);
+            const recording = recordings.get(name);
+            if (recording)
+            {
+                const source = context.createBufferSource();
+                source.buffer = recording;
+                source.playbackRate.value = pitch;
+                source.connect(out);
+                source.start(context.currentTime + delay);
+            }
+            else { renderSound(context, out, name, context.currentTime + delay, pitch); }
         }
         catch (error)
         {

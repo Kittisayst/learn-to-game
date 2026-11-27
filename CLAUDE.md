@@ -60,7 +60,7 @@ A new interaction usually means a new `Effect`, a rule there, and a case in `Act
 **Wild creatures** are not state: `critters/species.ts` (data) and `critters/brain.ts` (pure, testable under Node)
 drive `systems/Critters.ts`; habitats come from `Level.habitats()`.
 
-**Feedback.** `audio/sfx.ts` synthesizes every sound with WebAudio (no audio files; `renderSound` also works on an
+**Feedback.** `audio/sfx.ts` synthesizes sounds with WebAudio (a few are recordings in `public/assets/audio`, see `docs/credits.md`; `renderSound` also works on an
 `OfflineAudioContext` to measure levels). `systems/Effects.ts` is cosmetic only. Tool effects are applied when the
 swing lands (`IMPACT_AT`), not on click, so a test must step past `useMs`.
 The item in hand is drawn by `systems/HeldItem.ts` from `entities/held.ts` (pure: position, mirroring and
