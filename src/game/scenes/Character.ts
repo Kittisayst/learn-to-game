@@ -5,6 +5,7 @@ import { sfx } from '../audio/sfx';
 import { GAME_WIDTH, SceneKey } from '../config';
 import { energy } from '../state/energy';
 import { growth } from '../state/growth';
+import { health } from '../state/health';
 import { progress, STAT_CAP, STATS, type Stat } from '../state/progress';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
@@ -13,10 +14,10 @@ const ROW = 50;
 const PIP = 17;
 
 const ABOUT: Record<Stat, { name: string; effect: string }> = {
-    vitality: { name: 'Vitality', effect: '+10 max health (health comes later)' },
+    vitality: { name: 'Vitality', effect: '+10 max health' },
     endurance: { name: 'Endurance', effect: '+6 max energy' },
     strength: { name: 'Strength', effect: '5 points: trees and rocks take a swing less' },
-    defense: { name: 'Defense', effect: 'less damage taken (comes later)' },
+    defense: { name: 'Defense', effect: 'stings and blows hurt less' },
     agility: { name: 'Agility', effect: '+2% walking speed' },
     luck: { name: 'Luck', effect: '3% chance of one more when gathering' },
 };
@@ -80,7 +81,7 @@ export class Character extends Overlay
         const next = progress.next;
         this.header.setText([
             `Level ${progress.level}        XP ${next === null ? 'max' : `${progress.into} / ${next}`}`,
-            `Energy ${energy.value} / ${energy.max}`,
+            `Health ${health.value} / ${health.max}        Energy ${energy.value} / ${energy.max}`,
         ]);
         this.points.setText(`Points: ${progress.points}`).setColor(progress.points > 0 ? '#7dff7d' : '#9aa0b8');
 

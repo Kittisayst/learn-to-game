@@ -4,6 +4,7 @@ import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
+import { healFrom, health } from '../state/health';
 import { hotbar } from '../state/hotbar';
 import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
 import { upgrades } from '../state/upgrades';
@@ -30,6 +31,7 @@ export class UI extends Scene
     private sunMoon: GameObjects.Graphics;
     private energyBar: GameObjects.Graphics;
     private energyText: GameObjects.Text;
+    private healthText: GameObjects.Text;
     private itemName: GameObjects.Text;
     private selected = hotbar.selected;
     private toast: GameObjects.Text;
@@ -57,6 +59,11 @@ export class UI extends Scene
             .setOrigin(1, 0);
         this.energyBar = this.add.graphics();
         this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
+        this.healthText = this.add.text(GAME_WIDTH - 50, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
+        for (const [x, label] of [[GAME_WIDTH - 50, 'HP'], [GAME_WIDTH - 24, 'EN']] as const)
+        {
+            this.add.text(x, GAME_HEIGHT - 168, label, { ...TEXT_STYLE, fontSize: 11 }).setOrigin(0.5, 1);
+        }
         this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
             .setOrigin(1, 0);
 
@@ -88,11 +95,14 @@ export class UI extends Scene
             this.refreshHotbar();
         });
         const unsubscribeUpgrades = upgrades.subscribe(() => this.refreshHotbar());
-        const unsubscribeEnergy = energy.subscribe(() => this.drawEnergy());
+        const unsubscribeEnergy = energy.subscribe(() => this.drawBars());
+        const unsubscribeHealth = health.subscribe(() => this.drawBars());
+        const onHurt = (lost: number) => this.growthHud.float(`-${lost} HP`, '#ff7a6b');
+        EventBus.on(GameEvent.Hurt, onHurt);
         // A higher limit moves the bar even when the energy itself doesn't change.
-        const unsubscribeProgress = progress.subscribe(() => this.drawEnergy());
+        const unsubscribeProgress = progress.subscribe(() => this.drawBars());
         this.growthHud = new ProgressHud(this, () => this.overPlayer());
-        this.drawEnergy();
+        this.drawBars();
         EventBus.on(GameEvent.Toast, onToast);
 
         this.events.once('shutdown', () =>
@@ -100,6 +110,8 @@ export class UI extends Scene
             unsubscribe();
             unsubscribeUpgrades();
             unsubscribeEnergy();
+            unsubscribeHealth();
+            EventBus.off(GameEvent.Hurt, onHurt);
             unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });
@@ -132,20 +144,25 @@ export class UI extends Scene
         return { x: (game.player.x - camera.worldView.x) * camera.zoom, y: (game.player.y - 24 - camera.worldView.y) * camera.zoom };
     }
 
-    /** A bar in the bottom right corner, filled from the bottom. */
-    private drawEnergy ()
+    /** Health and energy in the bottom right corner, bars filled from the bottom. */
+    private drawBars ()
     {
-        const x = GAME_WIDTH - 34;
         const top = GAME_HEIGHT - 146;
         const height = 130;
-        const part = energy.value / energy.max;
-
         const g = this.energyBar.clear();
-        g.fillStyle(0x14161f, 0.85).fillRoundedRect(x, top, 20, height + 8, 5);
-        g.lineStyle(1, 0x3a4058).strokeRoundedRect(x, top, 20, height + 8, 5);
-        g.fillStyle(part > 0.5 ? 0x7cbc58 : part > 0.2 ? 0xf2c94c : 0xd9432f);
-        g.fillRect(x + 4, top + 4 + height * (1 - part), 12, height * part);
+
+        const bar = (x: number, part: number, colour: number) =>
+        {
+            g.fillStyle(0x14161f, 0.85).fillRoundedRect(x, top, 20, height + 8, 5);
+            g.lineStyle(1, 0x3a4058).strokeRoundedRect(x, top, 20, height + 8, 5);
+            g.fillStyle(colour).fillRect(x + 4, top + 4 + height * (1 - part), 12, height * part);
+        };
+        const rested = energy.value / energy.max;
+        bar(GAME_WIDTH - 34, rested, rested > 0.5 ? 0x7cbc58 : rested > 0.2 ? 0xf2c94c : 0xd9432f);
+        bar(GAME_WIDTH - 60, health.value / health.max, 0xd9432f);
+
         this.energyText.setText(`${energy.value}`);
+        this.healthText.setText(`${health.value}`);
     }
 
     /** A sun by day, a crescent moon once it is night, beside the clock. */
@@ -227,6 +244,7 @@ export class UI extends Scene
         }
 
         const held = hotbar.selectedItem();
-        this.itemName.setText(held ? `${held.name}${held.energy ? `  (F: +${held.energy} energy)` : ''}` : '');
+        const food = held?.energy ? `  (F: +${held.energy} energy, +${healFrom(held.energy)} health)` : '';
+        this.itemName.setText(held ? `${held.name}${food}` : '');
     }
 }

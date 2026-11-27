@@ -10,6 +10,8 @@ import { clock } from '../state/clock';
 import { energy } from '../state/energy';
 import { isBurning } from '../state/fire';
 import { gates } from '../state/gates';
+import { faintFine, healFrom, health, type Waking } from '../state/health';
+import { hives } from '../state/hives';
 import { hotbar } from '../state/hotbar';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
@@ -205,7 +207,8 @@ export class Game extends Scene
         this.input.mouse?.disableContextMenu(); // right click = use tool
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),
-            sleep: () => this.endDay(false),
+            sleep: () => this.endDay('bed'),
+            hurt: damage => this.hurt(damage),
             openShop: shop => this.openShop(shop),
             openSmith: () => this.openMenu(SceneKey.Smith),
             openCooking: () => this.openMenu(SceneKey.Crafting, { cooking: true }),
@@ -275,6 +278,8 @@ export class Game extends Scene
         EventBus.on(DebugEvent.LoadMap, onLoadMap);
         EventBus.on(DebugEvent.SaveNow, onSaveNow);
         EventBus.on(DebugEvent.NewGame, onNewGame);
+        const onHurt = (damage: number) => this.hurt(damage);
+        EventBus.on(DebugEvent.Hurt, onHurt);
 
         // HUD runs as its own scene on top of this one.
         this.scene.launch(SceneKey.UI);
@@ -295,6 +300,7 @@ export class Game extends Scene
             EventBus.off(DebugEvent.LoadMap, onLoadMap);
             EventBus.off(DebugEvent.SaveNow, onSaveNow);
             EventBus.off(DebugEvent.NewGame, onNewGame);
+            EventBus.off(DebugEvent.Hurt, onHurt);
             removePageListeners();
             this.scene.stop(SceneKey.UI);
             this.scene.stop(SceneKey.Shop);
@@ -334,7 +340,7 @@ export class Game extends Scene
         const item = hotbar.selectedItem();
         if (!item || this.player.isLocked) { return; }
 
-        if (!item.energy || energy.isFull)
+        if (!item.energy || (energy.isFull && health.isFull))
         {
             sfx.play('deny');
             EventBus.emit(GameEvent.Toast, item.energy ? "You're not hungry" : `You can't eat the ${item.name}`);
@@ -346,9 +352,24 @@ export class Game extends Scene
         this.player.lock(450);
         hotbar.consumeSelected();
         const gained = energy.restoreBy(item.energy);
+        const healed = health.heal(healFrom(item.energy));
         sfx.play('eat');
         popItem(this, this.player.x, this.player.y - 18, item.id);
-        EventBus.emit(GameEvent.Toast, `Ate the ${item.name}: +${gained} energy`);
+        EventBus.emit(GameEvent.Toast, `Ate the ${item.name}: +${gained} energy${healed ? `, +${healed} health` : ''}`);
+    }
+
+    /** Take a blow: it shows, and with no health left the player faints. */
+    private hurt (damage: number)
+    {
+        if (this.busy) { return; }
+
+        const lost = health.damage(damage);
+        sfx.play('hurt');
+        this.player.setTint(0xff7a6b);
+        this.time.delayedCall(220, () => this.player.clearTint());
+        this.cameras.main.shake(140, 0.004);
+        EventBus.emit(GameEvent.Hurt, lost);
+        if (health.fainted) { this.endDay('faint'); }
     }
 
     /** Face each other and open the conversation; the game waits while it's open. */
@@ -447,6 +468,7 @@ export class Game extends Scene
         this.checkWarps();
         this.passTime(delta);
         this.tendFires();
+        this.tendHives();
         this.villagers.update(delta);
         this.hens.update(delta);
         this.fishing.update(delta);
@@ -476,6 +498,15 @@ export class Game extends Scene
         {
             this.statsTimer = 0;
             this.publishStats(hover);
+        }
+    }
+
+    /** Robbed hives fill again with the days. */
+    private tendHives ()
+    {
+        for (const { x, y } of this.level.hiveSpots)
+        {
+            this.level.setHive(x, y, hives.isRipe(this.mapName, x, y, clock.day));
         }
     }
 
@@ -528,11 +559,11 @@ export class Game extends Scene
         if (this.busy) { return; }
 
         clock.advance(delta * debugStore.getState().timeScale);
-        if (clock.isDayOver) { this.endDay(true); }
+        if (clock.isDayOver) { this.endDay('late'); }
     }
 
-    /** Fade to black, start the next day. Passing out (too late) also puts you back home. */
-    private endDay (passedOut: boolean)
+    /** Fade to black, start the next day. Passing out (too late) or fainting also puts you back home. */
+    private endDay (how: Waking)
     {
         if (this.busy) { return; }
 
@@ -542,16 +573,21 @@ export class Game extends Scene
         const camera = this.cameras.main;
         camera.once('camerafadeoutcomplete', () =>
         {
+            // Fainting costs part of what you had; tonight's sales come after.
+            const fine = how === 'faint' ? faintFine(wallet.money) : 0;
+            wallet.earn(-fine);
             const sales = clock.nextDay();
-            energy.wake(passedOut);
+            energy.wake(how !== 'bed');
+            health.wake(how);
             sfx.play('newday');
             if (sales.total > 0) { sfx.play('coin', 0.9); }
             const earned = (weather.isRaining ? ' — it is raining' : '')
                 + (sales.total > 0 ? ` — sold ${sales.count} for ${sales.total}g` : '');
 
-            if (passedOut)
+            if (how !== 'bed')
             {
-                const toast = `You passed out... Day ${clock.day}${earned}`;
+                const what = how === 'faint' ? `You fainted and lost ${fine}g` : 'You passed out';
+                const toast = `${what}... Day ${clock.day}${earned}`;
                 this.scene.restart({ map: HOME_MAP, spawn: 'bed', toast } satisfies GameSceneData);
                 return;
             }

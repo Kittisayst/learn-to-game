@@ -23,10 +23,12 @@ import { getBuilding } from '../world/buildings';
 import type { Level } from '../world/Level';
 import { isTillable } from '../world/tiles';
 import { findApproach, findCastSpot, isWithinReach } from './Approach';
-import { burst, fallTree, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
+import { burst, fallTree, IMPACT_AT, popItem, pourWater, swarm, swingTool, tossSeeds } from './Effects';
 import { resolveAction, type Effect, type Outcome } from './Farming';
 import { canStoke, isBurning, stoked } from '../state/fire';
 import { XP } from '../items/xp';
+import { BEE_STING } from '../items/hazards';
+import { hives } from '../state/hives';
 import { growth } from '../state/growth';
 import { stats } from '../state/stats';
 import type { Fishing } from './Fishing';
@@ -43,7 +45,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -85,6 +87,8 @@ export interface ActionHooks
     talk: (npcId: string) => void;
     /** The player opened the chest at a tile. */
     openCooking: () => void;
+    /** Something has hurt the player (damage before defense). */
+    hurt: (damage: number) => void;
     openChest: (tx: number, ty: number) => void;
     fishing: Fishing;
     hens: Hens;
@@ -379,6 +383,13 @@ export class ActionSystem
             return;
         }
 
+        if (outcome.effect === 'honey' && !hotbar.canAdd('honey'))
+        {
+            sfx.play('deny');
+            this.toast('Inventory full');
+            return;
+        }
+
         const thing = outcome.effect === 'pickup' ? placed.at(this.level.name, tx, ty) : null;
         if (thing && !hotbar.canAdd(thing.item))
         {
@@ -556,6 +567,10 @@ export class ActionSystem
 
         if (this.hooks.hens.at(x, y)) { return { x, y }; }
 
+        // Pointing at a hive up in its tree means the tree.
+        const hung = [1, 2].find(up => this.level.hiveAt(x, y + up));
+        if (hung && !this.level.tileInfo(x, y)?.objects) { return { x, y: y + hung }; }
+
         // Walls and roof of the coop and the shops all mean the door.
         const building = [this.level.buildingAt(x, y), this.level.buildingAt(x, y + 1)]
             .find(b => b && CLICKABLE.includes(b.type));
@@ -633,6 +648,8 @@ export class ActionSystem
             case 'open': this.hooks.openChest(tx, ty); break;
             case 'cook': return this.cook(tx, ty);
             case 'stoke': return this.stoke(tx, ty);
+            case 'honey': return this.takeHoney(tx, ty);
+            case 'sting': return this.stung(tx, ty);
             case 'collect': return this.collectEggs();
             case 'gate': return this.swingGate(tx, ty);
 
@@ -701,6 +718,27 @@ export class ActionSystem
         }
 
         return undefined;
+    }
+
+    private takeHoney (tx: number, ty: number): string
+    {
+        const count = 1 + this.lucky();
+        hives.take(this.level.name, tx, ty, clock.day);
+        hotbar.add('honey', count);
+        growth.gain(XP.honey);
+        const { x, y } = this.level.tileCenter(tx, ty);
+        sfx.play('harvest');
+        popItem(this.scene, x, y - 14, 'honey');
+        return `+${count} Honey`;
+    }
+
+    private stung (tx: number, ty: number): string
+    {
+        const { x, y } = this.level.tileCenter(tx, ty);
+        sfx.play('buzz');
+        swarm(this.scene, { x: x + 5, y: y - 12 }, () => this.player);
+        this.hooks.hurt(BEE_STING);
+        return 'The bees sting! Smoke from a torch calms them';
     }
 
     /** Open the cooking screen, or say why not. */
@@ -828,6 +866,7 @@ export class ActionSystem
                 ? { item: thing.item, name: getItem(thing.item)!.name, empty: !thing.contents?.some(Boolean) }
                 : null,
             canPlace: held?.kind === 'placeable' && this.canPlaceAt(tx, ty, held.id),
+            hive: this.level.hiveAt(tx, ty) ? { ripe: hives.isRipe(this.level.name, tx, ty, clock.day) } : null,
             fire: thing?.item === 'campfire' ? { lit: isBurning(thing.fuelUntil), hasRoom: canStoke(thing.fuelUntil) } : null,
             npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
             hen: !!this.hooks.hens.at(tx, ty),

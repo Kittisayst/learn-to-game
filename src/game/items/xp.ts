@@ -16,4 +16,6 @@ export const XP = {
     cook: 10,
     /** Per egg collected. */
     egg: 3,
+    /** Per honey taken from a hive. */
+    honey: 5,
 };

@@ -346,6 +346,23 @@ sprite("campfire", icon, ellipse(7, 10, 6, 3, "S"), ellipse(7, 10, 4, 1, "M"),
     poly([7, 1, 10, 6, 9, 9, 5, 9, 4, 6], "F"), poly([7, 4, 9, 7, 8, 9, 6, 9, 5, 7], "y"),
     ...[1, 4, 7, 10].flatMap(x => [rect(x, 12, 3, 2, "s"), px(x, 12, "t")]))
 
+// a jar of honey
+sprite("honey", icon, `
+..............
+....NNNNNN....
+....nnnnnn....
+...xxxxxxxx...
+..xyyyyyyyyx..
+..yywyyyyyyy..
+..ywyyyyyyYy..
+..yycccccyYy..
+..yycFFFcyYy..
+..yycccccyYy..
+..yyyyyyyYYy..
+...YyyyyYYY...
+....YYYYYY....
+..............`)
+
 sheet("items", [
     "hoe", "watering_can", "axe", "pickaxe", "scythe",
     "turnip_seeds", "tomato_seeds", "turnip", "tomato",
@@ -359,4 +376,5 @@ sheet("items", [
     "hard_fence", "stone_fence", "iron_fence", "gate",
     "torch", "campfire",
     "grilled_fish", "fried_egg", "baked_potato", "tomato_omelette", "fish_soup", "grilled_catfish", "vegetable_stew", "pumpkin_custard",
+    "honey",
 ], { cols: 5, pad: 0 })

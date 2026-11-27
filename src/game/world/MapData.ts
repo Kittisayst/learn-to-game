@@ -13,6 +13,8 @@ export interface SpawnJson { x: number; y: number }
 export interface WarpJson { x: number; y: number; to: string; spawn: string }
 /** A building from world/buildings.ts; x,y is the top-left tile of its footprint. */
 export interface BuildingJson { type: string; x: number; y: number }
+/** A beehive hanging in the tree on this tile. */
+export interface HiveJson { x: number; y: number }
 
 
 /** The shape of src/game/maps/<name>.json */
@@ -28,6 +30,7 @@ export interface MapJson
     spawns: Record<string, SpawnJson>;   // must include "default"
     warps?: WarpJson[];
     buildings?: BuildingJson[];
+    hives?: HiveJson[];
     /** Outdoors: draw a cliff and woods around the map (world/Border.ts). */
     border?: boolean;
 }
@@ -46,6 +49,7 @@ export interface ParsedMap
     spawns: Record<string, SpawnJson>;
     warps: WarpJson[];
     buildings: BuildingJson[];
+    hives: HiveJson[];
     border: boolean;
 }
 
@@ -165,6 +169,12 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         if (overlaps) { errors.push(`${label} overlaps something on the objects layer or another building`); }
     }
 
+    const hives = json.hives ?? [];
+    for (const { x, y } of hives)
+    {
+        if (objects[y]?.[x] !== TILE_INDEX.tree_trunk) { errors.push(`hive at (${x},${y}): there is no tree there`); }
+    }
+
     if (errors.length > 0) { return { errors, warnings, map: null }; }
 
     const solid = ground.map((row, y) => row.map((g, x) =>
@@ -175,6 +185,7 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         spawns: json.spawns ?? {},
         warps: json.warps ?? [],
         buildings,
+        hives,
         border: json.border === true,
     };
 

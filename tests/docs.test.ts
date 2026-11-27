@@ -6,6 +6,7 @@ import { describe, test } from 'node:test';
 import { SPECIES } from '../src/game/critters/species.ts';
 import { CROPS } from '../src/game/items/crops.ts';
 import { FISH } from '../src/game/items/fish.ts';
+import { BEE_STING, HIVE_DAYS } from '../src/game/items/hazards.ts';
 import { getItem, ITEMS, type ItemDef } from '../src/game/items/items.ts';
 import { RESOURCES } from '../src/game/items/resources.ts';
 import { XP } from '../src/game/items/xp.ts';
@@ -100,6 +101,16 @@ describe('docs/game stays true to the code', () =>
             assert.equal(row.XP, caught ? String(XP.catch) : '-', species.id);
             assert.equal(row['ຂາຍ'], caught ? gold(item(caught).sellPrice) : '-', species.id);
         }
+    });
+
+    test('beehives', () =>
+    {
+        const [row] = table('animals.md', 'hives');
+        assert.equal(Number(row['ແຮງ']), BEE_STING);
+        assert.equal(Number(row['ເຕັມຄືນ']), HIVE_DAYS);
+        assert.equal(Number(row['ພະລັງ']), item(row.id).energy);
+        assert.equal(row['ຂາຍ'], gold(item(row.id).sellPrice));
+        assert.equal(Number(row.XP), XP.honey);
     });
 
     test('fish and eggs', () =>

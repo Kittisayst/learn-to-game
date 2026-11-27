@@ -4,9 +4,18 @@ import { progress } from './progress.ts';
 
 export const BASE_ENERGY = 100;
 
+export const BASE_HEALTH = 100;
+export const maxHealthFor = (level: number, vitality: number): number => BASE_HEALTH + 5 * (level - 1) + 10 * vitality;
+
 export const maxEnergyFor = (level: number, endurance: number): number => BASE_ENERGY + 2 * (level - 1) + 6 * endurance;
 
 export const stats = {
+    get maxHealth (): number { return maxHealthFor(progress.level, progress.stat('vitality')); },
+    /** What a blow of `raw` costs: each point of defense adds the same toughness, never immunity. */
+    damageFrom (raw: number): number
+    {
+        return Math.max(1, Math.round(raw * 30 / (30 + 2 * progress.stat('defense'))));
+    },
     get maxEnergy (): number { return maxEnergyFor(progress.level, progress.stat('endurance')); },
     /** Multiplies walking speed. */
     get walkFactor (): number { return 1 + 0.02 * progress.stat('agility'); },

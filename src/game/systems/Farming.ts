@@ -1,4 +1,5 @@
 // What happens when the player acts on a tile. Pure rules (no Phaser, no state changes) so they're easy to test.
+import { BEE_SMOKE } from '../items/hazards.ts';
 
 export interface FarmTile
 {
@@ -20,6 +21,8 @@ export interface FarmTile
     npc: { name: string } | null;
     /** Something gatherable standing here (a tree, a rock, ...), with the tool it needs. */
     resource: { name: string; tool: string; toolName: string } | null;
+    /** The beehive in this tree, and whether it holds honey. */
+    hive?: { ripe: boolean } | null;
     /** A hen standing here. */
     hen: boolean;
     /** This tile is part of the chicken coop. */
@@ -30,7 +33,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting';
 
 export interface Outcome
 {
@@ -55,6 +58,12 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
 {
     if (tile.npc) { return does('talk', tile.npc.name); }
     if (tile.hen) { return does('pet', 'Cluck!'); }
+    if (tile.hive)
+    {
+        // A tree with a hive is never felled. Its honey comes out safely only through smoke.
+        if (!tile.hive.ripe) { return nothing(item?.id === 'axe' ? 'Bees live in this tree: it stays' : 'No honey yet'); }
+        return item?.id === BEE_SMOKE ? does('honey', 'Got honey') : does('sting', 'Bees!');
+    }
     if (tile.service === 'general') { return does('shop', 'Welcome!'); }
     if (tile.service === 'smith') { return does('smith', 'Welcome!'); }
     if (tile.coop)

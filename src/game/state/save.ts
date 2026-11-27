@@ -10,11 +10,13 @@ import { clock } from './clock.ts';
 import { collection, type Book, type Entry } from './collection.ts';
 import { energy } from './energy.ts';
 import { gates } from './gates.ts';
+import { health } from './health.ts';
+import { hives } from './hives.ts';
 import { hotbar, type Slot } from './hotbar.ts';
 import { nature, type Spot } from './nature.ts';
 import { placed, type Placed } from './placed.ts';
 import { levelFor, MAX_XP, progress, STAT_CAP, STATS, type Points } from './progress.ts';
-import { BASE_ENERGY, maxEnergyFor } from './stats.ts';
+import { BASE_ENERGY, maxEnergyFor, maxHealthFor } from './stats.ts';
 import type { Container } from './containers.ts';
 import { MAX_FRIENDSHIP, social, type Friend } from './social.ts';
 import { soil, type SoilCell } from './soil.ts';
@@ -29,8 +31,8 @@ const BROKEN_KEY = `${KEY}.broken`;
 /** Bump when the shape of SaveData changes, and convert old versions in parseSave. */
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
 // 9 collection book, 10 energy, 11 gates, 12 weather, 13 campfire fuel (absent = out, so nothing to convert),
-// 14 experience and stat points
-const VERSION = 14;
+// 14 experience and stat points, 15 health and robbed beehives
+const VERSION = 15;
 
 export interface PlayerLocation
 {
@@ -64,6 +66,9 @@ export interface SaveData
     energy: number;
     /** Experience, and the stat points handed out. */
     progress: { xp: number; spent: Points };
+    health: number;
+    /** "map:x,y" of a beehive -> the day its honey was taken. */
+    hives: Record<string, number>;
     /** Shut gates, by "map:x,y". */
     gates: string[];
     weather: Weather;
@@ -99,6 +104,8 @@ export const saveGame = {
             collection: collection.snapshot(),
             energy: energy.value,
             progress: progress.snapshot(),
+            health: health.value,
+            hives: hives.snapshot(),
             gates: gates.snapshot(),
             weather: weather.snapshot(),
             player,
@@ -158,6 +165,8 @@ export const saveGame = {
         // Before energy: the level decides how much of it there can be.
         progress.restore(data.progress.xp, data.progress.spent);
         energy.restore(data.energy);
+        health.restore(data.health);
+        hives.restore(data.hives);
         gates.restore(data.gates);
         weather.restore(data.weather);
     },
@@ -182,6 +191,8 @@ export const saveGame = {
         collection.reset();
         progress.reset();
         energy.reset();
+        health.reset();
+        hives.reset();
         gates.reset();
         weather.reset();
     },
@@ -255,6 +266,7 @@ export function parseSave (raw: string): SaveData | null
 
     const growth = parseProgress(upgraded.progress);
     const mostEnergy = maxEnergyFor(levelFor(growth.xp).level, growth.spent.endurance ?? 0);
+    const mostHealth = maxHealthFor(levelFor(growth.xp).level, growth.spent.vitality ?? 0);
 
     return {
         version: VERSION,
@@ -281,6 +293,9 @@ export function parseSave (raw: string): SaveData | null
         collection: parseBook(book.entries, book.rewarded),
         energy: isInt(upgraded.energy, 0, mostEnergy) ? upgraded.energy : mostEnergy,
         progress: growth,
+        // Saves from before health, and nonsense, wake up well.
+        health: isInt(upgraded.health, 1, mostHealth) ? upgraded.health : mostHealth,
+        hives: parseHives(upgraded.hives),
         gates: shut.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
         weather: { today: parseSky(skies.today), tomorrow: parseSky(skies.tomorrow) },
         player: { map: player.map, x: player.x, y: player.y },
@@ -301,6 +316,13 @@ function parseProgress (value: unknown): { xp: number; spent: Points }
     }
     const total = Object.values(spent).reduce((sum, n) => sum + n, 0);
     return { xp: value.xp, spent: total < levelFor(value.xp).level ? spent : {} };
+}
+
+function parseHives (value: unknown): Record<string, number>
+{
+    if (!isObject(value)) { return {}; }
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, number] =>
+        /^\w+:\d+,\d+$/.test(entry[0]) && isInt(entry[1], 1)));
 }
 
 const parseSky = (value: unknown): Sky => (value === 'rain' ? 'rain' : 'sunny');

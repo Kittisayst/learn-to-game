@@ -61,10 +61,11 @@ export class ProgressHud
         this.amount.setText(next === null ? 'XP max' : `XP ${progress.into} / ${next}`);
     }
 
-    private float (text: string)
+    /** A number rising from the player's head. */
+    float (text: string, color = '#a0dcff')
     {
         const { x, y } = this.above();
-        const label = this.scene.add.text(x, y, text, { ...STYLE, fontSize: 15, color: '#a0dcff' }).setOrigin(0.5);
+        const label = this.scene.add.text(x, y, text, { ...STYLE, fontSize: 15, color }).setOrigin(0.5);
         this.scene.tweens.add({ targets: label, y: y - 26, alpha: 0, duration: 1100, ease: 'Sine.easeIn', onComplete: () => label.destroy() });
     }
 

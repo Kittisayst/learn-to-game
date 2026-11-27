@@ -80,6 +80,13 @@ and shop item the player can place), building windows (listed per type in `world
 A campfire can only be put down outdoors. One log (right click with wood in hand) keeps it burning 12 game hours,
 it holds two at most, and it cooks the dishes in `items/cooking.ts` only while burning (`state/fire.ts`).
 
+## Health and beehives
+
+Health drops from bee stings (later also beasts); sleeping restores it and food restores half its energy value in
+health. At zero the player faints: home the next day, half health and energy, a tenth of the money gone (500g at
+most). A map lists beehives as `"hives": [{ "x": 10, "y": 10 }]`; each must be on a `tree_trunk` tile, and that
+tree can't be felled.
+
 ## Wild creatures
 
 Birds and butterflies by day; fireflies, crickets and bats by night, on outdoor maps. They live where the map has

@@ -1,7 +1,7 @@
 # ເລືອດ, XP, level, stat, ການຕໍ່ສູ້ ແລະປ່າ
 
 - **Date:** 2026-11-27
-- **Status:** in progress (ໄລຍະ A ເຮັດແລ້ວ; B ແລະ C ຍັງບໍ່ເລີ່ມ)
+- **Status:** in progress (ໄລຍະ A ແລະ B ເຮັດແລ້ວ; C ຍັງບໍ່ເລີ່ມ)
 - **Project:** learn-to-game
 
 ## ເປົ້າໝາຍ (Goal)

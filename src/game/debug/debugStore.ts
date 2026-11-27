@@ -71,6 +71,7 @@ export const DebugEvent = {
     LoadMap: 'debug-load-map',     // panel -> Game: (mapName)
     SaveNow: 'debug-save',         // panel -> Game
     NewGame: 'debug-new-game',     // panel -> Game: erase save and restart
+    Hurt: 'debug-hurt',            // panel -> Game: (damage)
 } as const;
 
 type Listener = () => void;

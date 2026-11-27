@@ -43,6 +43,7 @@ export const MS_PER_TEN_MINUTES = 7000; // real time, as in Stardew (a full day 
 /** EventBus names for gameplay -> HUD messages. */
 export const GameEvent = {
     Toast: 'game-toast', // Game -> UI: (text: string)
+    Hurt: 'game-hurt', // Game -> UI: (health lost: number)
 } as const;
 
 export const SceneKey = {
@@ -87,6 +88,8 @@ export const TextureKey = {
     Torch: 'torch',
     /** Campfire frames: out (0), burning (1 to 3). */
     Campfire: 'campfire',
+    /** Beehive frames: empty (0), full of honey (1). */
+    Hive: 'hive',
     /** Atlas of connecting fences and the gate. */
     Fences: 'fences',
     /** Atlas of wild creatures, facing left. */

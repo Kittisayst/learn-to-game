@@ -30,6 +30,8 @@ const TORCH_FRAMES = [2, 3];
 /** Frames of campfire.png: out, then burning. */
 const FIRE_OUT = 0;
 const FIRE_FRAMES = [1, 2, 3];
+/** Where a hive hangs from its tree: right of the trunk, high enough to clear the head of whoever stands by. */
+const HIVE = { dx: 5, up: 44, empty: 0, full: 1 };
 const FLICKER_MS = 160;
 
 /** Where the clumps of one grass tile sit, from its centre: one behind whoever stands there, two in front. */
@@ -59,6 +61,8 @@ export class Level implements Grid
     private readonly objectLayer: Tilemaps.TilemapLayer;
     /** "x,y" of a trunk -> the big tree drawn there. */
     private readonly trees = new Map<string, GameObjects.Image>();
+    /** "x,y" of a trunk -> the hive in that tree, with the bees about it. */
+    private readonly hives = new Map<string, { sprite: GameObjects.Image; bees: GameObjects.Rectangle[]; ripe: boolean }>();
     private readonly stalls: GameObjects.Image[] = [];
     /** The trees around the map: only scenery, but they too can hide the player. */
     private readonly borderTrees: GameObjects.Image[];
@@ -106,6 +110,7 @@ export class Level implements Grid
         this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
         this.createTrees(scene);
+        this.createHives(scene);
         this.createStalls(scene);
         this.createBuildings(scene);
         this.createGrass(scene);
@@ -175,6 +180,37 @@ export class Level implements Grid
                     .setVisible(false),
             });
         }));
+    }
+
+    private createHives (scene: Scene)
+    {
+        for (const { x, y } of this.data.hives)
+        {
+            const tree = this.trees.get(`${x},${y}`)!; // the map parser has checked there is one
+            const left = this.tileCenter(x, y).x + HIVE.dx;
+            const top = (y + 1) * TILE_SIZE - HIVE.up;
+            const sprite = scene.add.image(left, top, TextureKey.Hive, HIVE.full).setOrigin(0.5, 0).setDepth(tree.depth + 0.0000005);
+            const bees = [0, 1, 2].map(() => scene.add.rectangle(left, top, 1, 1, 0x2a1c26).setDepth(tree.depth + 0.000001));
+            this.hives.set(`${x},${y}`, { sprite, bees, ripe: true });
+        }
+    }
+
+    get hiveSpots (): readonly { x: number; y: number }[]
+    {
+        return this.data.hives;
+    }
+
+    /** Is there a hive in a standing tree on this tile? */
+    hiveAt (tx: number, ty: number): boolean
+    {
+        return this.hives.has(`${tx},${ty}`) && !this.cleared.has(`${tx},${ty}`);
+    }
+
+    /** Show a hive full of honey, or robbed. */
+    setHive (tx: number, ty: number, ripe: boolean)
+    {
+        const hive = this.hives.get(`${tx},${ty}`);
+        if (hive) { hive.ripe = ripe; }
     }
 
     /**
@@ -415,6 +451,17 @@ export class Level implements Grid
         {
             // Neighbours flicker out of step.
             torch.setFrame(TORCH_FRAMES[(beat + Math.floor(torch.x / TILE_SIZE)) % TORCH_FRAMES.length]);
+        }
+        for (const [key, { sprite, bees, ripe }] of this.hives)
+        {
+            const standing = !this.cleared.has(key);
+            sprite.setVisible(standing).setFrame(ripe ? HIVE.full : HIVE.empty).setAlpha(this.trees.get(key)!.alpha);
+            bees.forEach((bee, i) =>
+            {
+                const turn = time / (260 + i * 70) + i * 2;
+                bee.setVisible(standing && ripe)
+                    .setPosition(sprite.x + Math.cos(turn) * (7 + i), sprite.y + 8 + Math.sin(turn * 1.6) * 5);
+            });
         }
         for (const { sprite, lit } of this.campfires.values())
         {

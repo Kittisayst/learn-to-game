@@ -76,6 +76,8 @@ export const ITEMS = {
     vegetable_stew:  { id: 'vegetable_stew',  name: 'Vegetable Stew',  kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 430, energy: 90 },
     pumpkin_custard: { id: 'pumpkin_custard', name: 'Pumpkin Custard', kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 590, energy: 100 },
 
+    honey:        { id: 'honey',        name: 'Honey',        kind: 'produce', color: 0xf2a33a, useMs: 200, sellPrice: 100, energy: 25 },
+
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
     sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },

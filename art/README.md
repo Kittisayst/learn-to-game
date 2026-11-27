@@ -47,6 +47,15 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/campfire.px.js --out art/out
 Copy-Item art/out/campfire.png public/assets/campfire.png
 ```
 
+## Beehive
+
+`hive.px.js` → `public/assets/hive.png` (12×16 frames: empty, full).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/hive.px.js --out art/out
+Copy-Item art/out/hive.png public/assets/hive.png
+```
+
 ## Villagers
 
 `npcs.px.js` (reuses the farmer's parts from `player.px.js`) → `public/assets/npcs.png` + `npcs.json`.

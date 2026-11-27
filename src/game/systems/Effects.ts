@@ -111,6 +111,33 @@ export function tossSeeds (scene: Scene, from: { x: number; y: number }, to: { x
     }
 }
 
+/** A swarm out of a hive that buzzes about whoever disturbed it, then goes. */
+export function swarm (scene: Scene, from: { x: number; y: number }, to: () => { x: number; y: number })
+{
+    for (let i = 0; i < 9; i++)
+    {
+        const bee = scene.add.rectangle(from.x, from.y, 1.5, 1.5, i % 2 ? 0xffd23e : 0x2a1c26).setDepth(31);
+
+        scene.tweens.addCounter({
+            from: 0,
+            to: 1,
+            duration: 1100 + i * 60,
+            onUpdate: tween =>
+            {
+                const t = tween.getValue() ?? 1;
+                const at = to();
+                const near = Math.min(1, t * 3); // out of the hive quickly, then circling
+                const turn = t * 22 + i * 2.1;
+                bee.setPosition(
+                    PMath.Linear(from.x, at.x, near) + Math.cos(turn) * (4 + i % 4),
+                    PMath.Linear(from.y, at.y - 10, near) + Math.sin(turn * 1.3) * (3 + i % 3)
+                ).setAlpha(t < 0.8 ? 1 : (1 - t) * 5);
+            },
+            onComplete: () => bee.destroy(),
+        });
+    }
+}
+
 /** Bits flying up from a point and falling back. */
 export function burst (scene: Scene, x: number, y: number, colors: number[], count = 8)
 {

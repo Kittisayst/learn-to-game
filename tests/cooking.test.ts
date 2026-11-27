@@ -34,7 +34,8 @@ describe('cooking', () =>
         const used = new Set(COOKING.flatMap(r => Object.keys(r.needs)));
         for (const item of Object.values(ITEMS) as ItemDef[])
         {
-            if (item.energy && !dishes.has(item.id)) { assert.ok(used.has(item.id), item.id); }
+            // honey is eaten as it comes
+            if (item.energy && !dishes.has(item.id) && item.id !== 'honey') { assert.ok(used.has(item.id), item.id); }
         }
     });
 
