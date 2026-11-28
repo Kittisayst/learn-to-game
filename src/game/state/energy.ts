@@ -1,5 +1,6 @@
 // The player's strength: tool work spends it, food and sleep bring it back. How much there can be comes from
 // level and stats (state/stats.ts). Pure: no Phaser.
+import { debugStore } from '../debug/debugStore.ts';
 import { BASE_ENERGY, stats } from './stats.ts';
 
 /** Energy per use of each tool. A bigger area from an upgrade costs no more. */
@@ -36,6 +37,7 @@ export const energy = {
     /** Use a tool. While there is any energy left the swing goes through. */
     spend (tool: string)
     {
+        if (debugStore.getState().godMode) { return; }
         set(value - (TOOL_COST[tool] ?? 0));
     },
 

@@ -1,6 +1,6 @@
-import { DEFAULT_ZOOM, PLAYER_SPEED } from '../config';
-import type { SoilState } from '../state/soil';
-import type { TileInfo } from '../world/MapData';
+import { DEFAULT_ZOOM, PLAYER_SPEED } from '../config.ts';
+import type { SoilState } from '../state/soil.ts';
+import type { TileInfo } from '../world/MapData.ts';
 
 /**
  * Shared debug settings. The React panel writes them, Phaser scenes read them.
@@ -8,6 +8,7 @@ import type { TileInfo } from '../world/MapData';
  */
 export interface DebugSettings
 {
+    godMode: boolean;        // immortal (no HP loss) & infinite energy
     clickToMove: boolean;
     showCursor: boolean;     // hovered tile + destination marker
     showPath: boolean;       // remaining waypoints
@@ -21,6 +22,7 @@ export interface DebugSettings
 }
 
 export const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
+    godMode: false,
     clickToMove: true,
     showCursor: true,
     showPath: true,

@@ -2,16 +2,18 @@ import { GameObjects, Input } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { CHEST_SIZE, HOTBAR_SIZE, INVENTORY_SIZE, SceneKey, TextureKey } from '../config';
 import { getItem } from '../items/items';
-import { slotFor, type Container, type Slot } from '../state/containers';
+import { canDiscard, slotFor, takeStack, type Container, type Slot } from '../state/containers';
 import { hotbar } from '../state/hotbar';
 import { placed } from '../state/placed';
 import { storage } from '../state/storage';
+import type { Game } from './Game';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
 const SIZE = 46;
 const GAP = 4;
 const GRID_WIDTH = HOTBAR_SIZE * SIZE + (HOTBAR_SIZE - 1) * GAP;
 const GRID_HEIGHT = 3 * SIZE + 2 * GAP;
+const TRASH_SIZE = 54;
 
 export interface InventoryData
 {
@@ -27,9 +29,18 @@ interface SlotRef
     index: number;
 }
 
+interface Rect
+{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
 /**
- * The backpack (I), and the two-way view of a chest. Click a stack then a destination to move it;
- * right-click (or shift-click) sends it straight to the other side.
+ * The backpack (I), and the two-way view of a chest or storage box. Click a stack then a destination to move it;
+ * right-click (or shift-click) sends it straight to the other side; click the trash slot to delete it, or click
+ * outside the panel to drop it onto the ground.
  */
 export class Inventory extends Overlay
 {
@@ -37,7 +48,14 @@ export class Inventory extends Overlay
     private held: SlotRef | null = null;
     private title = 'CHEST';
     private frames: GameObjects.Graphics;
+    private trashGfx: GameObjects.Graphics;
+    private trashLabel: GameObjects.Text;
+    private trashHover = false;
+    private panelRect: Rect = { left: 0, top: 0, width: 0, height: 0 };
+    private trashRect: Rect = { left: 0, top: 0, width: 0, height: 0 };
     private cells: (SlotRef & { x: number; y: number; icon: GameObjects.Image; count: GameObjects.Text })[] = [];
+    private cursorIcon: GameObjects.Image;
+    private cursorCount: GameObjects.Text;
     private hint: GameObjects.Text;
 
     constructor ()
@@ -52,13 +70,17 @@ export class Inventory extends Overlay
         this.chest = at ? placed.at(at.map, at.x, at.y)?.contents ?? storage.at(at.map, at.x, at.y) : null;
         this.title = at && placed.at(at.map, at.x, at.y) ? 'CHEST' : 'STORAGE BOX';
         this.held = null;
+        this.trashHover = false;
         this.cells = [];
     }
 
     create ()
     {
+        const width = GRID_WIDTH + 40;
         const height = this.chest ? 2 * GRID_HEIGHT + 150 : GRID_HEIGHT + 130;
-        const { left, top } = this.panel(this.chest ? this.title : 'BACKPACK', GRID_WIDTH + 40, height);
+        const { left, top } = this.panel(this.chest ? this.title : 'BACKPACK', width, height);
+        this.panelRect = { left, top, width, height };
+
         const x0 = left + 20;
         let y = top + 56;
 
@@ -72,8 +94,25 @@ export class Inventory extends Overlay
         }
         this.grid('bag', INVENTORY_SIZE, x0, y);
 
-        this.hint = this.add.text(left + (GRID_WIDTH + 40) / 2, top + height - 22, '', { ...OVERLAY_TEXT, fontSize: 14 })
+        this.buildTrashSlot(left + width + 12, y + GRID_HEIGHT - TRASH_SIZE);
+
+        this.cursorIcon = this.add.image(0, 0, TextureKey.Items).setScale(2).setAlpha(0.9).setDepth(50).setVisible(false);
+        this.cursorCount = this.add.text(0, 0, '', {
+            ...OVERLAY_TEXT, fontSize: 13, stroke: '#000000', strokeThickness: 3
+        }).setOrigin(1, 1).setDepth(51).setVisible(false);
+
+        this.hint = this.add.text(left + width / 2, top + height - 22, '', { ...OVERLAY_TEXT, fontSize: 13 })
             .setOrigin(0.5);
+
+        this.input.on('pointermove', (pointer: Input.Pointer) => this.positionCursor(pointer.x, pointer.y));
+        this.input.on('pointerdown', (pointer: Input.Pointer, over: GameObjects.GameObject[]) =>
+        {
+            if (over.length > 0 || !this.held) { return; }
+            if (!this.inRect(pointer.x, pointer.y, this.panelRect) && !this.inRect(pointer.x, pointer.y, this.trashRect))
+            {
+                this.dropHeld();
+            }
+        });
 
         this.closeOnKey(this.chest ? 'e' : 'i');
         this.describe(null);
@@ -94,6 +133,7 @@ export class Inventory extends Overlay
                 this.click({ side, index }, pointer.rightButtonDown() || event.shiftKey);
             });
             zone.on('pointerover', () => this.describe({ side, index }));
+            zone.on('pointerout', () => { if (!this.trashHover) { this.describe(null); } });
 
             const icon = this.add.image(x + SIZE / 2, y + SIZE / 2, TextureKey.Items).setScale(2).setVisible(false);
             const count = this.add.text(x + SIZE - 3, y + SIZE - 1, '', {
@@ -104,9 +144,73 @@ export class Inventory extends Overlay
         }
     }
 
+    private buildTrashSlot (x: number, y: number)
+    {
+        this.trashRect = { left: x, top: y, width: TRASH_SIZE, height: TRASH_SIZE };
+        this.trashGfx = this.add.graphics();
+        this.trashLabel = this.add.text(x + TRASH_SIZE / 2, y + TRASH_SIZE + 8, 'TRASH', {
+            ...OVERLAY_TEXT, fontSize: 11, color: '#9aa0b8'
+        }).setOrigin(0.5, 0);
+
+        const zone = this.add.zone(x, y, TRASH_SIZE, TRASH_SIZE).setOrigin(0).setInteractive({ useHandCursor: true });
+        zone.on('pointerover', () =>
+        {
+            this.trashHover = true;
+            this.drawTrash();
+            this.describeTrash();
+        });
+        zone.on('pointerout', () =>
+        {
+            this.trashHover = false;
+            this.drawTrash();
+            this.describe(null);
+        });
+        zone.on('pointerdown', () => this.trashHeld());
+    }
+
+    private drawTrash ()
+    {
+        const { left: x, top: y, width: w, height: h } = this.trashRect;
+        const heldSlot = this.held ? this.slot(this.held) : null;
+        const armed = !!heldSlot && canDiscard(heldSlot.id);
+        const blocked = !!heldSlot && !canDiscard(heldSlot.id);
+        const hot = this.trashHover && armed;
+
+        this.trashGfx.clear();
+        this.trashGfx.fillStyle(hot ? 0x3b1d24 : 0x14161f, 0.97);
+        this.trashGfx.fillRoundedRect(x, y, w, h, 8);
+        this.trashGfx.lineStyle(hot ? 2 : 2, hot ? 0xff6b6b : armed ? 0xc0504d : blocked && this.trashHover ? 0x6b6f85 : 0x4b516b, 1);
+        this.trashGfx.strokeRoundedRect(x, y, w, h, 8);
+
+        // Simple trash can silhouette: lid lifts slightly when hovering with a discardable stack.
+        const cx = x + w / 2;
+        const cy = y + h / 2 + 2;
+        const ink = hot ? 0xff8585 : armed ? 0xe08a8a : 0x9aa0b8;
+        const lift = hot ? 4 : 0;
+
+        this.trashGfx.fillStyle(ink, 1);
+        // Handle and lid
+        this.trashGfx.fillRect(cx - 4, cy - 15 - lift, 8, 2);
+        this.trashGfx.fillRect(cx - 11, cy - 12 - lift, 22, 3);
+        // Bin body
+        this.trashGfx.lineStyle(2, ink, 1);
+        this.trashGfx.strokeRoundedRect(cx - 9, cy - 7, 18, 20, 2);
+        // Vertical ribs
+        this.trashGfx.lineBetween(cx - 4, cy - 3, cx - 4, cy + 9);
+        this.trashGfx.lineBetween(cx, cy - 3, cx, cy + 9);
+        this.trashGfx.lineBetween(cx + 4, cy - 3, cx + 4, cy + 9);
+
+        this.trashLabel.setColor(hot ? '#ff8585' : armed ? '#e08a8a' : '#9aa0b8');
+    }
+
     private slot ({ side, index }: SlotRef): Readonly<Slot> | null
     {
         return (side === 'chest' ? this.chest![index] : hotbar.slots[index]) ?? null;
+    }
+
+    private takeSlot ({ side, index }: SlotRef): Slot | null
+    {
+        return side === 'chest' ? takeStack(this.chest!, index) : hotbar.takeAt(index);
     }
 
     private click (ref: SlotRef, quick: boolean)
@@ -129,6 +233,70 @@ export class Inventory extends Overlay
         sfx.play('select');
         this.refresh();
         this.describe(ref);
+    }
+
+    private trashHeld ()
+    {
+        if (!this.held)
+        {
+            this.describeTrash();
+            return;
+        }
+
+        const slot = this.slot(this.held);
+        if (!slot)
+        {
+            this.held = null;
+            this.refresh();
+            return;
+        }
+
+        const item = getItem(slot.id);
+        if (!canDiscard(slot.id))
+        {
+            sfx.play('deny');
+            this.hint.setText(`Can't delete ${item?.name ?? slot.id}`);
+            return;
+        }
+
+        this.takeSlot(this.held);
+        this.held = null;
+        sfx.play('ship');
+        this.refresh();
+        const qty = slot.count > 1 ? ` x${slot.count}` : '';
+        this.hint.setText(`Deleted ${item?.name ?? slot.id}${qty}`);
+    }
+
+    private dropHeld ()
+    {
+        if (!this.held) { return; }
+
+        const slot = this.slot(this.held);
+        if (!slot)
+        {
+            this.held = null;
+            this.refresh();
+            return;
+        }
+
+        const item = getItem(slot.id);
+        if (!canDiscard(slot.id))
+        {
+            sfx.play('deny');
+            this.hint.setText(`Can't drop ${item?.name ?? slot.id}`);
+            return;
+        }
+
+        const taken = this.takeSlot(this.held);
+        this.held = null;
+        if (taken)
+        {
+            (this.scene.get(SceneKey.Game) as Game).dropItem(taken);
+            sfx.play('select');
+            const qty = taken.count > 1 ? ` x${taken.count}` : '';
+            this.hint.setText(`Dropped ${item?.name ?? taken.id}${qty}`);
+        }
+        this.refresh();
     }
 
     private move (from: SlotRef, to: SlotRef)
@@ -171,7 +339,33 @@ export class Inventory extends Overlay
 
         this.hint.setText(item
             ? `${item.name}${worth}`
-            : 'Click a stack, then where to put it.  Right-click: send across.  ESC: close');
+            : 'Click: move  •  Right-click: send across  •  Trash: delete  •  Click outside: drop');
+    }
+
+    private describeTrash ()
+    {
+        const heldSlot = this.held ? this.slot(this.held) : null;
+        if (!heldSlot)
+        {
+            this.hint.setText('Trash: click an item, then click here to delete it');
+            return;
+        }
+        const item = getItem(heldSlot.id);
+        const qty = heldSlot.count > 1 ? ` x${heldSlot.count}` : '';
+        this.hint.setText(canDiscard(heldSlot.id)
+            ? `Click to delete ${item?.name ?? heldSlot.id}${qty}`
+            : `Can't delete ${item?.name ?? heldSlot.id}`);
+    }
+
+    private positionCursor (x: number, y: number)
+    {
+        this.cursorIcon.setPosition(x, y);
+        this.cursorCount.setPosition(x + 18, y + 18);
+    }
+
+    private inRect (x: number, y: number, r: Rect): boolean
+    {
+        return x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height;
     }
 
     private refresh ()
@@ -189,9 +383,25 @@ export class Inventory extends Overlay
             this.frames.lineStyle(held ? 3 : 1, held ? 0x4dd0ff : selected ? 0xffe066 : 0x3a4058, 1);
             this.frames.strokeRoundedRect(cell.x, cell.y, SIZE, SIZE, 6);
 
-            cell.icon.setVisible(!!slot);
+            cell.icon.setVisible(!!slot).setAlpha(held ? 0.35 : 1);
             if (slot) { cell.icon.setFrame(slot.id); }
-            cell.count.setText(slot && getItem(slot.id)?.kind !== 'tool' ? String(slot.count) : '');
+            cell.count.setText(slot && getItem(slot.id)?.kind !== 'tool' ? String(slot.count) : '').setAlpha(held ? 0.35 : 1);
         }
+
+        const heldSlot = this.held ? this.slot(this.held) : null;
+        if (heldSlot)
+        {
+            this.cursorIcon.setFrame(heldSlot.id).setVisible(true);
+            const showCount = getItem(heldSlot.id)?.kind !== 'tool';
+            this.cursorCount.setText(showCount ? String(heldSlot.count) : '').setVisible(showCount);
+            this.positionCursor(this.input.activePointer.x, this.input.activePointer.y);
+        }
+        else
+        {
+            this.cursorIcon.setVisible(false);
+            this.cursorCount.setVisible(false);
+        }
+
+        this.drawTrash();
     }
 }

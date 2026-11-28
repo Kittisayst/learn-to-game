@@ -1,6 +1,6 @@
 import { HOTBAR_SIZE, INVENTORY_SIZE } from '../config.ts';
 import { getItem, type ItemDef } from '../items/items.ts';
-import { addTo, copyContainer, moveStack, slotFor, type Container, type Slot } from './containers.ts';
+import { addTo, copyContainer, moveStack, slotFor, takeStack, type Container, type Slot } from './containers.ts';
 
 export type { Slot };
 
@@ -85,15 +85,18 @@ export const hotbar = {
         emit();
     },
 
+    /** Take the whole stack at `index` out of the inventory. */
+    takeAt (index: number): Slot | null
+    {
+        const slot = takeStack(slots, index);
+        if (slot) { emit(); }
+        return slot;
+    },
+
     /** Take the whole selected stack out of the inventory. */
     takeSelected (): Slot | null
     {
-        const slot = slots[selected];
-        if (!slot) { return null; }
-
-        slots[selected] = null;
-        emit();
-        return slot;
+        return this.takeAt(selected);
     },
 
     /** How many of an item are carried, over all slots. */

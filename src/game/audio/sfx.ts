@@ -21,6 +21,8 @@ export const SOUNDS = {
     select: { vary: true, layers: [tone('square', 880, 0.04, 0.05)] },
     step: { vary: true, layers: [noise('lowpass', 450, 0.05, 0.3)] },
     swing: { vary: true, layers: [noise('bandpass', 600, 0.12, 0.6, { to: 1800, q: 1 })] },
+    dodge: { vary: true, layers: [noise('bandpass', 500, 0.18, 0.5, { to: 2400, q: 0.9 }), noise('lowpass', 700, 0.08, 0.25, { at: 0.02 })] },
+    dodged: { layers: [tone('triangle', 880, 0.08, 0.14, { to: 1175 }), tone('triangle', 1319, 0.14, 0.14, { at: 0.06 })] },
     till: { vary: true, layers: [tone('sine', 140, 0.12, 0.4, { to: 60 }), noise('lowpass', 900, 0.14, 0.3)] },
     water: { vary: true, layers: [noise('bandpass', 1800, 0.35, 0.3, { to: 900, q: 0.8 }), noise('highpass', 3000, 0.25, 0.08, { at: 0.05 })] },
     break: { vary: true, layers: [tone('triangle', 320, 0.1, 0.28, { to: 90 }), noise('highpass', 1500, 0.08, 0.25)] },

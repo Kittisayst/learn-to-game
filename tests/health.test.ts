@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { BEE_STING, HIVE_DAYS, HIVE_RETURN_DAYS } from '../src/game/items/hazards.ts';
 import { ITEMS } from '../src/game/items/items.ts';
+import { debugStore } from '../src/game/debug/debugStore.ts';
+import { energy } from '../src/game/state/energy.ts';
 import { growth } from '../src/game/state/growth.ts';
 import { faintFine, health } from '../src/game/state/health.ts';
 import { hives } from '../src/game/state/hives.ts';
@@ -75,6 +77,25 @@ describe('health', () =>
         saveGame.load(parseSave(raw)!);
         assert.equal(health.value, 37);
         assert.equal(hives.isRipe('farm', 10, 10, 4), false);
+    });
+
+    test('god mode prevents losing health and energy', () =>
+    {
+        debugStore.setState({ godMode: true });
+        try
+        {
+            assert.equal(health.damage(50), 0);
+            assert.equal(health.lose(25), 0);
+            assert.equal(health.value, 100);
+
+            energy.spend('axe');
+            energy.spend('pickaxe');
+            assert.equal(energy.value, 100);
+        }
+        finally
+        {
+            debugStore.setState({ godMode: false });
+        }
     });
 });
 

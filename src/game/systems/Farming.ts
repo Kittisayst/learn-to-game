@@ -35,7 +35,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench';
 
 export interface Outcome
 {
@@ -107,6 +107,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
             return thing.empty ? does('pickup', `Picked up the ${thing.name}`) : nothing('Empty the chest first');
         }
         if (thing.item === 'chest') { return does('open', 'Chest'); }
+        if (thing.item === 'workbench') { return does('workbench', 'Workbench'); }
         if (tile.fire)
         {
             // Wood in hand feeds the fire; anything else means cooking (or being told it is out).

@@ -44,7 +44,8 @@ export const MS_PER_TEN_MINUTES = 7000; // real time, as in Stardew (a full day 
 export const GameEvent = {
     Toast: 'game-toast', // Game -> UI: (text: string)
     Hurt: 'game-hurt', // Game -> UI: (health lost: number)
-    Struck: 'game-struck', // Game -> UI: (world x, world y, damage done to a beast)
+    Struck: 'game-struck', // Game -> UI: (world x, world y, damage, tag?: 'crit' | 'finisher')
+    Dodged: 'game-dodged', // Game -> UI: a blow was rolled out of the way
 } as const;
 
 export const SceneKey = {
@@ -89,6 +90,10 @@ export const TextureKey = {
     Torch: 'torch',
     /** Campfire frames: out (0), burning (1 to 3). */
     Campfire: 'campfire',
+    /** Detailed carpenter's workbench sprite (18x24, anchored at foot). */
+    Workbench: 'workbench',
+    /** Atlas of large natural resources (rock_big, bush_big). */
+    Props: 'props',
     /** Beehive frames: empty (0), full of honey (1). */
     Hive: 'hive',
     /** Atlas of dangerous animals, facing left. */

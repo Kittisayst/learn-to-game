@@ -14,9 +14,20 @@ import { growth } from '../state/growth';
 import { hotbar } from '../state/hotbar';
 import { progress } from '../state/progress';
 import { stats } from '../state/stats';
+import { settings } from '../state/settings';
 import type { Level } from '../world/Level';
 import type { Beasts, Prey } from './Beasts';
-import { IMPACT_AT, popItem, swingTool, thrust } from './Effects';
+import {
+    armCounter,
+    COMBO,
+    consumeCounter,
+    createCombo,
+    hasCounter,
+    nextStep,
+    resetCombo,
+    strikeDamage,
+} from './Combo';
+import { burst, hitStop, IMPACT_AT, popItem, slashArc, swingTool, thrust, thrustTrail } from './Effects';
 import { findPath } from './Pathfinder';
 import { FACING_VECTORS, facingFromVector } from './Targeting';
 
@@ -27,6 +38,7 @@ export class Combat
 {
     private target: Prey | null = null;
     private since = 0;
+    private readonly combo = createCombo();
 
     constructor (
         private readonly scene: Scene,
@@ -90,6 +102,30 @@ export class Combat
         this.target = null;
     }
 
+    /** Called when the player takes a hit: drops the target and breaks any melee combo. */
+    onHurt ()
+    {
+        this.target = null;
+        resetCombo(this.combo);
+    }
+
+    /** Arm a counter-crit after a successful dodge. */
+    armCounter ()
+    {
+        armCounter(this.combo, this.scene.time.now);
+        burst(this.scene, this.player.x, this.player.y - 8, [0xffe066, 0xffffff], 6);
+    }
+
+    get counterReady (): boolean
+    {
+        return hasCounter(this.combo, this.scene.time.now);
+    }
+
+    get comboStep (): number
+    {
+        return this.combo.step;
+    }
+
     update (delta: number)
     {
         const prey = this.target;
@@ -133,29 +169,49 @@ export class Combat
     {
         const weapon = this.weapon!;
         const itemId = hotbar.selectedItem()!.id;
+        const step = nextStep(this.combo, this.scene.time.now, weapon.cooldown);
+        const reverse = step === 2;
+        const heavy = step === COMBO.steps;
+        const critArmed = hasCounter(this.combo, this.scene.time.now);
+
         this.player.lock(weapon.cooldown);
         // Even worn out you can defend yourself.
         energy.spend(itemId === 'axe' || itemId === 'pickaxe' ? 'net' : itemId);
         const pose = { x: this.player.x, y: this.player.y, facing: this.player.facing, itemId, duration: weapon.cooldown };
-        (weapon.style === 'thrust' ? thrust : swingTool)(this.scene, pose);
+        if (weapon.style === 'thrust') { thrust(this.scene, pose); }
+        else { swingTool(this.scene, pose, reverse); }
         sfx.play('swing');
 
         this.scene.time.delayedCall(weapon.cooldown * IMPACT_AT, () =>
         {
+            const vfxPose = { ...pose, x: this.player.x, y: this.player.y };
+            if (weapon.style === 'thrust') { thrustTrail(this.scene, vfxPose, { heavy, crit: critArmed }); }
+            else { slashArc(this.scene, vfxPose, { reverse, heavy, crit: critArmed }); }
+
             const struck = aimed && this.beasts.alive(aimed)
                 && PMath.Distance.Between(this.player.x, this.player.y, aimed.mind.x, aimed.mind.y) <= weapon.reach + TILE_SIZE / 2
                 ? aimed
                 : this.ahead();
-            if (struck) { this.land(struck, weapon); }
+            if (struck) { this.land(struck, weapon, step); }
         });
     }
 
-    private land (prey: Prey, weapon: WeaponDef)
+    private land (prey: Prey, weapon: WeaponDef, step: number)
     {
-        const damage = attackDamage(weapon, progress.stat('strength'));
+        const counter = consumeCounter(this.combo, this.scene.time.now);
+        const base = attackDamage(weapon, progress.stat('strength'));
+        const { damage, crit, finisher } = strikeDamage(base, step, counter);
         const { x, y } = prey.mind;
         sfx.play('thud');
-        EventBus.emit(GameEvent.Struck, x, y - 14, damage);
+        if (crit) { sfx.play('dodged', 0.8); }
+        const sparks = crit ? [0xffe066, 0xffffff, 0xffb347] : finisher ? [0xffb347, 0xf4ead2, 0xff8a7a] : [0xf4ead2, 0xff8a7a];
+        burst(this.scene, x, y - 6, sparks, crit ? 10 : finisher ? 8 : 6);
+        if (!settings.reduceMotion)
+        {
+            hitStop(this.scene, crit ? 68 : finisher ? 60 : 48);
+            this.scene.cameras.main.shake(crit ? 115 : finisher ? 100 : 85, crit ? 0.0034 : finisher ? 0.0028 : 0.0022);
+        }
+        EventBus.emit(GameEvent.Struck, x, y - 14, damage, crit ? 'crit' : finisher ? 'finisher' : undefined);
         if (!this.beasts.strike(prey, damage)) { return; }
 
         const got: string[] = [];

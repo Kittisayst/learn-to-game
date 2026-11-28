@@ -15,6 +15,8 @@ import { XP } from '../src/game/items/xp.ts';
 import forest from '../src/game/maps/forest.json' with { type: 'json' };
 import { TOOL_COST } from '../src/game/state/energy.ts';
 import { LEVELS, UPGRADABLE } from '../src/game/state/upgrades.ts';
+import { COMBO } from '../src/game/systems/Combo.ts';
+import { DODGE } from '../src/game/systems/Dodge.ts';
 
 type Row = Record<string, string>;
 
@@ -167,6 +169,26 @@ describe('docs/game stays true to the code', () =>
             assert.equal(Number(row['ພະລັງ']), item(row.id).energy, row.id);
             assert.equal(row['ຂາຍ'], gold(item(row.id).sellPrice), row.id);
             assert.equal(Number(row.XP), XP.egg, row.id);
+        }
+    });
+
+    test('the dodge roll', () =>
+    {
+        const rows = table('combat.md', 'dodge');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(DODGE)));
+        for (const row of rows)
+        {
+            assert.equal(Number(row['ຄ່າ']), DODGE[row.id as keyof typeof DODGE], row.id);
+        }
+    });
+
+    test('melee combo and counter-crit', () =>
+    {
+        const rows = table('combat.md', 'combo');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(COMBO)));
+        for (const row of rows)
+        {
+            assert.equal(Number(row['ຄ່າ']), COMBO[row.id as keyof typeof COMBO], row.id);
         }
     });
 });

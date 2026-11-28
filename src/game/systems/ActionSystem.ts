@@ -46,7 +46,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -94,6 +94,7 @@ export interface ActionHooks
     /** Something has hurt the player (damage before defense). */
     hurt: (damage: number) => void;
     openChest: (tx: number, ty: number) => void;
+    openWorkbench: (tx: number, ty: number) => void;
     fishing: Fishing;
     hens: Hens;
     net: NetCatching;
@@ -282,9 +283,11 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | 'campfire' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | 'campfire' | 'workbench' | null
     {
-        if (placed.at(this.level.name, tx, ty)?.item === 'campfire') { return 'campfire'; }
+        const thing = placed.at(this.level.name, tx, ty)?.item;
+        if (thing === 'campfire') { return 'campfire'; }
+        if (thing === 'workbench') { return 'workbench'; }
         const standing = this.level.tileInfo(tx, ty)?.objects;
         if (standing === 'gate' || standing === 'gate_open') { return 'gate'; }
         const building = this.level.buildingAt(tx, ty)?.type;
@@ -293,7 +296,7 @@ export class ActionSystem
         if (building === 'blacksmith') { return 'smith'; }
         const objects = this.level.tileInfo(tx, ty)?.objects;
         if (objects === 'shop_stall') { return 'shop'; }
-        return objects === 'storage_box' || placed.at(this.level.name, tx, ty)?.item === 'chest' ? 'box' : null;
+        return objects === 'storage_box' || thing === 'chest' ? 'box' : null;
     }
 
     private open (tx: number, ty: number)
@@ -317,6 +320,12 @@ export class ActionSystem
         {
             const why = this.cook(tx, ty);
             if (why) { this.toast(why); }
+            return;
+        }
+        if (kind === 'workbench')
+        {
+            sfx.play('select');
+            this.hooks.openWorkbench(tx, ty);
             return;
         }
         if (kind === 'shop' || kind === 'smith')
@@ -667,6 +676,7 @@ export class ActionSystem
                 break;
 
             case 'open': sfx.play('ship'); break;
+            case 'workbench': sfx.play('select'); break;
             case 'stoke':
                 sfx.play('ignite');
                 burst(this.scene, x, y, [0xf58a2a, 0xffd23e, 0xd9432f], 10);
@@ -698,6 +708,7 @@ export class ActionSystem
             case 'shop': return this.visit('shop', tx, ty);
             case 'smith': return this.visit('smith', tx, ty);
             case 'open': this.hooks.openChest(tx, ty); break;
+            case 'workbench': this.hooks.openWorkbench(tx, ty); break;
             case 'cook': return this.cook(tx, ty);
             case 'stoke': return this.stoke(tx, ty);
             case 'honey': return this.takeHoney(tx, ty);

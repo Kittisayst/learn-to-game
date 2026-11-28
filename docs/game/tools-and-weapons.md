@@ -38,8 +38,10 @@
 | id | ເຄື່ອງມື | ຄັ້ງ | ໄດ້ | ຈຳນວນ | ເກີດຄືນ (ມື້) | XP |
 |---|---|---|---|---|---|---|
 | `tree_trunk` | `axe` | 4 | `wood` | 3–5 | 7 | 12 |
-| `rock` | `pickaxe` | 3 | `stone` | 1–3 | 5 | 8 |
-| `bush` | `scythe` | 2 | `fiber` | 2–3 | 4 | 4 |
+| `rock` | `pickaxe` | 2 | `stone` | 1–2 | 4 | 5 |
+| `rock_big` | `pickaxe` | 5 | `stone` | 4–6 | 7 | 12 |
+| `bush` | `scythe` | 1 | `fiber` | 1–2 | 3 | 2 |
+| `bush_big` | `scythe` | 3 | `fiber` | 4–6 | 6 | 6 |
 | `tall_grass` | `scythe` | 1 | `fiber` | 0–1 | 3 | 1 |
 | `poison_grass` | `scythe` | 1 | `fiber` | 0–0 | 3 | 1 |
 

@@ -91,6 +91,7 @@ export const ITEMS = {
 
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
+    workbench:    { id: 'workbench',    name: 'Workbench',    kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'workbench', buyPrice: 400 },
     sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },
     fence:        { id: 'fence',        name: 'Wood Fence',   kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence', buyPrice: 15 },
     hard_fence:   { id: 'hard_fence',   name: 'Hardwood Fence', kind: 'placeable', color: 0xdd9430, useMs: 150, tile: 'fence_hard', buyPrice: 40 },

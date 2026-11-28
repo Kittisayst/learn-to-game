@@ -1,5 +1,8 @@
-// Crafting recipes. Pure data plus the one rule for making them (no Phaser).
+// Crafting recipes. Pure data plus the rules for making them (no Phaser).
+import { copyContainer, type Container } from '../state/containers.ts';
 import { hotbar } from '../state/hotbar.ts';
+import { placed } from '../state/placed.ts';
+import { storage } from '../state/storage.ts';
 
 export interface Recipe
 {
@@ -17,6 +20,7 @@ export const RECIPES: Recipe[] = [
     { item: 'torch', makes: 2, needs: { wood: 1, fiber: 2 }, about: 'A light to carry or stick in the ground.' },
     { item: 'lamp', makes: 1, needs: { wood: 4, stone: 2 }, about: 'Lights the night.' },
     { item: 'chest', makes: 1, needs: { wood: 10 }, about: 'Stores 36 stacks.' },
+    { item: 'workbench', makes: 1, needs: { wood: 15, stone: 5 }, about: 'Crafts using nearby chests too.' },
     { item: 'sprinkler', makes: 1, needs: { stone: 4, wood: 2, fiber: 4 }, about: 'Waters the 4 tiles around it every morning.' },
     { item: 'fence', makes: 2, needs: { wood: 2 }, about: 'Keeps things tidy.' },
     { item: 'stone_fence', makes: 2, needs: { stone: 3 }, about: 'A low dry-stone wall.' },
@@ -26,22 +30,81 @@ export const RECIPES: Recipe[] = [
     { item: 'stone_path', makes: 4, needs: { stone: 2 }, about: 'A path to walk on.' },
 ];
 
-export const canAfford = (recipe: Recipe): boolean =>
-    Object.entries(recipe.needs).every(([item, count]) => hotbar.count(item) >= count);
+/** The 8 tiles surrounding a workbench, in Stardew order (SW -> S -> SE -> W -> E -> NW -> N -> NE). */
+const NEIGHBOURS: readonly [number, number][] = [
+    [-1, 1], [0, 1], [1, 1],
+    [-1, 0],         [1, 0],
+    [-1, -1], [0, -1], [1, -1],
+];
 
-/** Make one batch. Nothing changes if it fails. */
-export function craft (recipe: Recipe): { ok: boolean; message: string }
+/** Live containers of every placed chest or storage box touching (x, y) (including diagonals). */
+export function nearbyChests (map: string, x: number, y: number): Container[]
 {
-    if (!canAfford(recipe)) { return { ok: false, message: 'Not enough materials' }; }
+    const result: Container[] = [];
+    for (const [dx, dy] of NEIGHBOURS)
+    {
+        const box = placed.at(map, x + dx, y + dy)?.contents ?? storage.peek(map, x + dx, y + dy);
+        if (box) { result.push(box); }
+    }
+    return result;
+}
 
-    const before = hotbar.slots.map(slot => (slot ? { ...slot } : null));
+function countIn (container: readonly (Container[number])[], itemId: string): number
+{
+    return container.reduce((sum, slot) => sum + (slot?.id === itemId ? slot.count : 0), 0);
+}
+
+function removeFrom (container: Container, itemId: string, count: number): number
+{
+    let left = count;
+    for (let i = 0; i < container.length && left > 0; i++)
+    {
+        const slot = container[i];
+        if (slot?.id !== itemId) { continue; }
+
+        const taken = Math.min(left, slot.count);
+        left -= taken;
+        container[i] = slot.count > taken ? { id: itemId, count: slot.count - taken } : null;
+    }
+    return count - left;
+}
+
+/** Total of `itemId` across the backpack and any linked containers (e.g. chests beside a workbench). */
+export function countMaterial (itemId: string, extras: readonly Container[] = []): number
+{
+    return extras.reduce((sum, box) => sum + countIn(box, itemId), hotbar.count(itemId));
+}
+
+export const canAfford = (recipe: Recipe, extras: readonly Container[] = []): boolean =>
+    Object.entries(recipe.needs).every(([item, count]) => countMaterial(item, extras) >= count);
+
+/** Make one batch, pulling from the backpack first and then any linked containers. Nothing changes if it fails. */
+export function craft (recipe: Recipe, extras: readonly Container[] = []): { ok: boolean; message: string }
+{
+    if (!canAfford(recipe, extras)) { return { ok: false, message: 'Not enough materials' }; }
+
+    const beforeBag = hotbar.slots.map(slot => (slot ? { ...slot } : null));
+    const beforeExtras = extras.map(box => copyContainer(box, box.length));
     const selected = hotbar.selected;
-    Object.entries(recipe.needs).forEach(([item, count]) => hotbar.remove(item, count));
 
-    // Paying first may free the slot the result needs; undo if there is still no room.
+    for (const [item, count] of Object.entries(recipe.needs))
+    {
+        const fromBag = Math.min(count, hotbar.count(item));
+        if (fromBag > 0) { hotbar.remove(item, fromBag); }
+
+        let left = count - fromBag;
+        for (const box of extras)
+        {
+            if (left === 0) { break; }
+            left -= removeFrom(box, item, left);
+        }
+    }
+
+    // Paying first may free the slot the result needs; undo everything if there is still no room.
     if (!hotbar.add(recipe.item, recipe.makes))
     {
-        hotbar.restore(before, selected);
+        hotbar.restore(beforeBag, selected);
+        extras.forEach((box, i) => box.splice(0, box.length, ...beforeExtras[i]));
         return { ok: false, message: 'Inventory full' };
     }
 

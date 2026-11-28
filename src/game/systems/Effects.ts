@@ -12,6 +12,42 @@ export const IMPACT_AT = WINDUP + STRIKE;
 
 const FX_DEPTH = 11; // just over the player (10), under roofs and tree tops
 
+const hitStopTokens = new WeakMap<Scene, number>();
+
+/**
+ * Brief impact freeze (real-time) so hits feel weighty. Overlapping hits extend cleanly via token,
+ * and scene shutdown always restores physics/tweens.
+ */
+export function hitStop (scene: Scene, durationMs = 48)
+{
+    const next = (hitStopTokens.get(scene) ?? 0) + 1;
+    hitStopTokens.set(scene, next);
+
+    const restore = () =>
+    {
+        if (!scene.sys.isActive()) { return; }
+        scene.physics.world.resume();
+        scene.tweens.resumeAll();
+    };
+
+    if (next === 1)
+    {
+        scene.events.once('shutdown', () =>
+        {
+            hitStopTokens.set(scene, 0);
+            scene.physics.world.resume();
+            scene.tweens.resumeAll();
+        });
+    }
+
+    scene.physics.world.pause();
+    scene.tweens.pauseAll();
+    window.setTimeout(() =>
+    {
+        if (hitStopTokens.get(scene) === next) { restore(); }
+    }, durationMs);
+}
+
 interface Swing
 {
     /** Hand position relative to the player. */
@@ -39,10 +75,12 @@ export interface ToolPose
     duration: number;
 }
 
-/** Swing the held tool's icon in an arc toward the side the player faces. */
-export function swingTool (scene: Scene, pose: ToolPose)
+/** Swing the held tool's icon in an arc toward the side the player faces. `reverse` swings backhand (combo step 2). */
+export function swingTool (scene: Scene, pose: ToolPose, reverse = false)
 {
     const { hand, raised, hit } = SWINGS[pose.facing];
+    const start = reverse ? hit : raised;
+    const end = reverse ? raised : hit;
     const mirrored = pose.facing === 'left';
 
     // The icons are drawn with the grip bottom-left and the head up-right (-45 degrees).
@@ -54,16 +92,101 @@ export function swingTool (scene: Scene, pose: ToolPose)
         .setFlipX(mirrored)
         .setScale(0.8)
         .setDepth(pose.facing === 'up' ? FX_DEPTH - 2 : FX_DEPTH) // behind the player when facing away
-        .setRotation(rotation((raised + hit) / 2));
+        .setRotation(rotation((start + end) / 2));
 
     scene.tweens.chain({
         targets: tool,
         tweens: [
-            { rotation: rotation(raised), duration: pose.duration * WINDUP, ease: 'Sine.easeOut' },
-            { rotation: rotation(hit), duration: pose.duration * STRIKE, ease: 'Quad.easeIn' },
+            { rotation: rotation(start), duration: pose.duration * WINDUP, ease: 'Sine.easeOut' },
+            { rotation: rotation(end), duration: pose.duration * STRIKE, ease: 'Quad.easeIn' },
             { alpha: 0.6, duration: pose.duration * (1 - IMPACT_AT) },
         ],
         onComplete: () => tool.destroy(),
+    });
+}
+
+export interface StrikeVfxOptions
+{
+    reverse?: boolean;
+    heavy?: boolean;
+    crit?: boolean;
+}
+
+/** Crescent slash arc drawn across the weapon's swing path at impact. */
+export function slashArc (scene: Scene, pose: ToolPose, options: StrikeVfxOptions = {})
+{
+    const { reverse = false, heavy = false, crit = false } = options;
+    const baseDeg = { right: 0, down: 90, left: 180, up: -90 }[pose.facing];
+    const baseRad = PMath.DegToRad(baseDeg);
+    const ahead = { x: Math.cos(baseRad), y: Math.sin(baseRad) };
+
+    const cx = pose.x + ahead.x * 4;
+    const cy = pose.y - 6 + ahead.y * 4;
+    const radius = heavy || crit ? 18 : 15;
+    const halfSpan = PMath.DegToRad((heavy || crit ? 135 : 105) / 2);
+    const outer = crit ? 0xffe066 : heavy ? 0xffb347 : 0x9ad1ff;
+    const inner = crit ? 0xffffff : heavy ? 0xfff3c4 : 0xf4f8ff;
+
+    const g = scene.add.graphics({ x: cx, y: cy })
+        .setDepth(pose.facing === 'up' ? FX_DEPTH - 2 : FX_DEPTH + 0.1)
+        .setScale(0.75)
+        .setAlpha(0.95);
+
+    g.lineStyle(heavy || crit ? 4 : 3, outer, 0.85);
+    g.beginPath();
+    g.arc(0, 0, radius, baseRad - halfSpan, baseRad + halfSpan, false);
+    g.strokePath();
+
+    g.lineStyle(1.5, inner, 0.95);
+    g.beginPath();
+    g.arc(0, 0, radius - 1.5, baseRad - halfSpan * 0.85, baseRad + halfSpan * 0.85, false);
+    g.strokePath();
+
+    const sweep = (reverse ? -1 : 1) * 0.28;
+    g.setRotation(-sweep * 0.5);
+
+    scene.tweens.add({
+        targets: g,
+        scale: 1.15,
+        alpha: 0,
+        rotation: sweep * 0.5,
+        duration: heavy || crit ? 180 : 140,
+        ease: 'Quad.easeOut',
+        onComplete: () => g.destroy(),
+    });
+}
+
+/** Tapered piercing streak along a spear thrust at impact. */
+export function thrustTrail (scene: Scene, pose: ToolPose, options: StrikeVfxOptions = {})
+{
+    const { heavy = false, crit = false } = options;
+    const baseDeg = { right: 0, down: 90, left: 180, up: -90 }[pose.facing];
+    const baseRad = PMath.DegToRad(baseDeg);
+    const ahead = { x: Math.cos(baseRad), y: Math.sin(baseRad) };
+
+    const length = heavy || crit ? 26 : 21;
+    const halfW = heavy || crit ? 3 : 2;
+    const outer = crit ? 0xffe066 : heavy ? 0xffb347 : 0x9ad1ff;
+    const inner = crit ? 0xffffff : heavy ? 0xfff3c4 : 0xf4f8ff;
+
+    const g = scene.add.graphics({ x: pose.x + ahead.x * 4, y: pose.y - 6 + ahead.y * 4 })
+        .setRotation(baseRad)
+        .setDepth(pose.facing === 'up' ? FX_DEPTH - 2 : FX_DEPTH + 0.1)
+        .setScale(0.7, 1)
+        .setAlpha(0.95);
+
+    g.fillStyle(outer, 0.85);
+    g.fillTriangle(0, -halfW, 0, halfW, length, 0);
+    g.fillStyle(inner, 0.95);
+    g.fillTriangle(2, -halfW * 0.45, 2, halfW * 0.45, length - 2, 0);
+
+    scene.tweens.add({
+        targets: g,
+        scaleX: 1.15,
+        alpha: 0,
+        duration: heavy || crit ? 170 : 130,
+        ease: 'Quad.easeOut',
+        onComplete: () => g.destroy(),
     });
 }
 

@@ -97,6 +97,10 @@ export class Level implements Grid
     private readonly torches = new Map<string, GameObjects.Image>();
     /** "x,y" -> the campfire drawn on that tile, and whether it burns. */
     private readonly campfires = new Map<string, { sprite: GameObjects.Image; lit: boolean }>();
+    /** "x,y" -> the workbench sprite and its ground shadow. */
+    private readonly workbenches = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
+    /** "x,y" -> large rock / large bush sprite and its ground shadow. */
+    private readonly props = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
     private readonly villagers = new Map<string, TilePoint & { standing: boolean }>();
 
@@ -119,6 +123,7 @@ export class Level implements Grid
         this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
         this.createTrees(scene);
+        this.createProps(scene);
         this.createStalls(scene);
         this.createBuildings(scene);
         this.createFurniture(scene);
@@ -188,6 +193,34 @@ export class Level implements Grid
                     .setDepth(SHADOW_DEPTH + 0.1)
                     .setVisible(false),
             });
+        }));
+    }
+
+    /** Rocks and bushes (small and large): organic sprites with soft ground shadows, sorted with characters. */
+    private createProps (scene: Scene)
+    {
+        const shadows: Record<string, [number, number]> = {
+            rock: [13, 5],
+            bush: [12, 5],
+            rock_big: [24, 8],
+            bush_big: [22, 8],
+        };
+
+        this.data.objects.forEach((row, y) => row.forEach((id, x) =>
+        {
+            const name = TILES[id]?.name;
+            if (!name || !(name in shadows)) { return; }
+
+            this.objectLayer.getTileAt(x, y).setAlpha(0);
+            const center = this.tileCenter(x, y);
+            const foot = (y + 1) * TILE_SIZE;
+            const [sw, sh] = shadows[name];
+            const shadow = scene.add.ellipse(center.x + 1, foot - 2, sw, sh, 0x000000, 0.25)
+                .setDepth(SHADOW_DEPTH);
+            const sprite = scene.add.image(center.x, foot, TextureKey.Props, name)
+                .setOrigin(0.5, 1)
+                .setDepth(actorDepth(center.y));
+            this.props.set(`${x},${y}`, { sprite, shadow });
         }));
     }
 
@@ -642,6 +675,9 @@ export class Level implements Grid
         remains?.stump.setVisible(cleared);
         const clumps = this.grass.get(`${tx},${ty}`);
         clumps?.forEach(clump => clump.setVisible(!cleared));
+        const prop = this.props.get(`${tx},${ty}`);
+        prop?.sprite.setVisible(!cleared);
+        prop?.shadow.setVisible(!cleared);
 
         if (cleared)
         {
@@ -652,7 +688,7 @@ export class Level implements Grid
         {
             this.cleared.delete(`${tx},${ty}`);
             const tile = this.objectLayer.putTileAt(id, tx, ty);
-            if (tree || clumps) { tile.setAlpha(0); }
+            if (tree || clumps || prop) { tile.setAlpha(0); }
         }
     }
 
@@ -669,7 +705,7 @@ export class Level implements Grid
         {
             this.built.set(key, tileName);
             const tile = this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
-            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire') { tile.setAlpha(0); } // drawn as sprites
+            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire' || tileName === 'workbench') { tile.setAlpha(0); } // drawn as sprites
         }
         else if (this.built.delete(key))
         {
@@ -679,6 +715,7 @@ export class Level implements Grid
         this.fences.refresh(tx, ty);
         this.showTorch(tx, ty, tileName === 'torch');
         this.showCampfire(tx, ty, tileName === 'campfire');
+        this.showWorkbench(tx, ty, tileName === 'workbench');
     }
 
     /** Light or put out the campfire standing on a tile. */
@@ -704,6 +741,26 @@ export class Level implements Grid
             .setOrigin(0.5, 1)
             .setDepth(actorDepth(y));
         this.campfires.set(key, { sprite, lit: false });
+    }
+
+    /** Detailed workbench sprite with a soft ground shadow underneath. */
+    private showWorkbench (tx: number, ty: number, standing: boolean)
+    {
+        const key = `${tx},${ty}`;
+        const existing = this.workbenches.get(key);
+        existing?.sprite.destroy();
+        existing?.shadow.destroy();
+        this.workbenches.delete(key);
+        if (!standing) { return; }
+
+        const { x, y } = this.tileCenter(tx, ty);
+        const foot = (ty + 1) * TILE_SIZE;
+        const shadow = this.objectLayer.scene.add.ellipse(x + 1, foot - 2, 18, 6, 0x000000, 0.26)
+            .setDepth(SHADOW_DEPTH);
+        const sprite = this.objectLayer.scene.add.image(x, foot, TextureKey.Workbench)
+            .setOrigin(0.5, 1)
+            .setDepth(actorDepth(y));
+        this.workbenches.set(key, { sprite, shadow });
     }
 
     /** A torch is a sprite sorted with the characters, so one can walk behind it. */

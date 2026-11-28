@@ -107,6 +107,11 @@ export class Beasts
                 sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl');
                 this.hurt(actor.def.damage, { x: actor.mind.x, y: actor.mind.y });
             }
+            else if (before !== 'windup' && actor.mind.mode === 'windup')
+            {
+                // Quiet warning sound as a snake coils or a dhole crouches to bite.
+                sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl', 0.75);
+            }
             else if (before === 'idle' && actor.mind.mode !== 'idle')
             {
                 sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl', 0.6);
@@ -197,10 +202,11 @@ export class Beasts
     private draw (actor: Actor)
     {
         const { mind, def, sprite, shadow, bar } = actor;
-        const moving = mind.mode !== 'rest' && mind.mode !== 'aim';
+        const moving = mind.mode !== 'rest' && mind.mode !== 'aim' && mind.mode !== 'windup';
         const pace = mind.mode === 'idle' ? 360 : 150;
-        // A boar pawing the ground shakes before it goes.
-        const shake = mind.mode === 'aim' ? Math.sin(this.scene.time.now / 30) : 0;
+        // A boar pawing the ground or a biter coiling/crouching shakes before it strikes.
+        const telegraph = mind.mode === 'aim' || mind.mode === 'windup';
+        const shake = telegraph ? Math.sin(this.scene.time.now / 30) : 0;
 
         sprite.setFrame(`${def.id}_${moving && Math.floor(this.scene.time.now / pace) % 2 ? 'b' : 'a'}`)
             .setPosition(mind.x + shake, mind.y)
@@ -209,11 +215,13 @@ export class Beasts
         shadow.setPosition(mind.x, mind.y + 1);
 
         bar.clear().setDepth(actorDepth(mind.y) + 0.000001);
-        if (mind.mode === 'aim')
+        if (telegraph)
         {
-            // The warning mark: get out of the way.
+            // The warning mark: dodge or step out of reach.
             bar.fillStyle(0x2a1c26).fillRect(mind.x - 2, mind.y - 26, 4, 9);
-            bar.fillStyle(0xf2c94c).fillRect(mind.x - 1, mind.y - 25, 2, 4).fillRect(mind.x - 1, mind.y - 20, 2, 2);
+            bar.fillStyle(mind.mode === 'windup' ? 0xff7a6b : 0xf2c94c)
+                .fillRect(mind.x - 1, mind.y - 25, 2, 4)
+                .fillRect(mind.x - 1, mind.y - 20, 2, 2);
         }
         if (mind.health < def.health)
         {

@@ -4,6 +4,7 @@ import { Math as PMath, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GameEvent, TILE_SIZE } from '../config';
+import { debugStore } from '../debug/debugStore';
 import type { Player } from '../entities/Player';
 import { BEE_SMOKE, BEE_STING, HIVE_TERRITORY, POISON } from '../items/hazards';
 import { clock } from '../state/clock';
@@ -44,7 +45,7 @@ export class Wilds
     {
         const { x, y } = this.level.worldToTile(this.player.x, this.player.y);
         const inGrass = this.level.poisonAt(x, y);
-        if (inGrass && !this.wasInGrass && this.poison === 0)
+        if (inGrass && !this.wasInGrass && this.poison === 0 && !debugStore.getState().godMode)
         {
             this.poison = POISON.ticks;
             this.next = POISON.ms / POISON.ticks;

@@ -16,6 +16,12 @@ export const storage = {
         return box;
     },
 
+    /** The box at a tile if one has been opened/stored there, without creating an empty entry. */
+    peek (map: string, x: number, y: number): Container | null
+    {
+        return boxes.get(`${map}:${x},${y}`) ?? null;
+    },
+
     snapshot (): Record<string, Container>
     {
         return Object.fromEntries([...boxes].map(([key, box]) => [key, copyContainer(box, CHEST_SIZE)]));

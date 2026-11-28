@@ -1,6 +1,9 @@
 // Which tile does a tool act on? Pure functions (no Phaser) so they're easy to test under Node.
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
+export type Facing8 = Facing | 'down_left' | 'down_right' | 'up_left' | 'up_right';
+
+const OCTANTS: readonly Facing8[] = ['right', 'down_right', 'down', 'down_left', 'left', 'up_left', 'up', 'up_right'];
 
 export const FACING_VECTORS: Record<Facing, { x: number; y: number }> = {
     up: { x: 0, y: -1 },
@@ -8,6 +11,17 @@ export const FACING_VECTORS: Record<Facing, { x: number; y: number }> = {
     left: { x: -1, y: 0 },
     right: { x: 1, y: 0 },
 };
+
+/**
+ * Nearest of the 8 compass directions for a vector. A zero vector keeps `fallback`.
+ */
+export function facing8FromVector (dx: number, dy: number, fallback: Facing8): Facing8
+{
+    if (dx === 0 && dy === 0) { return fallback; }
+
+    const octant = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+    return OCTANTS[octant];
+}
 
 /**
  * Dominant axis of a vector. A zero vector keeps `fallback`. On an exact diagonal, keep `fallback` only if it

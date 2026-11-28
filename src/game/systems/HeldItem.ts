@@ -34,9 +34,9 @@ export class HeldItem
         this.icon.setVisible(shown);
         if (!item || !shown) { return; }
 
-        const { x, y, facing } = this.player;
+        const { x, y, look } = this.player;
         const stepping = Number(this.player.frame.name) % 3 !== 0; // columns: stand, step A, step B
-        const pose = heldPose(item, facing, stepping);
+        const pose = heldPose(item, look, stepping);
 
         // The torch has its own sheet, for the flame.
         if (item.id === 'torch')

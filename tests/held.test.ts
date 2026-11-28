@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { heldPose } from '../src/game/entities/held.ts';
 import { ITEMS } from '../src/game/items/items.ts';
+import { facing8FromVector } from '../src/game/systems/Targeting.ts';
 
 const { hoe, axe, watering_can: can, turnip, torch } = ITEMS;
 
@@ -50,5 +51,33 @@ describe('the thing in hand', () =>
     test('dips with the body on a step', () =>
     {
         assert.equal(heldPose(axe, 'down', true).y, heldPose(axe, 'down', false).y + 1);
+    });
+
+    test('supports diagonal facings on the matching side and depth', () =>
+    {
+        assert.ok(heldPose(hoe, 'down_right', false).x > 0);
+        assert.equal(heldPose(hoe, 'down_right', false).behind, false);
+        assert.ok(heldPose(hoe, 'down_left', false).x < 0);
+        assert.equal(heldPose(hoe, 'down_left', false).behind, false);
+        assert.ok(heldPose(hoe, 'up_right', false).x > 0);
+        assert.equal(heldPose(hoe, 'up_right', false).behind, true);
+        assert.ok(heldPose(hoe, 'up_left', false).x < 0);
+        assert.equal(heldPose(hoe, 'up_left', false).behind, true);
+    });
+});
+
+describe('facing8FromVector', () =>
+{
+    test('maps all 8 compass vectors and preserves fallback on zero', () =>
+    {
+        assert.equal(facing8FromVector(1, 0, 'down'), 'right');
+        assert.equal(facing8FromVector(1, 1, 'down'), 'down_right');
+        assert.equal(facing8FromVector(0, 1, 'right'), 'down');
+        assert.equal(facing8FromVector(-1, 1, 'down'), 'down_left');
+        assert.equal(facing8FromVector(-1, 0, 'down'), 'left');
+        assert.equal(facing8FromVector(-1, -1, 'down'), 'up_left');
+        assert.equal(facing8FromVector(0, -1, 'down'), 'up');
+        assert.equal(facing8FromVector(1, -1, 'down'), 'up_right');
+        assert.equal(facing8FromVector(0, 0, 'up_left'), 'up_left');
     });
 });

@@ -1,7 +1,7 @@
 // Dangerous animals: what they decide, what weapons do to them and what they leave.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { createBeast, stepBeast, strike, type Beast, type Ground } from '../src/game/beasts/brain.ts';
+import { BITE_REACH, createBeast, stepBeast, strike, WINDUP_MS, type Beast, type Ground } from '../src/game/beasts/brain.ts';
 import { BEASTS, isOut } from '../src/game/beasts/species.ts';
 import { getItem } from '../src/game/items/items.ts';
 import { attackDamage, getWeapon, rollDrops, WEAPONS } from '../src/game/items/weapons.ts';
@@ -63,6 +63,25 @@ describe('beasts', () =>
         assert.equal(isOut(BEASTS.dhole, 12 * 60), false);
         assert.equal(isOut(BEASTS.dhole, 20 * 60), true);
         assert.equal(isOut(BEASTS.boar, 12 * 60), true);
+    });
+
+    test('snakes and dholes telegraph their bite so the player has time to dodge away', () =>
+    {
+        for (const id of ['snake', 'dhole'] as const)
+        {
+            const beast = createBeast(BEASTS[id], { x: 0, y: 0 });
+            // Approach within bite range: enters windup without biting on that tick.
+            assert.equal(run(beast, id, open(10, 0), 200), false, `${id} should not bite instantly`);
+            assert.equal(beast.mode, 'windup');
+
+            // Dodging out of reach during windup makes the bite whiff.
+            assert.equal(run(beast, id, open(BITE_REACH + 10, 0), WINDUP_MS), false, `${id} bite should miss`);
+            assert.equal(beast.mode, 'rest');
+
+            // Standing still in range lets the bite land after windup.
+            const standing = createBeast(BEASTS[id], { x: 0, y: 0 });
+            assert.equal(run(standing, id, open(10, 0), 500), true, `${id} should bite if not dodged`);
+        }
     });
 });
 

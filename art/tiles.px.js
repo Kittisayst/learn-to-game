@@ -95,13 +95,15 @@ draw("tree_trunk", full,
     poly([2, 0, 14, 0, 15, 7, 1, 7], "G"), poly([8, 0, 14, 0, 15, 7, 8, 7], "e"),
     dots("g", [3, 3], [4, 4], [5, 2]), dots("E", [3, 6], [6, 6], [10, 6], [13, 6], [11, 3]))
 
+// Small rock (compact pebble, distinct from rock_big)
 draw("rock", obj,
-    ellipse(7, 8, 6, 5, "s"), ellipse(8, 10, 5, 3, "S"), ellipse(6, 7, 4, 3, "s"),
-    ellipse(5, 5, 2, 1, "t"), dots("S", [9, 5], [10, 6]))
+    ellipse(7, 9, 4, 3, "s"), ellipse(8, 10, 3, 2, "S"), ellipse(6, 8, 3, 2, "s"),
+    px(5, 7, "t"), px(6, 7, "t"), px(9, 9, "S"))
 
+// Small bush (compact leafy tuft, distinct from bush_big)
 draw("bush", obj,
-    circ(7, 8, 6, "G"), circ(4, 6, 3, "g"), circ(9, 5, 3, "g"), circ(7, 10, 3, "e"),
-    dots("l", [3, 5], [4, 4], [8, 3], [9, 3], [6, 7]), dots("e", [11, 9], [3, 10]))
+    circ(7, 9, 4, "G"), circ(5, 8, 2, "g"), circ(9, 8, 2, "g"), circ(7, 10, 2, "e"),
+    dots("l", [5, 7], [8, 6], [6, 8]), dots("e", [9, 10], [5, 11]))
 
 draw("flowers", full,
     vline(3, 9, 4, "e"), vline(11, 7, 4, "e"), vline(7, 12, 3, "e"),
@@ -307,6 +309,24 @@ draw("floor_check", full, rect(0, 0, 16, 16, "x"), rect(0, 0, 8, 8, "C"), rect(8
 draw("floor_dark", full, rect(0, 0, 16, 16, "N"), hline(0, 0, 16, "n"), hline(0, 7, 16, "M"),
     hline(0, 8, 16, "n"), hline(0, 15, 16, "M"), vline(10, 0, 8, "M"), vline(3, 8, 8, "M"))
 
+// a carpenter's workbench: stout wooden bench with tools and a blueprint on top
+draw("workbench", full,
+    rect(0, 3, 16, 6, "k"),
+    rect(1, 4, 14, 4, "m"), hline(1, 4, 14, "x"), hline(1, 7, 14, "N"),
+    // blueprint sheet on the right, hammer head on the left
+    rect(9, 4, 5, 3, "c"), px(10, 5, "b"), px(12, 5, "b"),
+    rect(3, 4, 3, 2, "s"), px(3, 4, "t"), hline(4, 6, 3, "n"),
+    // apron, lower shelf and legs
+    rect(1, 9, 14, 7, "k"),
+    rect(2, 9, 2, 6, "n"), rect(12, 9, 2, 6, "N"),
+    rect(4, 9, 8, 2, "N"), rect(4, 12, 8, 2, "n"), hline(4, 12, 8, "m"),
+    // metal vise on the left edge
+    rect(0, 8, 3, 3, "S"), px(1, 8, "t"))
+
+// stand-ins for large rock and large bush (drawn from props.px.js over these tiles)
+draw("rock_big", obj, ellipse(7, 8, 6, 5, "s"), ellipse(8, 10, 5, 3, "S"), ellipse(5, 5, 2, 1, "t"))
+draw("bush_big", obj, circ(7, 8, 6, "G"), circ(4, 6, 3, "g"), circ(9, 5, 3, "g"), dots("r", [5, 8], [10, 7]))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -326,6 +346,7 @@ const ORDER = [
     "torch", "campfire", "poison_grass", "sign",
     "wall_top", "wall_paper", "wall_skirt", "edge_left", "edge_right", "edge_bottom",
     "mali_top", "mali_paper", "mali_skirt", "kham_top", "kham_paper", "kham_skirt", "floor_check", "floor_dark",
+    "workbench", "rock_big", "bush_big",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

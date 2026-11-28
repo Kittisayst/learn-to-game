@@ -1,6 +1,6 @@
 // Where the thing in hand is drawn, for each side the player faces. Pure (no Phaser) so Node can test it.
 import type { ItemKind } from '../items/items';
-import type { Facing } from '../systems/Targeting';
+import type { Facing8 } from '../systems/Targeting';
 
 /** Item icons are 16px. Tools are held a little smaller; everything else smaller still, to hide less of the body. */
 const TOOL_SCALE = 0.75;
@@ -20,11 +20,15 @@ export interface HeldPose
 }
 
 /** At the waist, on the side of the screen that hand is on. */
-const HANDS: Record<Facing, { x: number; y: number; behind: boolean }> = {
+const HANDS: Record<Facing8, { x: number; y: number; behind: boolean }> = {
     down: { x: 7, y: -3, behind: false },
     left: { x: -8, y: -3, behind: false },
     right: { x: 8, y: -3, behind: false },
     up: { x: -7, y: -4, behind: true },
+    down_left: { x: -7, y: -3, behind: false },
+    down_right: { x: 7, y: -3, behind: false },
+    up_left: { x: -7, y: -4, behind: true },
+    up_right: { x: 7, y: -4, behind: true },
 };
 
 /** Icons drawn pointing left; the others point right. */
@@ -35,7 +39,7 @@ const RAISED: readonly string[] = ['torch'];
 const LIFT = 5;
 
 /** `stepping`: on a walking frame in which the body dips 1px. */
-export function heldPose (item: { id: string; kind: ItemKind }, facing: Facing, stepping: boolean): HeldPose
+export function heldPose (item: { id: string; kind: ItemKind }, facing: Facing8, stepping: boolean): HeldPose
 {
     const hand = HANDS[facing];
     const outward = Math.sign(hand.x);

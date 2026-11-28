@@ -7,6 +7,7 @@ import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { clock } from '../state/clock';
+import type { Slot } from '../state/containers';
 import { energy } from '../state/energy';
 import { isBurning } from '../state/fire';
 import { gates } from '../state/gates';
@@ -20,11 +21,14 @@ import type { ShopId } from '../items/shops';
 import { social } from '../state/social';
 import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
+import { settings } from '../state/settings';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
 import { weather } from '../state/weather';
 import { ActionSystem } from '../systems/ActionSystem';
 import { Critters } from '../systems/Critters';
+import { Drops } from '../systems/Drops';
+import { Dodging } from '../systems/Dodging';
 import { Fishing } from '../systems/Fishing';
 import { Beasts } from '../systems/Beasts';
 import { Bed } from '../systems/Bed';
@@ -37,7 +41,7 @@ import { NetCatching } from '../systems/NetCatching';
 import { Rain } from '../systems/Rain';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
-import { facingFromVector } from '../systems/Targeting';
+import { FACING_VECTORS, facingFromVector } from '../systems/Targeting';
 import { Villagers } from '../systems/Villagers';
 import { popItem } from '../systems/Effects';
 import type { WarpJson } from '../world/MapData';
@@ -80,6 +84,8 @@ export class Game extends Scene
     private combat: Combat;
     private wilds: Wilds;
     private bed: Bed;
+    private drops: Drops;
+    private dodging: Dodging;
     /** Having just got out of bed with the movement keys: no walking until they are let go. */
     private stillRising = false;
     /** A blow just landed: no other can until then. */
@@ -182,8 +188,26 @@ export class Game extends Scene
         this.level.solidLayers.forEach(layer => this.physics.add.collider(this.player, layer));
 
         this.bed = new Bed(this, this.level.bed);
+        this.drops = new Drops(this, this.level, this.player);
         this.villagers = new Villagers(this, this.level, this.player);
         this.hens = new Hens(this, this.level);
+        // Before Fishing: both answer Space, and a press that reels the line in must not also roll.
+        this.dodging = new Dodging(this, this.player, {
+            direction: () =>
+            {
+                const keys = this.controls.direction;
+                return keys.lengthSq() > 0 ? { x: keys.x, y: keys.y } : FACING_VECTORS[this.player.facing];
+            },
+            allowed: () => !this.busy && !this.bed.occupied && !this.fishing.active,
+            interrupt: () =>
+            {
+                this.actions.cancel();
+                this.combat.cancel();
+                this.net.cancel();
+                this.player.clearPath();
+            },
+            onDodged: () => this.combat.armCounter(),
+        });
         this.fishing = new Fishing(this, this.level, this.player);
         new HeldItem(this, this.player, () => this.busy || this.fishing.active || this.bed.occupied);
         this.lighting = new Lighting(this, this.level, this.player);
@@ -238,6 +262,7 @@ export class Game extends Scene
             talk: npcId => this.talk(npcId),
             hail: npcId => this.villagers.hail(npcId),
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
+            openWorkbench: (x, y) => this.openMenu(SceneKey.Crafting, { workbench: { map: this.mapName, x, y } }),
             fishing: this.fishing,
             hens: this.hens,
             net: this.net,
@@ -426,22 +451,26 @@ export class Game extends Scene
     {
         // A moment's grace after each, so that a pack can't finish you at once. Not for what you do to yourself
         // (`own`): every swing at a hive tree stings.
-        if (this.busy || (!own && this.time.now < this.safeUntil)) { return; }
+        if (this.busy || debugStore.getState().godMode) { return; }
+        // Rolled out of the way: nothing lands, and the beast's attack is wasted. Not for what you do to yourself.
+        if (!own && this.dodging.avoids()) { return; }
+        if (!own && this.time.now < this.safeUntil) { return; }
         this.safeUntil = this.time.now + 1000;
 
         if (from)
         {
             const away = Math.atan2(this.player.y - from.y, this.player.x - from.x);
+            this.dodging.cancel();
             this.player.shove(Math.cos(away) * 150, Math.sin(away) * 150, 140);
             this.actions.cancel();
-            this.combat.cancel();
+            this.combat.onHurt();
         }
         this.fishing.cancel();
         const lost = health.damage(damage);
         sfx.play('hurt');
         this.player.setTint(0xff7a6b);
         this.time.delayedCall(220, () => this.player.clearTint());
-        this.cameras.main.shake(140, 0.004);
+        if (!settings.reduceMotion) { this.cameras.main.shake(140, 0.004); }
         EventBus.emit(GameEvent.Hurt, lost);
         if (health.fainted) { this.endDay('faint'); }
     }
@@ -472,6 +501,7 @@ export class Game extends Scene
         this.net.cancel();
         this.player.clearPath();
         this.player.setVelocity(0, 0);
+        this.dodging.cancel();
         this.save();
         // Always pass something: given nothing, Phaser hands the screen the data of the last time again.
         this.scene.launch(key, data ?? {});
@@ -486,6 +516,12 @@ export class Game extends Scene
         this.player.setVelocity(0, 0);
         this.scene.launch(SceneKey.Shop, { shop });
         this.scene.pause();
+    }
+
+    /** Toss an item stack onto the ground near the player (from the backpack or a storage box). */
+    dropItem (slot: Slot)
+    {
+        this.drops.spawn(slot);
     }
 
     /** Save now, unless a fade is in progress (the player may be on a warp or mid-sleep). */
@@ -550,6 +586,7 @@ export class Game extends Scene
             if (this.fishing.isWaiting) { this.fishing.cancel(); }
         }
         if (this.fishing.active) { direction.set(0, 0); } // stand still while a fish is on
+        this.dodging.update();
         this.player.updateMovement(direction);
 
         this.checkWarps();
@@ -567,6 +604,7 @@ export class Game extends Scene
         this.net.update();
         if (!this.busy)
         {
+            this.drops.update(delta, time);
             this.beasts.update(delta);
             this.combat.update(delta);
             this.wilds.update(delta);
@@ -642,6 +680,7 @@ export class Game extends Scene
     private hold ()
     {
         this.busy = true;
+        this.dodging.cancel();
         this.actions.enabled = false;
         this.actions.cancel();
         this.fishing.cancel();

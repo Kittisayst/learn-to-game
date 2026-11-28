@@ -1,5 +1,6 @@
 // The player's health: bees (and later beasts) take it, food and sleep give it back. The most there can be and
 // how much a blow costs come from level and stats (state/stats.ts). Pure: no Phaser.
+import { debugStore } from '../debug/debugStore.ts';
 import { stats } from './stats.ts';
 
 /** How a new day began: in bed, up too late, or after fainting. */
@@ -32,6 +33,7 @@ export const health = {
     /** Take a blow. Returns how much was lost after defense. */
     damage (raw: number): number
     {
+        if (debugStore.getState().godMode) { return 0; }
         const before = value;
         set(value - stats.damageFrom(raw));
         return before - value;
@@ -40,6 +42,7 @@ export const health = {
     /** Lose health that defense does nothing against (poison). */
     lose (amount: number): number
     {
+        if (debugStore.getState().godMode) { return 0; }
         const before = value;
         set(value - amount);
         return before - value;

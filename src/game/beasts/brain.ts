@@ -9,9 +9,9 @@ export interface Point
     y: number;
 }
 
-/** `idle` potters about home; `chase` closes to bite; `aim` then `charge` is a boar; `rest` follows an attack;
- *  `stagger` follows being struck. */
-export type Mode = 'idle' | 'chase' | 'aim' | 'charge' | 'rest' | 'stagger';
+/** `idle` potters about home; `chase` closes to bite; `windup` telegraphs a bite; `aim` then `charge` is a boar;
+ *  `rest` follows an attack; `stagger` follows being struck. */
+export type Mode = 'idle' | 'chase' | 'windup' | 'aim' | 'charge' | 'rest' | 'stagger';
 
 export interface Beast
 {
@@ -38,10 +38,14 @@ export interface Ground
 
 export const AIM_MS = 700;
 export const CHARGE_MS = 850;
+export const WINDUP_MS = 280;
 const REST_MS = 1100;
 const STAGGER_MS = 160;
 /** Pixels between centres at which teeth or tusks reach. */
 export const TOUCH = 11;
+/** Pixels at which a biter stops to coil/crouch, and how far its bite still reaches when it lands. */
+export const BITE_START = 14;
+export const BITE_REACH = 16;
 /** How far from home it potters. */
 const ROAM = 2.5 * TILE_SIZE;
 
@@ -110,9 +114,26 @@ export function stepBeast (beast: Beast, def: BeastDef, ground: Ground, ms: numb
         case 'chase':
         {
             if (away > def.giveUp * TILE_SIZE) { settle(beast); return false; }
-            if (away <= TOUCH) { return rest(beast); }
+            if (away <= BITE_START)
+            {
+                beast.facing = player.x < beast.x ? -1 : 1;
+                beast.mode = 'windup';
+                beast.timer = WINDUP_MS;
+                return false;
+            }
 
             move(beast, toward(beast, player), def.rushSpeed, ms, ground);
+            return false;
+        }
+
+        case 'windup':
+        {
+            beast.facing = player.x < beast.x ? -1 : 1;
+            if (beast.timer <= 0)
+            {
+                rest(beast);
+                return away <= BITE_REACH;
+            }
             return false;
         }
 
@@ -160,12 +181,12 @@ export function stepBeast (beast: Beast, def: BeastDef, ground: Ground, ms: numb
     }
 }
 
-/** Struck from `from`: lose health and, unless it is a heavy one, reel. True if that killed it. */
+/** Struck from `from`: lose health and, unless it is a heavy one or mid-lunge, reel. True if that killed it. */
 export function strike (beast: Beast, def: BeastDef, damage: number, from: Point): boolean
 {
     beast.health -= damage;
-    // A boar shrugs it off and carries on: otherwise quick strikes would keep it from ever charging.
-    if (def.attack === 'charge')
+    // A boar shrugs it off and carries on; a biter mid-windup commits to its snap so fast jabs can't stunlock it.
+    if (def.attack === 'charge' || beast.mode === 'windup')
     {
         rouse(beast, def);
         return beast.health <= 0;

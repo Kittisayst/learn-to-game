@@ -510,6 +510,22 @@ sprite("boar_stew", icon, `
 ....kk..kk....
 ..............`)
 
+sprite("workbench", icon, `
+..n.ss........
+..N.st..r.....
+.mmmmmmmmmmmm.
+mttmrmvuuvvum.
+mStmnnvxuvxum.
+mnnnnnnnnnnnN.
+SMMMMMMMMMMMM.
+sSnNnnnyynNMM.
+tSnNnnMMMMNMM.
+..nNmmmmmmNMM.
+..nNnnnnnnNMM.
+..nNMMMMMMNMM.
+..nN......NM..
+..NM......MM..`)
+
 sheet("items", [
     "hoe", "watering_can", "axe", "pickaxe", "scythe",
     "turnip_seeds", "tomato_seeds", "turnip", "tomato",
@@ -525,5 +541,5 @@ sheet("items", [
     "grilled_fish", "fried_egg", "baked_potato", "tomato_omelette", "fish_soup", "grilled_catfish", "vegetable_stew", "pumpkin_custard",
     "honey",
     "spear", "sword", "snake_skin", "hide", "fang", "boar_meat", "grilled_boar", "boar_stew",
-    "beehive",
+    "beehive", "workbench",
 ], { cols: 5, pad: 0 })

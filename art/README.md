@@ -5,7 +5,7 @@ The game only needs the built PNGs in `public/assets/`, which are committed.
 
 ## Player
 
-`player.px.js` → `public/assets/player.png` (16×24 frames; rows down/left/right/up, columns stand/step A/step B).
+`player.px.js` → `public/assets/player.png` (16×24 frames; rows down/left/right/up/down_left/down_right/up_left/up_right, columns stand/step A/step B).
 
 ```powershell
 node ../ai-assets/claude-pxl/bin/pxl.js build art/player.px.js --out art/out
@@ -45,6 +45,16 @@ its tile). Dish icons are in `items.px.js`.
 ```powershell
 node ../ai-assets/claude-pxl/bin/pxl.js build art/campfire.px.js --out art/out
 Copy-Item art/out/campfire.png public/assets/campfire.png
+```
+
+## Workbench
+
+`workbench.px.js` → `public/assets/workbench.png` (18×24 sprite with tool rack, blueprint, vise and drawer; anchored at
+the bottom of its tile, with a ground shadow drawn in `world/Level.ts`). Its 16×16 icon is in `items.px.js`.
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/workbench.px.js --out art/out
+Copy-Item art/out/sprites/workbench.png public/assets/workbench.png
 ```
 
 ## Beehive
@@ -131,6 +141,16 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/edges.px.js --out art/out
 Copy-Item art/out/edges.png, art/out/edges.json public/assets/
 ```
 
+## Rocks and bushes (small & large)
+
+`props.px.js` → `public/assets/props.png` + `props.json` (`rock`, `rock_big`, `bush`, `bush_big`, anchored at the foot
+of their tile with ground shadows drawn in `world/Level.ts`).
+
+```powershell
+node ../ai-assets/claude-pxl/bin/pxl.js build art/props.px.js --out art/out
+Copy-Item art/out/props.png, art/out/props.json public/assets/
+```
+
 ## Clutter, stump and shadows
 
 `decor.px.js` → `public/assets/decor.png` + `decor.json` and `shadow_*.png`.
@@ -199,9 +219,18 @@ node ../ai-assets/claude-pxl/bin/pxl.js build art/items.px.js --out art/out
 Copy-Item art/out/items.png, art/out/items.json public/assets/
 ```
 
+## Mine ores & minerals (ready for future mine map)
+
+Generated with NanoBanana (Gemini image generation) and packed into Phaser JSON atlases:
+
+- `public/assets/mine_nodes.png` + `mine_nodes.json`: 9 mine rock nodes (~20×20) — `copper_node`, `iron_node`, `gold_node`, `iridium_node`, `coal_node`, `geode_node`, `quartz_node`, `gem_node`, `diamond_node`.
+- `public/assets/mine_items.png` + `mine_items.json`: 9 inventory icons (16×16) — `copper_ore`, `iron_ore`, `gold_ore`, `copper_bar`, `iron_bar`, `gold_bar`, `iridium_ore`, `coal`, `diamond`.
+
 ## Provenance
 
-Everything here was drawn for this project as pxl code written by Claude (an AI model) at the project owner's
-request. No third-party art is included. Keep this note up to date if outside assets are added (it matters for
+Most art here was drawn for this project as pxl code written by AI at the project owner's request.
+`public/assets/props.png`, `public/assets/workbench.png`, `public/assets/mine_nodes.png`, and `public/assets/mine_items.png`
+were generated with Gemini image generation (NanoBanana) and downscaled/quantized to the game's pixel grid with Pillow.
+No third-party art is included. Keep this note up to date if outside assets are added (it matters for
 licences and for store AI-content disclosures).
 

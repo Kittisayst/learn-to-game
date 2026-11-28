@@ -43,8 +43,8 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk  Right-click: use  E: use in front  F: eat  Shift: sneak  I: bag  C: craft  J: book  P: stats  ESC: pause  F2: debug', {
-            ...TEXT_STYLE, fontSize: 15
+        this.add.text(12, 10, 'Click: walk  Right-click: use  E: use in front  F: eat  Space: dodge  Shift: sneak  I: bag  C: craft  J: book  P: stats  ESC: pause  F2: debug', {
+            ...TEXT_STYLE, fontSize: 14
         });
 
         this.info = this.add.text(12, 32, '', {
@@ -99,8 +99,15 @@ export class UI extends Scene
         const unsubscribeHealth = health.subscribe(() => this.drawBars());
         const onHurt = (lost: number) => this.growthHud.float(`-${lost} HP`, '#ff7a6b');
         EventBus.on(GameEvent.Hurt, onHurt);
-        const onStruck = (x: number, y: number, damage: number) => this.growthHud.float(`${damage}`, '#ffffff', this.onScreen(x, y));
+        const onStruck = (x: number, y: number, damage: number, tag?: 'crit' | 'finisher') =>
+        {
+            const text = tag === 'crit' ? `${damage} CRIT!` : tag === 'finisher' ? `${damage}!` : `${damage}`;
+            const color = tag === 'crit' ? '#ffe066' : tag === 'finisher' ? '#ffb347' : '#ffffff';
+            this.growthHud.float(text, color, this.onScreen(x, y));
+        };
         EventBus.on(GameEvent.Struck, onStruck);
+        const onDodged = () => this.growthHud.float('Dodge!', '#9ad1ff');
+        EventBus.on(GameEvent.Dodged, onDodged);
         // A higher limit moves the bar even when the energy itself doesn't change.
         const unsubscribeProgress = progress.subscribe(() => this.drawBars());
         this.growthHud = new ProgressHud(this, () => this.overPlayer());
@@ -115,6 +122,7 @@ export class UI extends Scene
             unsubscribeHealth();
             EventBus.off(GameEvent.Hurt, onHurt);
             EventBus.off(GameEvent.Struck, onStruck);
+            EventBus.off(GameEvent.Dodged, onDodged);
             unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });

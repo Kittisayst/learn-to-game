@@ -1,0 +1,219 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const GAME_W = 960;
+const GAME_H = 540;
+
+/** Click a point given in logical game coordinates (960x540) on the Phaser canvas. */
+async function clickGame (page: Page, gx: number, gy: number, button: 'left' | 'right' = 'left')
+{
+    const box = await page.locator('canvas').first().boundingBox();
+    expect(box).not.toBeNull();
+    const x = box!.x + (gx / GAME_W) * box!.width;
+    const y = box!.y + (gy / GAME_H) * box!.height;
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y, { button });
+}
+
+/** Enter the Game scene on a clean farm save by pressing Enter on MainMenu, like a real player. */
+async function startFreshFarm (page: Page)
+{
+    await page.addInitScript(() => { localStorage.removeItem('top-down-farm.save'); });
+    await page.goto('/');
+    await page.waitForFunction(() => Boolean((window as unknown as { __game?: unknown }).__game));
+
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game;
+        return g.scene.isActive('MainMenu') || g.scene.isActive('Game');
+    });
+
+    const onMenu = await page.evaluate(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('MainMenu'));
+    if (onMenu)
+    {
+        await page.keyboard.press('Enter');
+    }
+
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game;
+        return g.scene.isActive('Game') && g.scene.isActive('UI');
+    });
+
+    // Hide the debug panel if open so screenshots show the full game canvas.
+    await page.keyboard.press('F2');
+    await page.waitForTimeout(250);
+}
+
+test('backpack trash slot, drop outside, and workbench with linked chest', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg =>
+    {
+        if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); }
+    });
+
+    await startFreshFarm(page);
+
+    // --- 1. Backpack (I): TRASH slot + drop outside ---
+    await page.keyboard.press('i');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
+    await page.waitForTimeout(150);
+
+    // Panel layout for backpack-only mode: width=636, height=276 -> left=162, top=112
+    const left = (GAME_W - 636) / 2;
+    const top = Math.max(12, (GAME_H - 276) / 2 - 20);
+    const slotX = (col: number) => left + 20 + col * 50 + 23;
+    const slotY = top + 56 + 23;
+    const trashX = left + 636 + 12 + 27;
+    const trashY = top + 56 + 146 - 27;
+
+    // Pick up slot 5 (Turnip Seeds) and hover over TRASH for screenshot
+    await clickGame(page, slotX(5), slotY);
+    const box = await page.locator('canvas').first().boundingBox();
+    await page.mouse.move(box!.x + (trashX / GAME_W) * box!.width, box!.y + (trashY / GAME_H) * box!.height);
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: 'test-results/01-backpack-trash.png' });
+
+    // Click TRASH to delete Turnip Seeds
+    await clickGame(page, trashX, trashY);
+    await page.waitForTimeout(100);
+    const afterTrashHint = await page.evaluate(() =>
+        (window as unknown as { __game: { scene: { getScene: (k: string) => { hint?: { text: string } } } } }).__game.scene.getScene('Inventory').hint?.text ?? '');
+    expect(afterTrashHint).toBe('Deleted Turnip Seeds x10');
+
+    // Try trashing slot 0 (Hoe) -> should be blocked
+    await clickGame(page, slotX(0), slotY);
+    await clickGame(page, trashX, trashY);
+    await page.waitForTimeout(100);
+    const afterHoeHint = await page.evaluate(() =>
+        (window as unknown as { __game: { scene: { getScene: (k: string) => { hint?: { text: string } } } } }).__game.scene.getScene('Inventory').hint?.text ?? '');
+    expect(afterHoeHint).toBe("Can't delete Hoe");
+
+    // Release Hoe back to slot 0, then pick up slot 6 (Tomato Seeds) and click outside panel to drop it
+    await clickGame(page, slotX(0), slotY);
+    await clickGame(page, slotX(6), slotY);
+    await clickGame(page, 40, 40);
+    await page.waitForTimeout(100);
+    const afterDropHint = await page.evaluate(() =>
+        (window as unknown as { __game: { scene: { getScene: (k: string) => { hint?: { text: string } } } } }).__game.scene.getScene('Inventory').hint?.text ?? '');
+    expect(afterDropHint).toBe('Dropped Tomato Seeds x5');
+
+    // Close Backpack via the panel's × button
+    await clickGame(page, left + 636 - 28, top + 28);
+    await page.waitForFunction(() =>
+        !(window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
+    await page.waitForTimeout(450);
+
+    // Verify HUD hotbar updated AND dropped Tomato Seeds is sitting on the ground
+    const afterClose = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => Record<string, unknown> } } }).__game;
+        const ui = g.scene.getScene('UI') as { icons?: { visible: boolean }[]; counts?: { text: string }[] };
+        const game = g.scene.getScene('Game') as { drops?: { items: unknown[] } };
+        return {
+            icon5Visible: ui.icons?.[5]?.visible,
+            icon6Visible: ui.icons?.[6]?.visible,
+            dropsCount: game.drops?.items?.length,
+        };
+    });
+    expect(afterClose).toEqual({ icon5Visible: false, icon6Visible: false, dropsCount: 1 });
+    await page.screenshot({ path: 'test-results/02-dropped-item.png' });
+
+    // --- 2. Workbench: place next to a chest, inspect sprite + shadow, open WORKBENCH UI ---
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => Record<string, unknown> } } }).__game;
+        const game = g.scene.getScene('Game') as {
+            level: { worldToTile: (x: number, y: number) => { x: number; y: number }; setBuilt: (x: number, y: number, tile: string) => void };
+            player: { x: number; y: number };
+        };
+        const p = game.level.worldToTile(game.player.x, game.player.y);
+        (window as unknown as { __wbTile?: { x: number; y: number } }).__wbTile = { x: p.x + 1, y: p.y };
+        game.level.setBuilt(p.x + 1, p.y, 'workbench');
+        game.level.setBuilt(p.x + 2, p.y, 'chest');
+    });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/03-workbench-farm.png' });
+
+    // Open the workbench screen via Game's ScenePlugin
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } } }).__game;
+        const game = g.scene.getScene('Game');
+        const wb = (window as unknown as { __wbTile: { x: number; y: number } }).__wbTile;
+        game.scene.launch('Crafting', { workbench: { map: 'farm', x: wb.x, y: wb.y } });
+        game.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Crafting'));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/04-workbench-ui.png' });
+
+    // --- 3. Visual check of small & large rocks/bushes on the south farm ---
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => Record<string, unknown> } } }).__game;
+        const craft = g.scene.getScene('Crafting') as { scene: { stop: () => void; resume: (k: string) => void } };
+        craft.scene.resume('Game');
+        craft.scene.stop();
+        const game = g.scene.getScene('Game') as {
+            level: { tileCenter: (x: number, y: number) => { x: number; y: number } };
+            player: { setPosition: (x: number, y: number) => void };
+        };
+        const spot = game.level.tileCenter(23, 20);
+        game.player.setPosition(spot.x, spot.y);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/05-rocks-bushes.png' });
+
+    expect(errors).toEqual([]);
+});
+
+test('player walks diagonally using 8-direction sprites and animations', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Walk down-right (S + D)
+    await page.keyboard.down('s');
+    await page.keyboard.down('d');
+    await page.waitForTimeout(250);
+    const downRight = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { look: string; anims: { currentAnim?: { key: string } } } } } } }).__game;
+        const p = g.scene.getScene('Game').player;
+        return { look: p.look, anim: p.anims.currentAnim?.key ?? '' };
+    });
+    await Promise.all([page.keyboard.up('s'), page.keyboard.up('d')]);
+    await page.waitForTimeout(100);
+    const downRightStand = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { look: string; frame: { name: string | number } } } } } }).__game;
+        const p = g.scene.getScene('Game').player;
+        return { look: p.look, frame: Number(p.frame.name) };
+    });
+
+    expect(downRight).toEqual({ look: 'down_right', anim: 'player-walk-down_right' });
+    expect(downRightStand).toEqual({ look: 'down_right', frame: 15 }); // row 5 * 3 cols
+
+    // Walk up-left (W + A)
+    await page.keyboard.down('w');
+    await page.keyboard.down('a');
+    await page.waitForTimeout(250);
+    const upLeft = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { look: string; anims: { currentAnim?: { key: string } } } } } } }).__game;
+        const p = g.scene.getScene('Game').player;
+        return { look: p.look, anim: p.anims.currentAnim?.key ?? '' };
+    });
+    await Promise.all([page.keyboard.up('w'), page.keyboard.up('a')]);
+
+    expect(upLeft).toEqual({ look: 'up_left', anim: 'player-walk-up_left' });
+    expect(errors).toEqual([]);
+});

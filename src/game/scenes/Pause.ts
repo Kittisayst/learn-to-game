@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH, SceneKey } from '../config';
+import { settings } from '../state/settings';
 import type { Game } from './Game';
 
 export class Pause extends Scene
@@ -39,6 +40,20 @@ export class Pause extends Scene
         this.input.keyboard?.on('keydown-LEFT', change(() => sfx.setVolume(sfx.volume - 0.1)));
         this.input.keyboard?.on('keydown-RIGHT', change(() => sfx.setVolume(sfx.volume + 0.1)));
         this.input.keyboard?.on('keydown-M', change(() => sfx.toggleMute()));
+
+        const motion = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 100, '', {
+            fontFamily: 'Arial', fontSize: 18, color: '#ffffff'
+        }).setOrigin(0.5);
+        const showMotion = () => motion.setText(
+            `Screen shake & hit-stop: ${settings.reduceMotion ? 'reduced' : 'normal'}    R: toggle`);
+        showMotion();
+        this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) =>
+        {
+            if (event.repeat) { return; }
+            settings.toggleReduceMotion();
+            showMotion();
+            sfx.play('select');
+        });
 
         this.input.keyboard?.on('keydown-ESC', (event: KeyboardEvent) =>
         {

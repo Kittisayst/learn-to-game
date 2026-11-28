@@ -29,3 +29,7 @@ art/out
 # AI agent skills downloaded from elsewhere; skills-lock.json records which ones
 .agents/
 .claude/skills/
+
+# Playwright test artifacts
+playwright-report/
+test-results/

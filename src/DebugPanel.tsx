@@ -24,6 +24,7 @@ type BooleanKey = {
 }[keyof DebugSettings];
 
 const TOGGLES: { key: BooleanKey; label: string }[] = [
+    { key: 'godMode', label: 'God mode (immortal & infinite energy)' },
     { key: 'clickToMove', label: 'Click to move' },
     { key: 'showCursor', label: 'Tile cursor + destination' },
     { key: 'showPath', label: 'Show path' },
@@ -92,7 +93,16 @@ export function DebugPanel ()
                         <input
                             type="checkbox"
                             checked={settings[key]}
-                            onChange={e => debugStore.setState({ [key]: e.target.checked })}
+                            onChange={e =>
+                            {
+                                const checked = e.target.checked;
+                                debugStore.setState({ [key]: checked });
+                                if (key === 'godMode' && checked)
+                                {
+                                    health.reset();
+                                    energy.reset();
+                                }
+                            }}
                         />
                         {label}
                     </label>

@@ -2,7 +2,7 @@ import { Animations, Math as PMath, Physics, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { PLAYER_SPEED, SHADOW_DEPTH, SNEAK, TextureKey } from '../config';
 import { stats } from '../state/stats';
-import { facingFromVector, type Facing } from '../systems/Targeting';
+import { facing8FromVector, facingFromVector, type Facing, type Facing8 } from '../systems/Targeting';
 import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
 
 /** Collision box, centred on the sprite's position (which is near the feet). */
@@ -28,12 +28,16 @@ export class Player extends Physics.Arcade.Sprite
 
     /** Side the player is facing (4 directions). Tools act on the tile in front. */
     facing: Facing = 'down';
+    /** Visual direction the player faces (8 directions, including diagonals). */
+    look: Facing8 = 'down';
 
     private readonly heading = new PMath.Vector2();
     private lockedUntil = 0;
     private shadow: Phaser.GameObjects.Image;
     /** Knocked back by a blow: this velocity until then. */
     private shoved = { until: 0, x: 0, y: 0 };
+    /** Rolling: asked each frame for the velocity to move at; null ends it (systems/Dodging.ts). */
+    private dashing: (() => { x: number; y: number } | null) | null = null;
 
     constructor (scene: Scene, x: number, y: number)
     {
@@ -81,10 +85,27 @@ export class Player extends Physics.Arcade.Sprite
         this.path.length = 0;
     }
 
-    /** True while a tool swing holds the player in place. */
+    /** True while a tool swing holds the player in place, or a roll carries them: nothing else can be started. */
     get isLocked (): boolean
     {
-        return this.scene.time.now < this.lockedUntil;
+        return this.dashing !== null || this.scene.time.now < this.lockedUntil;
+    }
+
+    /** Roll: move at whatever `velocity` returns each frame, until it returns null. */
+    dashWith (velocity: () => { x: number; y: number } | null)
+    {
+        this.clearPath();
+        this.dashing = velocity;
+    }
+
+    /** End a roll at once (knocked, or the scene is changing). */
+    stopDash ()
+    {
+        if (!this.dashing) { return; }
+
+        this.dashing = null;
+        this.setVelocity(0, 0);
+        this.stand();
     }
 
     /** Stop and ignore input for `ms` (tool swing). Cancels any path. */
@@ -113,20 +134,21 @@ export class Player extends Physics.Arcade.Sprite
     /** While standing still: dip into the step frame (the effort of a tool swing), or straighten up. */
     pose (bent: boolean)
     {
-        if (!this.anims.isPlaying) { this.setFrame(standFrame(this.facing) + (bent ? 1 : 0)); }
+        if (!this.anims.isPlaying) { this.setFrame(standFrame(this.look) + (bent ? 1 : 0)); }
     }
 
     /** Turn to face a side right away. */
     setFacing (facing: Facing)
     {
         this.facing = facing;
+        this.look = facing;
         this.stand();
     }
 
     private stand ()
     {
         this.anims.stop();
-        this.setFrame(standFrame(this.facing));
+        this.setFrame(standFrame(this.look));
     }
 
     /**
@@ -142,6 +164,23 @@ export class Player extends Physics.Arcade.Sprite
         {
             this.setVelocity(this.shoved.x, this.shoved.y);
             return;
+        }
+
+        if (this.dashing)
+        {
+            const velocity = this.dashing();
+            if (velocity)
+            {
+                this.clearPath();
+                this.setVelocity(velocity.x, velocity.y);
+                this.facing = facingFromVector(velocity.x, velocity.y, this.facing);
+                this.look = facing8FromVector(velocity.x, velocity.y, this.look);
+                this.anims.play(walkKey(this.look), true);
+                this.anims.timeScale = 2;
+                return;
+            }
+            // The roll is over: carry on as usual from here.
+            this.dashing = null;
         }
 
         if (this.isLocked)
@@ -192,7 +231,8 @@ export class Player extends Physics.Arcade.Sprite
         if (direction.lengthSq() > 0)
         {
             this.facing = facingFromVector(direction.x, direction.y, this.facing);
-            this.anims.play(walkKey(this.facing), true);
+            this.look = facing8FromVector(direction.x, direction.y, this.look);
+            this.anims.play(walkKey(this.look), true);
             this.anims.timeScale = speed / PLAYER_SPEED; // keep the feet in step
         }
         else
