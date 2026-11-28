@@ -35,7 +35,7 @@ const HANDS: Record<Facing8, { x: number; y: number; behind: boolean }> = {
 const POINTS_LEFT: readonly string[] = ['watering_can'];
 
 /** Held up and at full size, so the flame clears the shoulder. */
-const RAISED: readonly string[] = ['torch'];
+const RAISED: readonly string[] = ['torch', 'lantern'];
 const LIFT = 5;
 
 /** `stepping`: on a walking frame in which the body dips 1px. */

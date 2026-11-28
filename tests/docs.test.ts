@@ -61,10 +61,11 @@ describe('docs/game stays true to the code', () =>
         assert.equal(rows.length, LEVELS.length);
         LEVELS.forEach((level, i) =>
         {
+            const [[bar, count]] = Object.entries(level.needs);
             assert.equal(rows[i]['ຊື່'], level.name);
             assert.equal(rows[i]['ເງິນ'], `${level.money}g`);
-            assert.equal(Number(rows[i]['ຫີນ']), level.needs.stone ?? 0);
-            assert.equal(Number(rows[i]['ໄມ້']), level.needs.wood ?? 0);
+            assert.equal(rows[i]['ແທ່ງໂລຫະ'], bar);
+            assert.equal(Number(rows[i]['ຈຳນວນ']), count);
         });
     });
 

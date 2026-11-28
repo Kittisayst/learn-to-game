@@ -18,6 +18,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     pickaxe: { damage: 4, reach: 20, cooldown: 500, style: 'swing' },
     spear: { damage: 12, reach: 28, cooldown: 620, style: 'thrust' },
     sword: { damage: 22, reach: 21, cooldown: 400, style: 'swing' },
+    iron_sword: { damage: 34, reach: 23, cooldown: 360, style: 'swing' },
 };
 
 export function getWeapon (itemId: string | undefined): WeaponDef | undefined

@@ -29,7 +29,10 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Fences, 'assets/fences.png', 'assets/fences.json');
         this.load.spritesheet(TextureKey.Campfire, 'assets/campfire.png', { frameWidth: 16, frameHeight: 24 });
         this.load.image(TextureKey.Workbench, 'assets/workbench.png');
+        this.load.image(TextureKey.Furnace, 'assets/furnace.png');
+        this.load.image(TextureKey.MineEntrance, 'assets/mine_entrance.png');
         this.load.atlas(TextureKey.Props, 'assets/props.png', 'assets/props.json');
+        this.load.atlas(TextureKey.MineNodes, 'assets/mine_nodes.png', 'assets/mine_nodes.json');
         this.load.spritesheet(TextureKey.Hive, 'assets/hive.png', { frameWidth: 12, frameHeight: 16 });
         this.load.spritesheet(TextureKey.Torch, 'assets/torch.png', { frameWidth: 16, frameHeight: 16 });
         this.load.image(TextureKey.ShadowActor, 'assets/shadow_actor.png');

@@ -251,7 +251,7 @@ export class UI extends Scene
             const level = item ? upgrades.level(item.id) : 0;
             if (level > 0)
             {
-                g.fillStyle(level === 1 ? 0xd08850 : 0xf2c94c, 1);
+                g.fillStyle(level === 1 ? 0xd08850 : level === 2 ? 0xbec7d4 : 0xf2c94c, 1);
                 g.fillRect(x + SLOT - 11, BAR_Y + 4, 7, 7);
             }
 

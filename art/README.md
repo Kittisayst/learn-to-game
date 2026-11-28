@@ -224,7 +224,8 @@ Copy-Item art/out/items.png, art/out/items.json public/assets/
 Generated with NanoBanana (Gemini image generation) and packed into Phaser JSON atlases:
 
 - `public/assets/mine_nodes.png` + `mine_nodes.json`: 9 mine rock nodes (~20×20) — `copper_node`, `iron_node`, `gold_node`, `iridium_node`, `coal_node`, `geode_node`, `quartz_node`, `gem_node`, `diamond_node`.
-- `public/assets/mine_items.png` + `mine_items.json`: 9 inventory icons (16×16) — `copper_ore`, `iron_ore`, `gold_ore`, `copper_bar`, `iron_bar`, `gold_bar`, `iridium_ore`, `coal`, `diamond`.
+- `public/assets/mine_items.png` + `mine_items.json`: 9 inventory icons (16×16) — `copper_ore`, `iron_ore`, `gold_ore`, `copper_bar`, `iron_bar`, `gold_bar`, `iridium_ore`, `coal`, `diamond` (also overlaid into `public/assets/items.png`).
+- `public/assets/furnace.png` (18×24) and `public/assets/mine_entrance.png` (40×32), plus earthy `cave_floor`/`cave_wall`/`mine_entrance` tiles in `public/assets/tiles.png`.
 
 ## Provenance
 

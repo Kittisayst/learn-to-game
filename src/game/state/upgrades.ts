@@ -10,21 +10,22 @@ export interface UpgradeCost
     needs: Record<string, number>;
 }
 
-/** Level 1 and level 2, in order. */
+/** Level 1 (Copper), level 2 (Iron), and level 3 (Gold), in order. */
 export const LEVELS: UpgradeCost[] = [
-    { name: 'Copper', money: 500, needs: { stone: 15 } },
-    { name: 'Gold', money: 1500, needs: { stone: 30, wood: 30 } },
+    { name: 'Copper', money: 500, needs: { copper_bar: 5 } },
+    { name: 'Iron', money: 1200, needs: { iron_bar: 5 } },
+    { name: 'Gold', money: 2500, needs: { gold_bar: 5 } },
 ];
 
-/** Tool item id -> what levels 1 and 2 do. */
-export const UPGRADABLE: Record<string, [string, string]> = {
-    watering_can: ['waters 3 tiles in a row', 'waters a 3x3 patch'],
-    hoe: ['tills 3 tiles in a row', 'tills a 3x3 patch'],
-    scythe: ['cuts 3 tiles in a row', 'cuts a 3x3 patch'],
-    axe: ['one swing fewer per tree', 'two swings fewer per tree'],
-    pickaxe: ['one swing fewer per rock', 'breaks a rock in one swing'],
-    fishing_rod: ['wider catch zone', 'much wider catch zone'],
-    net: ['catches from farther', 'catches from much farther'],
+/** Tool item id -> what levels 1, 2 and 3 do. */
+export const UPGRADABLE: Record<string, [string, string, string]> = {
+    watering_can: ['waters 3 tiles in a row', 'waters a 3x3 patch', 'waters a 3x3 patch with ease'],
+    hoe: ['tills 3 tiles in a row', 'tills a 3x3 patch', 'tills a 3x3 patch with ease'],
+    scythe: ['cuts 3 tiles in a row', 'cuts a 3x3 patch', 'cuts a 3x3 patch with ease'],
+    axe: ['one swing fewer per tree', 'two swings fewer per tree', 'three swings fewer per tree'],
+    pickaxe: ['one swing fewer per rock', 'two swings fewer per rock', 'three swings fewer per rock'],
+    fishing_rod: ['wider catch zone', 'much wider catch zone', 'master catch zone'],
+    net: ['catches from farther', 'catches from much farther', 'catches from widest reach'],
 };
 
 type Listener = () => void;

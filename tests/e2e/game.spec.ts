@@ -217,3 +217,41 @@ test('player walks diagonally using 8-direction sprites and animations', async (
     expect(upLeft).toEqual({ look: 'up_left', anim: 'player-walk-up_left' });
     expect(errors).toEqual([]);
 });
+
+test('mine map loads with ore nodes and furnace smelting UI', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Load the mine map directly (same path as walking into the forest cave entrance)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'mine', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'mine';
+    });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'test-results/07-mine-cavern.png' });
+
+    // Open the furnace smelting UI
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } } }).__game;
+        const game = g.scene.getScene('Game');
+        game.scene.launch('Crafting', { furnace: true });
+        game.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Crafting'));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/08-furnace-ui.png' });
+
+    expect(errors).toEqual([]);
+});

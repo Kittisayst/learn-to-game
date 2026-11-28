@@ -37,7 +37,7 @@
       "gggggggggggggggggggggggggggggggggggggggg"
     ],
     "objects": [
-      ".qq............................r........",
+      ".qq............................r...#E#..",
       ".aq....T.T.....................r........",
       ".aaaa.....T...F.F...W.........r.........",
       "aaq.aaT........F.....aa.......Or........",
@@ -69,6 +69,9 @@
       ".b..qTTT...T....T..bb.b........q........"
     ]
   },
-  "spawns": { "default": { "x": 1, "y": 15 }, "from_farm": { "x": 1, "y": 15 } },
-  "warps": [{ "x": 0, "y": 15, "to": "farm", "spawn": "from_forest" }]
+  "spawns": { "default": { "x": 1, "y": 15 }, "from_farm": { "x": 1, "y": 15 }, "from_mine": { "x": 36, "y": 1 } },
+  "warps": [
+    { "x": 0, "y": 15, "to": "farm", "spawn": "from_forest" },
+    { "x": 36, "y": 0, "to": "mine", "spawn": "default" }
+  ]
 }

@@ -19,14 +19,16 @@
 | `net` | ສະວິງ | 1 | 250g | ໄດ້ | General Store | ຈັບແມງໄມ້ |
 | `spear` | ຫອກໄມ້ | 1 | - | - | craft: ໄມ້ 5 + ຫີນ 2 | ຕໍ່ສູ້ |
 | `sword` | ດາບ | 1 | 600g | - | ຊ່າງຕີເຫຼັກ | ຕໍ່ສູ້ |
+| `iron_sword` | ດາບເຫຼັກ | 1 | - | - | craft: ແທ່ງເຫຼັກ 3 + ແທ່ງທອງແດງ 2 + ໄມ້ 2 | ຕໍ່ສູ້ (ໄວ ແລະ ແຮງກວ່າດາບທຳມະດາ) |
 
 ## ອັບເກຣດ (ຊ່າງຕີເຫຼັກ)
 
 <!-- table: upgrades -->
-| level | ຊື່ | ເງິນ | ຫີນ | ໄມ້ |
+| level | ຊື່ | ເງິນ | ແທ່ງໂລຫະ | ຈຳນວນ |
 |---|---|---|---|---|
-| 1 | Copper | 500g | 15 | 0 |
-| 2 | Gold | 1500g | 30 | 30 |
+| 1 | Copper | 500g | `copper_bar` | 5 |
+| 2 | Iron | 1200g | `iron_bar` | 5 |
+| 3 | Gold | 2500g | `gold_bar` | 5 |
 
 ຜົນຕໍ່ເຄື່ອງມືຢູ່ໃນ `UPGRADABLE` (`state/upgrades.ts`).
 
@@ -44,12 +46,22 @@
 | `bush_big` | `scythe` | 3 | `fiber` | 4–6 | 6 | 6 |
 | `tall_grass` | `scythe` | 1 | `fiber` | 0–1 | 3 | 1 |
 | `poison_grass` | `scythe` | 1 | `fiber` | 0–0 | 3 | 1 |
+| `copper_node` | `pickaxe` | 3 | `copper_ore` | 2–3 | 3 | 10 |
+| `iron_node` | `pickaxe` | 4 | `iron_ore` | 2–3 | 4 | 15 |
+| `gold_node` | `pickaxe` | 5 | `gold_ore` | 1–3 | 5 | 22 |
+| `iridium_node` | `pickaxe` | 7 | `iridium_ore` | 1–2 | 7 | 35 |
+| `coal_node` | `pickaxe` | 2 | `coal` | 2–3 | 3 | 8 |
+| `geode_node` | `pickaxe` | 3 | `iron_ore` | 1–2 | 4 | 12 |
+| `quartz_node` | `pickaxe` | 3 | `stone` | 3–5 | 4 | 10 |
+| `gem_node` | `pickaxe` | 5 | `gold_ore` | 2–3 | 6 | 24 |
+| `diamond_node` | `pickaxe` | 6 | `diamond` | 1–1 | 7 | 40 |
 
 ## ຂອງໃຊ້ທີ່ເຮັດເອງ ແລະໃຫ້ແສງ
 
 - **ຄົບເພີງ** (`torch`): ໄມ້ 1 + ຫຍ້າ 2 ໄດ້ 2; ຖືແສງກວ້າງ ຫຼືປັກພື້ນ.
 - **ໂຄມໄຟ** (`lamp`): ໄມ້ 4 + ຫີນ 2.
 - **ກອງໄຟ** (`campfire`): ໄມ້ 6 + ຫີນ 4; ໄມ້ 1 ທ່ອນຕິດ 12 ຊົ່ວໂມງ; ໃຊ້ເຮັດອາຫານ.
+- **ເຕົາຫຼອມ** (`furnace`): ຫີນ 20 + ແຮ່ທອງແດງ 5; ໃຊ້ຫຼອມແຮ່ + ຖ່ານຫີນ ເປັນແທ່ງໂລຫະ (ຫຼືເຜົາໄມ້ເປັນຖ່ານຫີນ), ໄດ້ XP 8 ຕໍ່ຄັ້ງ.
 
 ## XP ຈາກວຽກອື່ນ
 
@@ -75,6 +87,7 @@ Strength ເພີ່ມແຮງ 8% ຕໍ່ point. `ໄລຍະ` ເປັ�
 | `pickaxe` | 4 | 20 | 500 |
 | `spear` | 12 | 28 | 620 |
 | `sword` | 22 | 21 | 400 |
+| `iron_sword` | 34 | 23 | 360 |
 
 ## ວິທີເພີ່ມເຄື່ອງມື ຫຼືອາວຸດໃໝ່
 

@@ -4,6 +4,7 @@ import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { COOKING } from '../items/cooking';
 import { getItem } from '../items/items';
 import { canAfford, countMaterial, craft, nearbyChests, RECIPES, type Recipe } from '../items/recipes';
+import { SMELTING } from '../items/smelting';
 import { XP } from '../items/xp';
 import type { Container } from '../state/containers';
 import { growth } from '../state/growth';
@@ -17,12 +18,13 @@ const PAGE = 6;
 export interface CraftingData
 {
     cooking?: boolean;
+    furnace?: boolean;
     /** Set when opened from a placed workbench: pulls materials from adjacent chests too. */
     workbench?: { map: string; x: number; y: number };
 }
 
 /**
- * Crafting screen (C), workbench (pulls from nearby chests), and the cooking screen of a campfire (`cooking`).
+ * Crafting screen (C), workbench (pulls from nearby chests), campfire cooking (`cooking`), and furnace smelting (`furnace`).
  * Click the button, or press the recipe's number.
  */
 export class Crafting extends Overlay
@@ -31,6 +33,7 @@ export class Crafting extends Overlay
     private message: GameObjects.Text;
     private page = 0;
     private cooking = false;
+    private furnace = false;
     private workbench = false;
     private extras: Container[] = [];
     private list: GameObjects.Container;
@@ -46,6 +49,7 @@ export class Crafting extends Overlay
     init (data?: CraftingData)
     {
         this.cooking = data?.cooking === true;
+        this.furnace = data?.furnace === true;
         this.workbench = !!data?.workbench;
         this.extras = data?.workbench ? nearbyChests(data.workbench.map, data.workbench.x, data.workbench.y) : [];
     }
@@ -53,7 +57,7 @@ export class Crafting extends Overlay
     create ()
     {
         const height = 130 + PAGE * ROW;
-        const heading = this.cooking ? 'COOKING' : this.workbench ? 'WORKBENCH' : 'CRAFTING';
+        const heading = this.cooking ? 'COOKING' : this.furnace ? 'FURNACE' : this.workbench ? 'WORKBENCH' : 'CRAFTING';
         const { left, top } = this.panel(heading, WIDTH, height);
         this.left = left;
         this.top = top;
@@ -74,7 +78,7 @@ export class Crafting extends Overlay
         this.help = this.add.text(GAME_WIDTH / 2, top + height - 20, '', { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' })
             .setOrigin(0.5);
 
-        this.closeOnKey(this.cooking || this.workbench ? 'e' : 'c');
+        this.closeOnKey(this.cooking || this.furnace || this.workbench ? 'e' : 'c');
         this.input.keyboard?.on('keydown', (event: KeyboardEvent) =>
         {
             if (event.repeat) { return; }
@@ -92,13 +96,14 @@ export class Crafting extends Overlay
 
     private show (page: number)
     {
-        const recipes = this.cooking ? COOKING : RECIPES;
+        const recipes = this.cooking ? COOKING : this.furnace ? SMELTING : RECIPES;
         const pages = Math.ceil(recipes.length / PAGE);
         this.page = (page + pages) % pages;
         this.list.removeAll(true);
         this.message.setText('');
 
         const { left, top } = this;
+        const actionLabel = this.cooking ? 'Cook' : this.furnace ? 'Smelt' : 'Craft';
         this.rows = recipes.slice(this.page * PAGE, (this.page + 1) * PAGE).map((recipe, i) =>
         {
             const item = getItem(recipe.item)!;
@@ -107,17 +112,21 @@ export class Crafting extends Overlay
 
             const icon = this.add.image(left + 40, y + 24, TextureKey.Items, item.id).setScale(2);
             const name = this.add.text(left + 70, y + 4, `${i + 1}. ${item.name}${makes}`, { ...OVERLAY_TEXT, fontSize: 17 });
-            const line = this.cooking ? `+${item.energy} energy    sells ${item.sellPrice}g` : recipe.about ?? '';
+            const line = this.cooking
+                ? `+${item.energy} energy    sells ${item.sellPrice}g`
+                : this.furnace
+                    ? `${recipe.about ?? ''}    sells ${item.sellPrice}g`
+                    : recipe.about ?? '';
             const about = this.add.text(left + 70, y + 27, line, { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' });
             const needs = Object.keys(recipe.needs).map((_, n) =>
                 this.add.text(left + 400, y + 4 + n * 17, '', { ...OVERLAY_TEXT, fontSize: 13 }));
-            const button = this.button(left + WIDTH - 56, y + 24, this.cooking ? 'Cook' : 'Craft', () => this.craftOne(recipe));
+            const button = this.button(left + WIDTH - 56, y + 24, actionLabel, () => this.craftOne(recipe));
             this.list.add([icon, name, about, ...needs, button]);
 
             return { recipe, needs, button };
         });
 
-        const [verb, key] = this.cooking ? ['cook', 'E'] : this.workbench ? ['craft', 'E'] : ['craft', 'C'];
+        const [verb, key] = this.cooking ? ['cook', 'E'] : this.furnace ? ['smelt', 'E'] : this.workbench ? ['craft', 'E'] : ['craft', 'C'];
         this.help.setText(`1-${this.rows.length}: ${verb}    Arrows: page ${this.page + 1}/${pages}    ESC / ${key}: close`);
         this.refresh();
     }
@@ -126,8 +135,13 @@ export class Crafting extends Overlay
     {
         const result = craft(recipe, this.extras);
         if (result.ok && this.cooking) { growth.gain(XP.cook); }
-        sfx.play(!result.ok ? 'deny' : this.cooking ? 'sizzle' : 'chop');
-        const done = this.cooking ? `Cooked ${getItem(recipe.item)!.name}!` : result.message;
+        if (result.ok && this.furnace) { growth.gain(XP.smelt); }
+        sfx.play(!result.ok ? 'deny' : this.cooking || this.furnace ? 'sizzle' : 'chop');
+        const done = this.cooking
+            ? `Cooked ${getItem(recipe.item)!.name}!`
+            : this.furnace
+                ? `Smelted ${getItem(recipe.item)!.name}!`
+                : result.message;
         this.message.setText(result.ok ? done : result.message).setColor(result.ok ? '#7dff7d' : '#ff6b6b');
         this.refresh();
     }

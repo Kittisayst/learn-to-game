@@ -43,6 +43,8 @@ export interface MapJson
     angryBees?: boolean;
     /** Outdoors: draw a cliff and woods around the map (world/Border.ts). */
     border?: boolean;
+    /** Underground / cavern: always dark regardless of time of day; torches and lamps light the way. */
+    dark?: boolean;
 }
 
 export interface ParsedMap
@@ -64,6 +66,7 @@ export interface ParsedMap
     beasts: BeastCounts;
     angryBees: boolean;
     border: boolean;
+    dark: boolean;
 }
 
 /** What is on one tile, for debug display. */
@@ -231,6 +234,7 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         beasts: json.beasts ?? {},
         angryBees: json.angryBees === true,
         border: json.border === true,
+        dark: json.dark === true,
     };
 
     checkSemantics(map, all, errors, warnings);

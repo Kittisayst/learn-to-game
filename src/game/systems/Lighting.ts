@@ -20,7 +20,11 @@ const MARGIN = 12;
 const INDOORS = 0.35;
 /** How far the player sees by: empty-handed it is barely their own feet, so a torch matters. */
 const OWN_GLOW = 20;
+const CAVE_OWN_GLOW = 34;
 const CARRIED_TORCH = 78;
+const CARRIED_LANTERN = 115;
+/** Permanent underground cavern darkness (mines). */
+const CAVE_DARK = { r: 10, g: 8, b: 14, a: 0.82 };
 
 export interface Light
 {
@@ -58,7 +62,7 @@ export class Lighting
     update (time: number)
     {
         const minutes = clock.exactMinutes;
-        const glow = glowAt(minutes);
+        const glow = this.level.dark ? 1 : glowAt(minutes);
 
         for (const window of this.windows)
         {
@@ -77,9 +81,9 @@ export class Lighting
 
     private paint (time: number, minutes: number, glow: number)
     {
-        let sky = skyAt(minutes);
-        if (weather.isRaining && this.level.outdoors) { sky = overcast(sky); }
-        const alpha = sky.a * (this.level.outdoors ? 1 : INDOORS);
+        let sky = this.level.dark ? CAVE_DARK : skyAt(minutes);
+        if (!this.level.dark && weather.isRaining && this.level.outdoors) { sky = overcast(sky); }
+        const alpha = this.level.dark ? sky.a : sky.a * (this.level.outdoors ? 1 : INDOORS);
         if (alpha < 0.005) { this.overlay.setVisible(false); return; }
 
         const view = this.scene.cameras.main.worldView;
@@ -127,13 +131,17 @@ export class Lighting
         this.overlay.setPosition(left, top).setVisible(true);
     }
 
-    /** What the player carries with them: a torch if one is in hand. */
+    /** What the player carries with them: a lantern or torch if one is in hand. */
     private ownLight (): Light
     {
-        const torch = hotbar.selectedItem()?.id === 'torch';
+        const id = hotbar.selectedItem()?.id;
+        const lantern = id === 'lantern';
+        const torch = id === 'torch';
         return {
             x: this.player.x, y: this.player.y - 8, kind: 'always',
-            radius: torch ? CARRIED_TORCH : OWN_GLOW, flicker: torch, phase: 0,
+            radius: lantern ? CARRIED_LANTERN : torch ? CARRIED_TORCH : this.level.dark ? CAVE_OWN_GLOW : OWN_GLOW,
+            flicker: lantern || torch,
+            phase: 0,
         };
     }
 
@@ -180,3 +188,7 @@ export const torchLight = (tx: number, ty: number): Light =>
 /** A burning campfire lights more than anything else put down. */
 export const campfireLight = (tx: number, ty: number): Light =>
     ({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.4) * TILE_SIZE, radius: 76, kind: 'always', flicker: true });
+
+/** A placed brass lantern casts a wide warm glow in mines and at night. */
+export const lanternLight = (tx: number, ty: number): Light =>
+    ({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.3) * TILE_SIZE, radius: 78, kind: 'always', flicker: true });

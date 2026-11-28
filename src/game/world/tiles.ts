@@ -105,6 +105,22 @@ export const TILES: TileDef[] = [
     { name: 'workbench', solid: true },
     { name: 'rock_big', solid: true },
     { name: 'bush_big', solid: true },
+    // mine cavern & smelting
+    { name: 'cave_floor' },
+    { name: 'cave_wall', solid: true },
+    { name: 'mine_entrance' },
+    { name: 'furnace', solid: true },
+    { name: 'copper_node', solid: true },
+    { name: 'iron_node', solid: true },
+    { name: 'gold_node', solid: true },
+    { name: 'iridium_node', solid: true },
+    { name: 'coal_node', solid: true },
+    { name: 'geode_node', solid: true },
+    { name: 'quartz_node', solid: true },
+    { name: 'gem_node', solid: true },
+    { name: 'diamond_node', solid: true },
+    { name: 'quality_sprinkler', solid: true },
+    { name: 'lantern', solid: true },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -131,6 +147,8 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     '1': 'wall_top', '2': 'wall_paper', '3': 'wall_skirt', '[': 'edge_left', ']': 'edge_right', '_': 'edge_bottom',
     '4': 'mali_top', '5': 'mali_paper', '6': 'mali_skirt', '7': 'kham_top', '8': 'kham_paper', '9': 'kham_skirt',
     z: 'floor_check', e: 'floor_dark',
+    // mine
+    c: 'cave_floor', '#': 'cave_wall', E: 'mine_entrance',
     // above
     Y: 'tree_top', R: 'roof',
 };

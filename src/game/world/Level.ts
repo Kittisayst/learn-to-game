@@ -6,7 +6,7 @@ import { getResource } from '../items/resources';
 import type { SoilCell } from '../state/soil';
 import type { Spot } from '../critters/brain';
 import type { Habitat } from '../critters/species';
-import { campfireLight, drawPane, lampLight, torchLight, type Light } from '../systems/Lighting';
+import { campfireLight, drawPane, lampLight, lanternLight, torchLight, type Light } from '../systems/Lighting';
 import type { Grid, TilePoint } from '../systems/Pathfinder';
 import type { LightKind } from './daylight';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
@@ -99,6 +99,8 @@ export class Level implements Grid
     private readonly campfires = new Map<string, { sprite: GameObjects.Image; lit: boolean }>();
     /** "x,y" -> the workbench sprite and its ground shadow. */
     private readonly workbenches = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
+    /** "x,y" -> the placed furnace sprite and its ground shadow. */
+    private readonly furnaces = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> large rock / large bush sprite and its ground shadow. */
     private readonly props = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
@@ -196,28 +198,61 @@ export class Level implements Grid
         }));
     }
 
-    /** Rocks and bushes (small and large): organic sprites with soft ground shadows, sorted with characters. */
+    /** Rocks, bushes and mine ore nodes: organic sprites with soft ground shadows, sorted with characters. */
     private createProps (scene: Scene)
     {
-        const shadows: Record<string, [number, number]> = {
-            rock: [13, 5],
-            bush: [12, 5],
-            rock_big: [24, 8],
-            bush_big: [22, 8],
+        const props: Record<string, { texture: string; shadow: [number, number] }> = {
+            rock: { texture: TextureKey.Props, shadow: [13, 5] },
+            bush: { texture: TextureKey.Props, shadow: [12, 5] },
+            rock_big: { texture: TextureKey.Props, shadow: [24, 8] },
+            bush_big: { texture: TextureKey.Props, shadow: [22, 8] },
+            copper_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            iron_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            gold_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            iridium_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            coal_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            geode_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            quartz_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            gem_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
+            diamond_node: { texture: TextureKey.MineNodes, shadow: [16, 6] },
         };
 
         this.data.objects.forEach((row, y) => row.forEach((id, x) =>
         {
             const name = TILES[id]?.name;
-            if (!name || !(name in shadows)) { return; }
+            if (name === 'furnace')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x + 1, foot - 2, 18, 6, 0x000000, 0.28).setDepth(SHADOW_DEPTH);
+                const sprite = scene.add.image(center.x, foot, TextureKey.Furnace)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.props.set(`${x},${y}`, { sprite, shadow });
+                this.fixedLights.push(campfireLight(x, y));
+                return;
+            }
+            if (name === 'mine_entrance')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                scene.add.image(center.x, foot, TextureKey.MineEntrance)
+                    .setOrigin(0.5, 1)
+                    .setDepth(DEPTH.objects + 0.5);
+                return;
+            }
+            const entry = name ? props[name] : undefined;
+            if (!name || !entry) { return; }
 
             this.objectLayer.getTileAt(x, y).setAlpha(0);
             const center = this.tileCenter(x, y);
             const foot = (y + 1) * TILE_SIZE;
-            const [sw, sh] = shadows[name];
+            const [sw, sh] = entry.shadow;
             const shadow = scene.add.ellipse(center.x + 1, foot - 2, sw, sh, 0x000000, 0.25)
                 .setDepth(SHADOW_DEPTH);
-            const sprite = scene.add.image(center.x, foot, TextureKey.Props, name)
+            const sprite = scene.add.image(center.x, foot, entry.texture, name)
                 .setOrigin(0.5, 1)
                 .setDepth(actorDepth(center.y));
             this.props.set(`${x},${y}`, { sprite, shadow });
@@ -469,6 +504,12 @@ export class Level implements Grid
         return this.data.border;
     }
 
+    /** Underground cavern: always dark regardless of the clock. */
+    get dark (): boolean
+    {
+        return this.data.dark;
+    }
+
     /** Everything that sheds light after dark, apart from the player. */
     lights (): Light[]
     {
@@ -481,8 +522,9 @@ export class Level implements Grid
         {
             const [x, y] = key.split(',').map(Number);
             if (tile === 'lamp') { lamps.push(lampLight(x, y)); }
+            if (tile === 'lantern') { lamps.push(lanternLight(x, y)); }
             if (tile === 'torch') { lamps.push(torchLight(x, y)); }
-            if (this.campfires.get(key)?.lit) { lamps.push(campfireLight(x, y)); }
+            if (tile === 'furnace' || this.campfires.get(key)?.lit) { lamps.push(campfireLight(x, y)); }
         }
         return [...this.fixedLights, ...lamps];
     }
@@ -705,7 +747,7 @@ export class Level implements Grid
         {
             this.built.set(key, tileName);
             const tile = this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
-            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire' || tileName === 'workbench') { tile.setAlpha(0); } // drawn as sprites
+            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire' || tileName === 'workbench' || tileName === 'furnace') { tile.setAlpha(0); } // drawn as sprites
         }
         else if (this.built.delete(key))
         {
@@ -716,6 +758,7 @@ export class Level implements Grid
         this.showTorch(tx, ty, tileName === 'torch');
         this.showCampfire(tx, ty, tileName === 'campfire');
         this.showWorkbench(tx, ty, tileName === 'workbench');
+        this.showFurnace(tx, ty, tileName === 'furnace');
     }
 
     /** Light or put out the campfire standing on a tile. */
@@ -761,6 +804,26 @@ export class Level implements Grid
             .setOrigin(0.5, 1)
             .setDepth(actorDepth(y));
         this.workbenches.set(key, { sprite, shadow });
+    }
+
+    /** Detailed stone smelting furnace sprite with a soft ground shadow underneath. */
+    private showFurnace (tx: number, ty: number, standing: boolean)
+    {
+        const key = `${tx},${ty}`;
+        const existing = this.furnaces.get(key);
+        existing?.sprite.destroy();
+        existing?.shadow.destroy();
+        this.furnaces.delete(key);
+        if (!standing) { return; }
+
+        const { x, y } = this.tileCenter(tx, ty);
+        const foot = (ty + 1) * TILE_SIZE;
+        const shadow = this.objectLayer.scene.add.ellipse(x + 1, foot - 2, 18, 6, 0x000000, 0.28)
+            .setDepth(SHADOW_DEPTH);
+        const sprite = this.objectLayer.scene.add.image(x, foot, TextureKey.Furnace)
+            .setOrigin(0.5, 1)
+            .setDepth(actorDepth(y));
+        this.furnaces.set(key, { sprite, shadow });
     }
 
     /** A torch is a sprite sorted with the characters, so one can walk behind it. */

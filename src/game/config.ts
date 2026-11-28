@@ -92,8 +92,14 @@ export const TextureKey = {
     Campfire: 'campfire',
     /** Detailed carpenter's workbench sprite (18x24, anchored at foot). */
     Workbench: 'workbench',
+    /** Detailed stone smelting furnace sprite (18x24, anchored at foot). */
+    Furnace: 'furnace',
+    /** Timber-framed mine cave entrance archway (40x32, anchored at foot). */
+    MineEntrance: 'mine-entrance',
     /** Atlas of large natural resources (rock_big, bush_big). */
     Props: 'props',
+    /** Atlas of mine ore and gem nodes (copper_node..diamond_node). */
+    MineNodes: 'mine-nodes',
     /** Beehive frames: empty (0), full of honey (1). */
     Hive: 'hive',
     /** Atlas of dangerous animals, facing left. */

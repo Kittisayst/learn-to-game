@@ -263,6 +263,7 @@ export class Game extends Scene
             hail: npcId => this.villagers.hail(npcId),
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
             openWorkbench: (x, y) => this.openMenu(SceneKey.Crafting, { workbench: { map: this.mapName, x, y } }),
+            openFurnace: () => this.openMenu(SceneKey.Crafting, { furnace: true }),
             fishing: this.fishing,
             hens: this.hens,
             net: this.net,

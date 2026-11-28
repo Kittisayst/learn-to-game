@@ -75,14 +75,21 @@ export const placed = {
         if (maps.get(map)?.delete(`${x},${y}`)) { emit(map, x, y); }
     },
 
-    /** Morning: every sprinkler waters the tilled soil on its four sides. */
+    /** Morning: every sprinkler waters the tilled soil around it (4 sides, or all 8 for a quality sprinkler). */
     water ()
     {
+        const cross: readonly [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+        const ring: readonly [number, number][] = [
+            [-1, -1], [0, -1], [1, -1],
+            [-1, 0],           [1, 0],
+            [-1, 1],  [0, 1],  [1, 1],
+        ];
         maps.forEach((things, map) => things.forEach(thing =>
         {
-            if (thing.item !== 'sprinkler') { return; }
+            if (thing.item !== 'sprinkler' && thing.item !== 'quality_sprinkler') { return; }
 
-            for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]])
+            const offsets = thing.item === 'quality_sprinkler' ? ring : cross;
+            for (const [dx, dy] of offsets)
             {
                 soil.water(map, thing.x + dx, thing.y + dy);
             }

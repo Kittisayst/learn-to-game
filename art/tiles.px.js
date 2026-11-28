@@ -327,6 +327,59 @@ draw("workbench", full,
 draw("rock_big", obj, ellipse(7, 8, 6, 5, "s"), ellipse(8, 10, 5, 3, "S"), ellipse(5, 5, 2, 1, "t"))
 draw("bush_big", obj, circ(7, 8, 6, "G"), circ(4, 6, 3, "g"), circ(9, 5, 3, "g"), dots("r", [5, 8], [10, 7]))
 
+// mine cavern ground, solid rock walls, cave archway entrance, and smelting furnace
+draw("cave_floor", full,
+    rect(0, 0, 16, 16, "S"),
+    dots("k", [2, 3], [9, 1], [13, 7], [5, 11], [11, 14], [1, 13]),
+    dots("s", [4, 5], [11, 4], [7, 9], [14, 12], [3, 14]))
+draw("cave_wall", full,
+    rect(0, 0, 16, 16, "k"),
+    rect(1, 1, 14, 10, "S"),
+    hline(2, 2, 12, "s"), hline(1, 11, 14, "k"),
+    dots("s", [3, 4], [10, 5], [6, 8], [12, 7]),
+    dots("k", [5, 3], [11, 9], [2, 10], [8, 6]))
+draw("mine_entrance", full,
+    rect(0, 0, 16, 16, "S"),
+    rect(1, 0, 14, 14, "s"),
+    rect(2, 1, 12, 13, "S"),
+    rect(4, 4, 8, 12, "k"),
+    rect(5, 3, 6, 2, "k"),
+    hline(3, 2, 10, "n"), vline(3, 3, 13, "n"), vline(12, 3, 13, "n"),
+    px(4, 3, "m"), px(11, 3, "m"))
+draw("furnace", full,
+    rect(2, 1, 12, 14, "k"),
+    rect(3, 2, 10, 12, "S"),
+    rect(4, 2, 8, 3, "s"),
+    hline(4, 2, 8, "t"),
+    // chimney & glowing firebox
+    rect(5, 0, 6, 3, "k"), rect(6, 1, 4, 2, "S"),
+    rect(5, 8, 6, 5, "k"),
+    rect(6, 9, 4, 3, "r"), rect(7, 10, 2, 2, "y"),
+    dots("s", [4, 6], [11, 6], [4, 12], [11, 12]))
+
+// stand-ins for mine ore nodes (drawn from mine_nodes.png over these solid tiles)
+for (const [name, accent] of [
+    ["copper_node", "m"], ["iron_node", "t"], ["gold_node", "y"],
+    ["iridium_node", "b"], ["coal_node", "k"], ["geode_node", "c"],
+    ["quartz_node", "x"], ["gem_node", "r"], ["diamond_node", "b"],
+])
+{
+    draw(name, obj, ellipse(7, 8, 5, 4, "S"), ellipse(6, 7, 3, 2, "s"), dots(accent, [5, 7], [9, 6], [8, 9]))
+}
+
+// quality sprinkler (gold & iron nozzle watering 8 tiles) and bright brass mining lantern
+draw("quality_sprinkler", obj,
+    rect(4, 5, 8, 8, "S"), rect(5, 6, 6, 6, "s"),
+    rect(6, 3, 4, 3, "y"), rect(6, 12, 4, 2, "y"),
+    rect(2, 7, 3, 3, "y"), rect(11, 7, 3, 3, "y"),
+    rect(6, 7, 4, 4, "b"), px(7, 8, "t"))
+draw("lantern", obj,
+    hline(6, 2, 4, "m"), vline(5, 3, 2, "m"), vline(10, 3, 2, "m"),
+    rect(4, 4, 8, 2, "n"),
+    rect(5, 6, 6, 6, "y"), rect(6, 7, 4, 4, "x"),
+    vline(5, 6, 6, "m"), vline(10, 6, 6, "m"),
+    rect(4, 12, 8, 2, "n"), hline(5, 14, 6, "k"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -347,6 +400,9 @@ const ORDER = [
     "wall_top", "wall_paper", "wall_skirt", "edge_left", "edge_right", "edge_bottom",
     "mali_top", "mali_paper", "mali_skirt", "kham_top", "kham_paper", "kham_skirt", "floor_check", "floor_dark",
     "workbench", "rock_big", "bush_big",
+    "cave_floor", "cave_wall", "mine_entrance", "furnace",
+    "copper_node", "iron_node", "gold_node", "iridium_node", "coal_node", "geode_node", "quartz_node", "gem_node", "diamond_node",
+    "quality_sprinkler", "lantern",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

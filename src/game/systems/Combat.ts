@@ -57,7 +57,7 @@ export class Combat
     get onlyFights (): boolean
     {
         const id = hotbar.selectedItem()?.id;
-        return id === 'spear' || id === 'sword';
+        return id === 'spear' || id === 'sword' || id === 'iron_sword';
     }
 
     private get weapon (): WeaponDef | undefined

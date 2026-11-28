@@ -91,23 +91,29 @@ describe('crafting', () =>
 
 describe('tool upgrades', () =>
 {
-    test('cost money and materials, twice at most', () =>
+    test('cost money and metal bars through Copper, Iron, and Gold', () =>
     {
         assert.equal(upgrades.buy('hoe').ok, false);
         assert.equal(wallet.money, 500);
 
-        hotbar.add('stone', 45);
-        hotbar.add('wood', 30);
+        hotbar.add('copper_bar', 5);
+        hotbar.add('iron_bar', 5);
+        hotbar.add('gold_bar', 5);
         assert.equal(upgrades.buy('hoe').ok, true);
         assert.equal(wallet.money, 500 - LEVELS[0].money);
-        assert.equal(hotbar.count('stone'), 30);
+        assert.equal(hotbar.count('copper_bar'), 0);
 
         assert.equal(upgrades.buy('hoe').ok, false, 'no money');
-        assert.equal(hotbar.count('stone'), 30, 'and nothing taken');
+        assert.equal(hotbar.count('iron_bar'), 5, 'and nothing taken');
 
         wallet.earn(LEVELS[1].money);
         assert.equal(upgrades.buy('hoe').ok, true);
         assert.equal(upgrades.level('hoe'), 2);
+        assert.equal(hotbar.count('iron_bar'), 0);
+
+        wallet.earn(LEVELS[2].money);
+        assert.equal(upgrades.buy('hoe').ok, true);
+        assert.equal(upgrades.level('hoe'), 3);
         assert.equal(upgrades.next('hoe'), null);
     });
 

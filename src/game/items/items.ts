@@ -35,6 +35,7 @@ export const ITEMS = {
     net:          { id: 'net',          name: 'Net',          kind: 'tool', color: 0xeadbbc, useMs: 260, buyPrice: 250 },
     spear:        { id: 'spear',        name: 'Wooden Spear', kind: 'tool', color: 0xc5935f, useMs: 620 },
     sword:        { id: 'sword',        name: 'Sword',        kind: 'tool', color: 0xdcdce4, useMs: 400, buyPrice: 600 }, // at the smithy
+    iron_sword:   { id: 'iron_sword',   name: 'Iron Sword',   kind: 'tool', color: 0xbec7d4, useMs: 360 },
     fishing_rod:  { id: 'fishing_rod',  name: 'Fishing Rod',  kind: 'tool', color: 0x74b2e0, useMs: 300 },
 
     turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
@@ -92,13 +93,27 @@ export const ITEMS = {
     lamp:         { id: 'lamp',         name: 'Lamp',         kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'lamp', buyPrice: 120 },
     chest:        { id: 'chest',        name: 'Chest',        kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'chest', buyPrice: 200 },
     workbench:    { id: 'workbench',    name: 'Workbench',    kind: 'placeable', color: 0xb07d4d, useMs: 150, tile: 'workbench', buyPrice: 400 },
-    sprinkler:    { id: 'sprinkler',    name: 'Sprinkler',    kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },
+    sprinkler:         { id: 'sprinkler',         name: 'Sprinkler',         kind: 'placeable', color: 0x74b2e0, useMs: 150, tile: 'sprinkler', buyPrice: 300 },
+    quality_sprinkler: { id: 'quality_sprinkler', name: 'Quality Sprinkler', kind: 'placeable', color: 0xf2c94c, useMs: 150, tile: 'quality_sprinkler' },
+    lantern:           { id: 'lantern',           name: 'Lantern',           kind: 'placeable', color: 0xffe066, useMs: 150, tile: 'lantern', buyPrice: 250 },
     fence:        { id: 'fence',        name: 'Wood Fence',   kind: 'placeable', color: 0xc5935f, useMs: 150, tile: 'fence', buyPrice: 15 },
     hard_fence:   { id: 'hard_fence',   name: 'Hardwood Fence', kind: 'placeable', color: 0xdd9430, useMs: 150, tile: 'fence_hard', buyPrice: 40 },
     stone_fence:  { id: 'stone_fence',  name: 'Stone Fence',  kind: 'placeable', color: 0x98979f, useMs: 150, tile: 'fence_stone', buyPrice: 25 },
     iron_fence:   { id: 'iron_fence',   name: 'Iron Fence',   kind: 'placeable', color: 0x585469, useMs: 150, tile: 'fence_iron', buyPrice: 60 },
     gate:         { id: 'gate',         name: 'Gate',         kind: 'placeable', color: 0xc4824a, useMs: 150, tile: 'gate', buyPrice: 80 },
     stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path', buyPrice: 12 },
+    furnace:      { id: 'furnace',      name: 'Furnace',      kind: 'placeable', color: 0xf58a2a, useMs: 150, tile: 'furnace', buyPrice: 350 },
+
+    // mined ores, fuel, gems and smelted bars
+    copper_ore:   { id: 'copper_ore',   name: 'Copper Ore',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 15 },
+    iron_ore:     { id: 'iron_ore',     name: 'Iron Ore',     kind: 'produce', color: 0x9aa4b2, useMs: 200, sellPrice: 30 },
+    gold_ore:     { id: 'gold_ore',     name: 'Gold Ore',     kind: 'produce', color: 0xf2c94c, useMs: 200, sellPrice: 60 },
+    copper_bar:   { id: 'copper_bar',   name: 'Copper Bar',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 100 },
+    iron_bar:     { id: 'iron_bar',     name: 'Iron Bar',     kind: 'produce', color: 0xbec7d4, useMs: 200, sellPrice: 200 },
+    gold_bar:     { id: 'gold_bar',     name: 'Gold Bar',     kind: 'produce', color: 0xffe066, useMs: 200, sellPrice: 400 },
+    iridium_ore:  { id: 'iridium_ore',  name: 'Iridium Ore',  kind: 'produce', color: 0x9a5bb0, useMs: 200, sellPrice: 150 },
+    coal:         { id: 'coal',         name: 'Coal',         kind: 'produce', color: 0x3a3845, useMs: 200, sellPrice: 20 },
+    diamond:      { id: 'diamond',      name: 'Diamond',      kind: 'produce', color: 0x7ce6ff, useMs: 200, sellPrice: 450 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;
