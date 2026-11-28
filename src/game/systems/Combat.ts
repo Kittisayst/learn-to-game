@@ -3,7 +3,7 @@
 import { GameObjects, Math as PMath, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GameEvent, SHADOW_DEPTH, TILE_SIZE } from '../config';
+import { GameEvent, SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { getItem } from '../items/items';
 import { attackDamage, getWeapon, rollDrops, type WeaponDef } from '../items/weapons';
@@ -27,19 +27,32 @@ import {
     resetCombo,
     strikeDamage,
 } from './Combo';
-import { burst, hitStop, IMPACT_AT, popItem, slashArc, swingTool, thrust, thrustTrail } from './Effects';
+import { burst, drawBow, hitStop, IMPACT_AT, popItem, slashArc, swingTool, thrust, thrustTrail } from './Effects';
 import { cycleLockTarget, pickLockTarget, shouldKeepLock } from './LockOn';
 import { findPath } from './Pathfinder';
-import { FACING_VECTORS, facingFromVector } from './Targeting';
+import { createProjectile, stepProjectile, type Projectile } from './Projectiles';
+import { FACING_VECTORS, facingFromVector, type Facing8 } from './Targeting';
 
 /** How often the way to a moving target is worked out again (ms). */
 const REPATH = 250;
+
+const LOOK_VECTORS: Record<Facing8, { x: number; y: number }> = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+    up_left: { x: -1, y: -1 },
+    up_right: { x: 1, y: -1 },
+    down_left: { x: -1, y: 1 },
+    down_right: { x: 1, y: 1 },
+};
 
 export class Combat
 {
     private target: Prey | null = null;
     private locked: Prey | null = null;
     private readonly reticle: GameObjects.Graphics;
+    private readonly arrows: { body: Projectile; sprite: GameObjects.Image }[] = [];
     private since = 0;
     private readonly combo = createCombo();
 
@@ -51,7 +64,12 @@ export class Combat
     )
     {
         this.reticle = scene.add.graphics().setDepth(SHADOW_DEPTH + 0.25);
-        scene.events.once('shutdown', () => this.clearLock());
+        scene.events.once('shutdown', () =>
+        {
+            this.clearLock();
+            this.arrows.forEach(a => a.sprite.destroy());
+            this.arrows.length = 0;
+        });
     }
 
     /** Is something that can strike in hand? */
@@ -64,7 +82,7 @@ export class Combat
     get onlyFights (): boolean
     {
         const id = hotbar.selectedItem()?.id;
-        return id === 'spear' || id === 'sword' || id === 'iron_sword';
+        return id === 'spear' || id === 'sword' || id === 'iron_sword' || id === 'bow';
     }
 
     private get weapon (): WeaponDef | undefined
@@ -72,11 +90,17 @@ export class Combat
         return getWeapon(hotbar.selectedItem()?.id);
     }
 
-    /** Right click on a beast: go for it. False if there is none at that point. */
+    /** Right click on a beast: go for it (or shoot it immediately with a bow). False if there is none at that point. */
     clickAt (x: number, y: number): boolean
     {
         const prey = this.armed ? this.beasts.pick(x, y) : null;
         if (!prey) { return false; }
+
+        if (this.weapon?.style === 'ranged')
+        {
+            this.swing(prey.mind.x, prey.mind.y);
+            return true;
+        }
 
         this.target = prey;
         this.since = REPATH;
@@ -100,6 +124,11 @@ export class Combat
 
         this.target = null;
         this.player.clearPath();
+        if (this.weapon?.style === 'ranged')
+        {
+            this.shoot(x, y);
+            return;
+        }
         if (x !== undefined && y !== undefined)
         {
             this.face(x, y);
@@ -191,6 +220,7 @@ export class Combat
     update (delta: number)
     {
         this.updateLock();
+        this.updateArrows(Math.min(delta, 50));
 
         const prey = this.target;
         const weapon = this.weapon;
@@ -319,6 +349,98 @@ export class Combat
         const counter = consumeCounter(this.combo, this.scene.time.now);
         const base = attackDamage(weapon, progress.stat('strength'));
         const { damage, crit, finisher } = strikeDamage(base, step, counter);
+        this.applyHit(prey, damage, crit, finisher);
+    }
+
+    private shoot (x?: number, y?: number)
+    {
+        const weapon = this.weapon!;
+        if (hotbar.count('arrow') <= 0)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, 'Out of arrows!');
+            return;
+        }
+
+        let dx: number;
+        let dy: number;
+        if (x !== undefined && y !== undefined)
+        {
+            dx = x - this.player.x;
+            dy = y - this.player.y;
+        }
+        else if (this.locked && this.beasts.alive(this.locked))
+        {
+            dx = this.locked.mind.x - this.player.x;
+            dy = this.locked.mind.y - this.player.y;
+        }
+        else
+        {
+            const v = LOOK_VECTORS[this.player.look];
+            dx = v.x;
+            dy = v.y;
+        }
+
+        const lockMs = Math.round(weapon.cooldown * 0.65);
+        const angle = Math.atan2(dy, dx);
+        this.player.aimToward(dx, dy);
+        this.player.lock(lockMs);
+        this.player.pose(true);
+        hotbar.remove('arrow', 1);
+        energy.spend('bow');
+
+        const counter = consumeCounter(this.combo, this.scene.time.now);
+        const base = attackDamage(weapon, progress.stat('strength'));
+        const { damage, crit } = strikeDamage(base, 1, counter);
+
+        drawBow(this.scene, { x: this.player.x, y: this.player.y, angle, duration: lockMs, crit }, () =>
+        {
+            if (!this.scene.sys.isActive()) { return; }
+            sfx.play('swing');
+            const body = createProjectile({ x: this.player.x, y: this.player.y - 6 }, { x: dx, y: dy }, damage, crit);
+            const sprite = this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow')
+                .setScale(0.75)
+                .setDepth(11.2)
+                .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4);
+            if (crit) { sprite.setTint(0xffe066); }
+            this.arrows.push({ body, sprite });
+        });
+        this.scene.time.delayedCall(lockMs, () => this.player.pose(false));
+    }
+
+    private updateArrows (ms: number)
+    {
+        if (this.arrows.length === 0) { return; }
+        const targets = this.beasts.living().map(prey => ({ id: prey.id, x: prey.mind.x, y: prey.mind.y - 4, prey }));
+        const blocked = (x: number, y: number) =>
+        {
+            const t = this.level.worldToTile(x, y);
+            return this.level.isBlocked(t.x, t.y);
+        };
+
+        for (let i = this.arrows.length - 1; i >= 0; i--)
+        {
+            const arrow = this.arrows[i];
+            const out = stepProjectile(arrow.body, ms, blocked, targets);
+            arrow.sprite.setPosition(arrow.body.x, arrow.body.y);
+            if (out.kind === 'flying') { continue; }
+
+            if (out.kind === 'hit')
+            {
+                this.applyHit(out.target.prey, arrow.body.damage, arrow.body.crit, false);
+            }
+            else if (out.kind === 'wall')
+            {
+                sfx.play('thud', 0.35);
+                burst(this.scene, arrow.body.x, arrow.body.y, [0xdcdce4, 0xb07d4d], 4);
+            }
+            arrow.sprite.destroy();
+            this.arrows.splice(i, 1);
+        }
+    }
+
+    private applyHit (prey: Prey, damage: number, crit: boolean, finisher: boolean)
+    {
         const { x, y } = prey.mind;
         sfx.play('thud');
         if (crit) { sfx.play('dodged', 0.8); }

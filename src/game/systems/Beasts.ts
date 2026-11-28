@@ -2,8 +2,9 @@
 // What each one decides is in beasts/brain.ts; which kinds there are, in beasts/species.ts. Where they stand
 // isn't saved; only which of them were killed today (state/hunt.ts).
 import { GameObjects, Math as PMath, Scene } from 'phaser';
+import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
+import { GameEvent, SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import { createBeast, rouse, stepBeast, strike, type Beast, type Point } from '../beasts/brain';
 import { BEASTS, isOut, type BeastDef, type BeastId } from '../beasts/species';
 import { actorDepth, type Player } from '../entities/Player';
@@ -44,6 +45,7 @@ export class Beasts
     private readonly actors: Actor[] = [];
     /** Kinds that have already come out on this visit. */
     private readonly out = new Set<BeastId>();
+    private lastBossKey = '';
 
     constructor (
         private readonly scene: Scene,
@@ -52,6 +54,7 @@ export class Beasts
         private readonly hurt: (damage: number, from: Point) => void
     )
     {
+        this.scene.events.once('shutdown', () => EventBus.emit(GameEvent.Boss, null));
         this.level.dummies.forEach((tile, i) =>
         {
             const at = this.level.tileCenter(tile.x, tile.y);
@@ -72,7 +75,11 @@ export class Beasts
     /** The living beast drawn at a world point. */
     pick (x: number, y: number): Prey | null
     {
-        return this.closest(actor => PMath.Distance.Between(x, y, actor.sprite.x, actor.sprite.y - 6), 13);
+        return this.closest(actor =>
+        {
+            const d = PMath.Distance.Between(x, y, actor.sprite.x, actor.sprite.y - (actor.def.boss ? 12 : 6));
+            return actor.def.boss ? d * 0.6 : d;
+        }, 14);
     }
 
     /** The beast nearest a point on the ground, within `radius`. */
@@ -163,6 +170,16 @@ export class Beasts
             }
             this.draw(actor);
         }
+        this.syncBossHud();
+    }
+
+    private syncBossHud ()
+    {
+        const boss = this.actors.find(a => a.def.boss && (a.mind.mode !== 'idle' || a.mind.health < a.def.health));
+        const key = boss ? `${boss.id}:${Math.max(0, boss.mind.health)}` : '';
+        if (key === this.lastBossKey) { return; }
+        this.lastBossKey = key;
+        EventBus.emit(GameEvent.Boss, boss ? { name: boss.def.name, hp: Math.max(0, boss.mind.health), max: boss.def.health } : null);
     }
 
     /** A pack hunts together. */
@@ -207,12 +224,13 @@ export class Beasts
     {
         const gate = this.level.spawnPoint('default');
         const lair = def.lurks ? this.level.tallGrass() : null;
+        const minRow = def.boss ? Math.floor(this.level.rows * 0.65) : 2;
 
         for (let tries = 0; tries < 200; tries++)
         {
             const tile = lair?.length
                 ? PMath.RND.pick(lair)
-                : { x: PMath.Between(2, this.level.cols - 3), y: PMath.Between(2, this.level.rows - 3) };
+                : { x: PMath.Between(2, this.level.cols - 3), y: PMath.Between(minRow, this.level.rows - 3) };
             const at = this.level.tileCenter(tile.x, tile.y);
             if (!this.level.isBlocked(tile.x, tile.y)
                 && PMath.Distance.Between(at.x, at.y, gate.x, gate.y) > SAFE * TILE_SIZE
@@ -233,12 +251,15 @@ export class Beasts
 
     private createActor (id: string, def: BeastDef, at: Point): Actor
     {
+        const texture = def.id === 'slime_king' ? TextureKey.SlimeKing : TextureKey.Beasts;
+        const shadow = this.scene.add.image(at.x, at.y, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
+        if (def.boss) { shadow.setScale(1.8, 1.4); }
         return {
             id,
             def,
             mind: createBeast(def, at),
-            sprite: this.scene.add.image(at.x, at.y, TextureKey.Beasts, `${def.id}_a`).setOrigin(0.5, 0.85),
-            shadow: this.scene.add.image(at.x, at.y, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH),
+            sprite: this.scene.add.image(at.x, at.y, texture, `${def.id}_a`).setOrigin(0.5, def.boss ? 0.88 : 0.85),
+            shadow,
             bar: this.scene.add.graphics(),
         };
     }
@@ -273,12 +294,13 @@ export class Beasts
         if (telegraph)
         {
             // The warning mark: dodge or step out of reach.
-            bar.fillStyle(0x2a1c26).fillRect(mind.x - 2, mind.y - 26, 4, 9);
+            const markY = def.boss ? mind.y - 38 : mind.y - 26;
+            bar.fillStyle(0x2a1c26).fillRect(mind.x - 2, markY, 4, 9);
             bar.fillStyle(mind.mode === 'windup' ? 0xff7a6b : 0xf2c94c)
-                .fillRect(mind.x - 1, mind.y - 25, 2, 4)
-                .fillRect(mind.x - 1, mind.y - 20, 2, 2);
+                .fillRect(mind.x - 1, markY + 1, 2, 4)
+                .fillRect(mind.x - 1, markY + 6, 2, 2);
         }
-        if (mind.health < def.health)
+        if (!def.boss && mind.health < def.health)
         {
             bar.fillStyle(0x2a1c26).fillRect(mind.x - 9, mind.y - 16, 18, 4);
             bar.fillStyle(0xd9432f).fillRect(mind.x - 8, mind.y - 15, 16 * Math.max(0, mind.health) / def.health, 2);

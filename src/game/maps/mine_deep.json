@@ -1,7 +1,7 @@
 {
   "border": false,
   "dark": true,
-  "beasts": { "slime": 3, "cave_bat": 4 },
+  "beasts": { "slime": 2, "cave_bat": 3, "slime_king": 1 },
   "legend": {
     "U": "furnace",
     "C": "copper_node",

@@ -141,6 +141,16 @@ describe('weapons', () =>
         assert.deepEqual(rollDrops('dhole', 0, () => 0.99), []);
         assert.equal(rollDrops('boar', 1, () => 0)[0].count, 2);
     });
+
+    test('Slime King boss telegraphs a charge and guarantees rare drops', () =>
+    {
+        const king = createBeast(BEASTS.slime_king, { x: 0, y: 0 });
+        assert.equal(BEASTS.slime_king.boss, true);
+        run(king, 'slime_king', open(80, 0), 200);
+        assert.equal(king.mode, 'aim');
+        const drops = rollDrops('slime_king', 0, () => 0.5).map(d => d.item);
+        assert.deepEqual(drops, ['diamond', 'iridium_ore', 'slime_gel']);
+    });
 });
 
 describe('hunting', () =>

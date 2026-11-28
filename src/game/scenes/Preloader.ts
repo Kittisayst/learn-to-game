@@ -25,6 +25,7 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Chicken, 'assets/chicken.png', 'assets/chicken.json');
         this.load.atlas(TextureKey.Critters, 'assets/critters.png', 'assets/critters.json');
         this.load.atlas(TextureKey.Beasts, 'assets/beasts.png', 'assets/beasts.json');
+        this.load.atlas(TextureKey.SlimeKing, 'assets/slime_king.png', 'assets/slime_king.json');
         this.load.image(TextureKey.Dummy, 'assets/dummy.png');
         this.load.atlas(TextureKey.Furniture, 'assets/furniture.png', 'assets/furniture.json');
         this.load.atlas(TextureKey.Fences, 'assets/fences.png', 'assets/fences.json');
@@ -32,6 +33,7 @@ export class Preloader extends Scene
         this.load.image(TextureKey.Workbench, 'assets/workbench.png');
         this.load.image(TextureKey.Furnace, 'assets/furnace.png');
         this.load.image(TextureKey.MineEntrance, 'assets/mine_entrance.png');
+        this.load.image(TextureKey.QuestBoard, 'assets/quest_board.png');
         this.load.atlas(TextureKey.Props, 'assets/props.png', 'assets/props.json');
         this.load.atlas(TextureKey.MineNodes, 'assets/mine_nodes.png', 'assets/mine_nodes.json');
         this.load.spritesheet(TextureKey.Hive, 'assets/hive.png', { frameWidth: 12, frameHeight: 16 });

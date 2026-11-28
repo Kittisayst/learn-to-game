@@ -190,6 +190,112 @@ export function thrustTrail (scene: Scene, pose: ToolPose, options: StrikeVfxOpt
     });
 }
 
+export interface BowPose
+{
+    x: number;
+    y: number;
+    /** Aim angle in radians (0 = right, PI/2 = down). */
+    angle: number;
+    duration: number;
+    crit?: boolean;
+}
+
+/**
+ * Animated bow draw & release held in front of the player along `angle`:
+ * pulls the string and nocked arrow back, fires `onRelease` at full draw, then recoils and fades.
+ */
+export function drawBow (scene: Scene, pose: BowPose, onRelease: () => void)
+{
+    const drawMs = Math.round(pose.duration * 0.42);
+    const holdMs = Math.max(40, pose.duration - drawMs);
+    const cos = Math.cos(pose.angle);
+    const sin = Math.sin(pose.angle);
+    const facingUp = sin < -0.5;
+    const depth = facingUp ? FX_DEPTH - 2 : FX_DEPTH + 0.1;
+
+    const bx = pose.x + cos * 8;
+    const by = pose.y - 7 + sin * 8;
+
+    // The bow icon's limbs curve toward up-left (-135 deg) with the string facing down-right (+45 deg);
+    // rotating by angle + 135 deg points the bow's belly forward along `angle`.
+    const bow = scene.add.image(bx, by, TextureKey.Items, 'bow')
+        .setScale(0.85)
+        .setDepth(depth)
+        .setRotation(pose.angle + PMath.DegToRad(135));
+
+    // Nocked arrow pulled back during draw, hidden on release (when the real arrow flies).
+    const arrow = scene.add.image(bx, by, TextureKey.Items, 'arrow')
+        .setScale(0.75)
+        .setDepth(depth + 0.05)
+        .setRotation(pose.angle + Math.PI / 4);
+    if (pose.crit) { arrow.setTint(0xffe066); }
+
+    // Drawn bowstring (V-shape bent back toward the archer's hand).
+    const stringGfx = scene.add.graphics().setDepth(depth - 0.02);
+    const perpX = -sin;
+    const perpY = cos;
+    const tipDist = 5.5;
+
+    const paintString = (pull: number, alpha = 0.9) =>
+    {
+        stringGfx.clear();
+        const topX = bx + perpX * tipDist - cos * 1.5;
+        const topY = by + perpY * tipDist - sin * 1.5;
+        const botX = bx - perpX * tipDist - cos * 1.5;
+        const botY = by - perpY * tipDist - sin * 1.5;
+        const midX = bx - cos * (2 + pull * 5.5);
+        const midY = by - sin * (2 + pull * 5.5);
+
+        stringGfx.lineStyle(1, pose.crit ? 0xffe066 : 0xf4ead2, alpha);
+        stringGfx.beginPath();
+        stringGfx.moveTo(topX, topY);
+        stringGfx.lineTo(midX, midY);
+        stringGfx.lineTo(botX, botY);
+        stringGfx.strokePath();
+    };
+
+    paintString(0);
+
+    // Phase 1: draw back
+    scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: drawMs,
+        ease: 'Quad.easeOut',
+        onUpdate: tween =>
+        {
+            const t = tween.getValue() ?? 1;
+            bow.setScale(0.85 - 0.08 * t, 0.85 + 0.08 * t);
+            arrow.setPosition(bx - cos * (t * 4.5), by - sin * (t * 4.5));
+            paintString(t);
+        },
+        onComplete: () =>
+        {
+            arrow.destroy();
+            paintString(0, 0.7);
+            onRelease();
+
+            // Tiny release wind flash at the bow tip
+            burst(scene, bx + cos * 3, by + sin * 3, pose.crit ? [0xffe066, 0xffffff] : [0xf4f8ff, 0xdcdce4], 3);
+
+            // Phase 2: recoil & follow-through
+            scene.tweens.add({
+                targets: bow,
+                scaleX: 0.92,
+                scaleY: 0.78,
+                alpha: 0.4,
+                duration: holdMs,
+                ease: 'Sine.easeOut',
+                onComplete: () =>
+                {
+                    bow.destroy();
+                    stringGfx.destroy();
+                },
+            });
+        },
+    });
+}
+
 /** Jab a long weapon straight out the way the player faces, and draw it back. */
 export function thrust (scene: Scene, pose: ToolPose)
 {

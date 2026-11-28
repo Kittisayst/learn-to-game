@@ -35,6 +35,9 @@ export class UI extends Scene
     private itemName: GameObjects.Text;
     private selected = hotbar.selected;
     private toast: GameObjects.Text;
+    private bossBar: GameObjects.Graphics;
+    private bossLabel: GameObjects.Text;
+    private bossHpText: GameObjects.Text;
 
     constructor ()
     {
@@ -73,6 +76,38 @@ export class UI extends Scene
         this.toast = this.add.text(GAME_WIDTH / 2, BAR_Y - 40, '', { ...TEXT_STYLE, fontSize: 16 })
             .setOrigin(0.5)
             .setAlpha(0);
+
+        this.bossBar = this.add.graphics();
+        this.bossLabel = this.add.text(GAME_WIDTH / 2, 46, '', { ...TEXT_STYLE, fontSize: 15, color: '#ffe066' })
+            .setOrigin(0.5, 1)
+            .setVisible(false);
+        this.bossHpText = this.add.text(GAME_WIDTH / 2, 57, '', { ...TEXT_STYLE, fontSize: 12 })
+            .setOrigin(0.5, 0.5)
+            .setVisible(false);
+
+        const onBoss = (info: { name: string; hp: number; max: number } | null) =>
+        {
+            this.bossBar.clear();
+            if (!info)
+            {
+                this.bossLabel.setVisible(false);
+                this.bossHpText.setVisible(false);
+                return;
+            }
+            const w = 360;
+            const h = 16;
+            const x = (GAME_WIDTH - w) / 2;
+            const y = 49;
+            const pct = Math.max(0, Math.min(1, info.hp / info.max));
+            this.bossBar.fillStyle(0x14161f, 0.9).fillRoundedRect(x - 3, y - 3, w + 6, h + 6, 5);
+            this.bossBar.lineStyle(2, 0xffe066, 0.95).strokeRoundedRect(x - 3, y - 3, w + 6, h + 6, 5);
+            this.bossBar.fillStyle(0x4a1620, 1).fillRect(x, y, w, h);
+            this.bossBar.fillStyle(0xd9432f, 1).fillRect(x, y, Math.round(w * pct), h);
+            this.bossBar.fillStyle(0xff8a7a, 0.45).fillRect(x, y, Math.round(w * pct), 4);
+            this.bossLabel.setText(`★  ${info.name.toUpperCase()}  ★`).setVisible(true);
+            this.bossHpText.setText(`${info.hp} / ${info.max}`).setVisible(true);
+        };
+        EventBus.on(GameEvent.Boss, onBoss);
 
         const onToast = (text: string) =>
         {
@@ -123,6 +158,7 @@ export class UI extends Scene
             EventBus.off(GameEvent.Hurt, onHurt);
             EventBus.off(GameEvent.Struck, onStruck);
             EventBus.off(GameEvent.Dodged, onDodged);
+            EventBus.off(GameEvent.Boss, onBoss);
             unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });

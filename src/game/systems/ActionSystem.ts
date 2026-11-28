@@ -96,6 +96,7 @@ export interface ActionHooks
     openChest: (tx: number, ty: number) => void;
     openWorkbench: (tx: number, ty: number) => void;
     openFurnace: () => void;
+    openQuests: () => void;
     fishing: Fishing;
     hens: Hens;
     net: NetCatching;
@@ -284,7 +285,7 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | 'campfire' | 'workbench' | 'furnace' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'quests' | null
     {
         const thing = placed.at(this.level.name, tx, ty)?.item;
         if (thing === 'campfire') { return 'campfire'; }
@@ -292,6 +293,7 @@ export class ActionSystem
         if (thing === 'furnace') { return 'furnace'; }
         const standing = this.level.tileInfo(tx, ty)?.objects;
         if (standing === 'furnace') { return 'furnace'; }
+        if (standing === 'quest_board') { return 'quests'; }
         if (standing === 'gate' || standing === 'gate_open') { return 'gate'; }
         const building = this.level.buildingAt(tx, ty)?.type;
         if (building === 'coop') { return 'coop'; }
@@ -335,6 +337,12 @@ export class ActionSystem
         {
             sfx.play('select');
             this.hooks.openFurnace();
+            return;
+        }
+        if (kind === 'quests')
+        {
+            sfx.play('select');
+            this.hooks.openQuests();
             return;
         }
         if (kind === 'shop' || kind === 'smith')
@@ -719,6 +727,7 @@ export class ActionSystem
             case 'open': this.hooks.openChest(tx, ty); break;
             case 'workbench': this.hooks.openWorkbench(tx, ty); break;
             case 'furnace': this.hooks.openFurnace(); break;
+            case 'quests': this.hooks.openQuests(); break;
             case 'cook': return this.cook(tx, ty);
             case 'stoke': return this.stoke(tx, ty);
             case 'honey': return this.takeHoney(tx, ty);

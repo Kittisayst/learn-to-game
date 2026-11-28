@@ -243,6 +243,18 @@ export class Level implements Grid
                     .setDepth(DEPTH.objects + 0.5);
                 return;
             }
+            if (name === 'quest_board')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x + 1, foot - 2, 32, 8, 0x000000, 0.28).setDepth(SHADOW_DEPTH);
+                const sprite = scene.add.image(center.x, foot, TextureKey.QuestBoard)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.props.set(`${x},${y}`, { sprite, shadow });
+                return;
+            }
             const entry = name ? props[name] : undefined;
             if (!name || !entry) { return; }
 

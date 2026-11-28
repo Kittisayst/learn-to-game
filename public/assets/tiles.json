@@ -1759,6 +1759,26 @@
     "w": 16,
     "h": 16
    }
+  },
+  "quest_board": {
+   "frame": {
+    "x": 0,
+    "y": 176,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
   }
  },
  "meta": {
@@ -1767,7 +1787,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 128,
-   "h": 176
+   "h": 192
   },
   "scale": "1"
  }

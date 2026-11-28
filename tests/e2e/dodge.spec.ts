@@ -230,3 +230,51 @@ test('farm training yard has straw dummies you can lock onto and strike', async 
     expect(dummyState.hp).toBeLessThan(100);
     expect(errors).toEqual([]);
 });
+
+test('bow shoots arrows from range at a locked straw dummy and consumes 1 arrow', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Stand 4 tiles east of the dummy at (14, 13), give bow + 5 arrows, select bow, lock on (Q), and shoot (E).
+    await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        hotbar.add('bow', 1);
+        hotbar.add('arrow', 5);
+        const bowSlot = hotbar.slots.findIndex(s => s?.id === 'bow');
+        hotbar.select(bowSlot);
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { level: { tileCenter: (x: number, y: number) => { x: number; y: number } }; player: { setPosition: (x: number, y: number) => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const spot = s.level.tileCenter(18, 13);
+        s.player.setPosition(spot.x, spot.y);
+    });
+
+    await page.keyboard.press('q'); // Lock onto right straw dummy
+    await page.waitForTimeout(100);
+    await page.keyboard.press('e'); // Shoot arrow from 4 tiles away
+    await page.waitForTimeout(75);
+    await page.screenshot({ path: 'test-results/12-bow-draw.png' });
+    await page.waitForTimeout(500); // Allow arrow to release, fly, and impact
+
+    const result = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { beasts: { living: () => { id: string; mind: { health: number } }[] }; combat: { lockedPrey: { id: string } | null } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const lockedId = s.combat.lockedPrey?.id ?? '';
+        const target = s.beasts.living().find(b => b.id === lockedId);
+        return { arrowsLeft: hotbar.count('arrow'), hp: target?.mind.health ?? -1 };
+    });
+
+    expect(result.arrowsLeft).toBe(4);
+    expect(result.hp).toBeLessThan(100);
+    expect(errors).toEqual([]);
+});

@@ -46,6 +46,7 @@ export const GameEvent = {
     Hurt: 'game-hurt', // Game -> UI: (health lost: number)
     Struck: 'game-struck', // Game -> UI: (world x, world y, damage, tag?: 'crit' | 'finisher')
     Dodged: 'game-dodged', // Game -> UI: a blow was rolled out of the way
+    Boss: 'game-boss', // Game -> UI: ({ name, hp, max } | null) for the top boss health bar
 } as const;
 
 export const SceneKey = {
@@ -59,6 +60,7 @@ export const SceneKey = {
     Inventory: 'Inventory',
     Crafting: 'Crafting',
     Smith: 'Smith',
+    Quests: 'Quests',
     Book: 'Book',
     Character: 'Character',
 } as const;
@@ -96,6 +98,8 @@ export const TextureKey = {
     Furnace: 'furnace',
     /** Timber-framed mine cave entrance archway (40x32, anchored at foot). */
     MineEntrance: 'mine-entrance',
+    /** Village wooden quest notice board with roof and pinned flyers (36x36, anchored at foot). */
+    QuestBoard: 'quest-board',
     /** Atlas of large natural resources (rock_big, bush_big). */
     Props: 'props',
     /** Atlas of mine ore and gem nodes (copper_node..diamond_node). */
@@ -104,6 +108,8 @@ export const TextureKey = {
     Hive: 'hive',
     /** Atlas of dangerous animals, facing left. */
     Beasts: 'beasts',
+    /** Atlas of Giant Slime King boss (40x34 frames, facing left). */
+    SlimeKing: 'slime-king',
     /** Straw combat training dummy (22x26, anchored at foot). */
     Dummy: 'dummy',
     /** Atlas of indoor furniture, and the sleeper's head. */

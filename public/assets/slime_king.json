@@ -1,0 +1,53 @@
+{
+ "frames": {
+  "slime_king_a": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 34
+   }
+  },
+  "slime_king_b": {
+   "frame": {
+    "x": 40,
+    "y": 0,
+    "w": 40,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 34
+   }
+  }
+ },
+ "meta": {
+  "image": "slime_king.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 80,
+   "h": 34
+  },
+  "scale": "1"
+ }
+}

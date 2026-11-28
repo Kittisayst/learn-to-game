@@ -36,6 +36,7 @@ export const ITEMS = {
     spear:        { id: 'spear',        name: 'Wooden Spear', kind: 'tool', color: 0xc5935f, useMs: 620 },
     sword:        { id: 'sword',        name: 'Sword',        kind: 'tool', color: 0xdcdce4, useMs: 400, buyPrice: 600 }, // at the smithy
     iron_sword:   { id: 'iron_sword',   name: 'Iron Sword',   kind: 'tool', color: 0xbec7d4, useMs: 360 },
+    bow:          { id: 'bow',          name: 'Bow',          kind: 'tool', color: 0xb07d4d, useMs: 420 },
     fishing_rod:  { id: 'fishing_rod',  name: 'Fishing Rod',  kind: 'tool', color: 0x74b2e0, useMs: 300 },
 
     turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
@@ -116,6 +117,7 @@ export const ITEMS = {
     diamond:      { id: 'diamond',      name: 'Diamond',      kind: 'produce', color: 0x7ce6ff, useMs: 200, sellPrice: 450 },
     slime_gel:    { id: 'slime_gel',    name: 'Slime Gel',    kind: 'produce', color: 0x4ad66d, useMs: 200, sellPrice: 35 },
     bat_wing:     { id: 'bat_wing',     name: 'Bat Wing',     kind: 'produce', color: 0x5c4f73, useMs: 200, sellPrice: 55 },
+    arrow:        { id: 'arrow',        name: 'Arrow',        kind: 'produce', color: 0xd08850, useMs: 150, buyPrice: 8, sellPrice: 4 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

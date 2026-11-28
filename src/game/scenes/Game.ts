@@ -280,6 +280,7 @@ export class Game extends Scene
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
             openWorkbench: (x, y) => this.openMenu(SceneKey.Crafting, { workbench: { map: this.mapName, x, y } }),
             openFurnace: () => this.openMenu(SceneKey.Crafting, { furnace: true }),
+            openQuests: () => this.openMenu(SceneKey.Quests),
             fishing: this.fishing,
             hens: this.hens,
             net: this.net,
@@ -318,6 +319,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Pause);
             this.scene.stop(SceneKey.Shop);
             this.scene.stop(SceneKey.Smith);
+            this.scene.stop(SceneKey.Quests);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Character);
             this.scene.stop(SceneKey.Dialogue);
@@ -373,6 +375,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Dialogue);
             this.scene.stop(SceneKey.Inventory);
             this.scene.stop(SceneKey.Smith);
+            this.scene.stop(SceneKey.Quests);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Crafting);
             this.scene.stop(SceneKey.Character);

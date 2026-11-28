@@ -394,6 +394,19 @@ draw("ladder_up", obj,
     vline(5, 0, 15, "m"), vline(10, 0, 15, "m"),
     hline(5, 2, 6, "x"), hline(5, 5, 6, "m"), hline(5, 8, 6, "m"), hline(5, 11, 6, "m"), hline(5, 14, 6, "n"))
 
+// village notice board: wooden frame with pinned daily quest notes
+draw("quest_board", obj,
+    rect(1, 2, 14, 10, "k"),
+    rect(2, 3, 12, 8, "n"),
+    rect(3, 4, 10, 6, "m"),
+    // pinned parchment notes + red pushpins
+    rect(4, 5, 3, 4, "x"), px(5, 5, "r"),
+    rect(9, 4, 3, 4, "c"), px(10, 4, "r"),
+    rect(7, 7, 3, 3, "x"), px(8, 7, "y"),
+    // wooden posts
+    rect(3, 12, 2, 4, "n"), rect(11, 12, 2, 4, "n"),
+    vline(3, 12, 4, "k"), vline(12, 12, 4, "k"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -416,7 +429,7 @@ const ORDER = [
     "workbench", "rock_big", "bush_big",
     "cave_floor", "cave_wall", "mine_entrance", "furnace",
     "copper_node", "iron_node", "gold_node", "iridium_node", "coal_node", "geode_node", "quartz_node", "gem_node", "diamond_node",
-    "quality_sprinkler", "lantern", "ladder_down", "ladder_up",
+    "quality_sprinkler", "lantern", "ladder_down", "ladder_up", "quest_board",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

@@ -268,5 +268,99 @@ test('mine map loads with ore nodes and furnace smelting UI', async ({ page }) =
     await page.waitForTimeout(300);
     await page.screenshot({ path: 'test-results/09-mine-deep.png' });
 
+    // Move near the Giant Slime King boss in mine_deep to rouse it and verify the top Boss HP bar appears.
+    const bossVisible = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        player?: { setPosition: (x: number, y: number) => void };
+                        beasts?: { living: () => { def: { id: string }; mind: { x: number; y: number } }[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const king = s.beasts?.living().find(b => b.def.id === 'slime_king');
+        if (!king || !s.player) { return false; }
+        s.player.setPosition(king.mind.x - 42, king.mind.y);
+        return true;
+    });
+    expect(bossVisible).toBe(true);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/13-slime-king.png' });
+    const bossLabel = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { bossLabel?: { visible: boolean; text: string } } } } }).__game;
+        const lbl = g.scene.getScene('UI').bossLabel;
+        return { visible: lbl?.visible ?? false, text: lbl?.text ?? '' };
+    });
+    expect(bossLabel.visible).toBe(true);
+    expect(bossLabel.text).toContain('SLIME KING');
+
+    expect(errors).toEqual([]);
+});
+
+test('village notice board opens daily quests and pays gold on delivery', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Give items for Day 1's first quest, go to village, and open the Notice Board UI.
+    const expectedGold = await page.evaluate(async () =>
+    {
+        const { quests } = await import('/src/game/state/quests.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        const [first] = quests.today(1);
+        hotbar.add(first.item, first.count);
+        const target = wallet.money + first.gold;
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+        return target;
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.waitForTimeout(200);
+
+    // Position player near the village square notice board (17, 8) and capture in-world view
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(17.5 * 16, 10 * 16);
+    });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/15-village-board.png' });
+
+    // Open Notice Board overlay
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string) => void; pause: () => void } } } } }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Quests');
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Quests'));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/14-notice-board.png' });
+
+    // Deliver quest #1 via key '1'
+    await page.keyboard.press('1');
+    await page.waitForTimeout(150);
+
+    const moneyAfter = await page.evaluate(async () =>
+    {
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        return wallet.money;
+    });
+    expect(moneyAfter).toBe(expectedGold);
     expect(errors).toEqual([]);
 });

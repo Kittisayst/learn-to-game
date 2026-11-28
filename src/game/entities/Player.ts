@@ -148,6 +148,14 @@ export class Player extends Physics.Arcade.Sprite
         this.stand();
     }
 
+    /** Turn to face an arbitrary vector in 8 visual directions (e.g. aiming a bow). */
+    aimToward (dx: number, dy: number)
+    {
+        this.facing = facingFromVector(dx, dy, this.facing);
+        this.look = facing8FromVector(dx, dy, this.look);
+        this.stand();
+    }
+
     private stand ()
     {
         this.anims.stop();

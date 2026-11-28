@@ -2,7 +2,7 @@
 // "<id>_a" and "<id>_b" in art/beasts.px.js, and a count in a map's "beasts"; it needs new code only if it
 // attacks in a way these don't.
 
-export type BeastId = 'snake' | 'boar' | 'dhole' | 'slime' | 'cave_bat';
+export type BeastId = 'snake' | 'boar' | 'dhole' | 'slime' | 'cave_bat' | 'slime_king';
 
 export interface Drop
 {
@@ -35,6 +35,8 @@ export interface BeastDef
     pack?: boolean;
     /** Keeps to tall grass. */
     lurks?: boolean;
+    /** Boss monster: larger sprite, deep chamber spawn, top-of-screen boss HP bar. */
+    boss?: boolean;
     drops: Drop[];
 }
 
@@ -63,6 +65,15 @@ export const BEASTS: Record<BeastId, BeastDef> = {
         id: 'cave_bat', name: 'Cave Bat', health: 44, damage: 13, xp: 26, attack: 'bite',
         roamSpeed: 28, rushSpeed: 76, notice: 5.5, giveUp: 9,
         drops: [{ item: 'bat_wing', min: 1, max: 2, chance: 1 }, { item: 'coal', min: 1, max: 1, chance: 0.5 }],
+    },
+    slime_king: {
+        id: 'slime_king', name: 'Slime King', health: 220, damage: 22, xp: 150, attack: 'charge',
+        roamSpeed: 18, rushSpeed: 135, notice: 7, giveUp: 13, boss: true,
+        drops: [
+            { item: 'diamond', min: 1, max: 2, chance: 1 },
+            { item: 'iridium_ore', min: 2, max: 4, chance: 1 },
+            { item: 'slime_gel', min: 4, max: 6, chance: 1 },
+        ],
     },
 };
 

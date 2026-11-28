@@ -35,7 +35,7 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'quests';
 
 export interface Outcome
 {
@@ -73,6 +73,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         return tile.hangable ? does('hang', 'Hung the hive') : nothing('Hang the hive on a tree');
     }
     if (tile.objects === 'sign') { return does('read', 'Beware: wild animals ahead. Take a weapon!'); }
+    if (tile.objects === 'quest_board') { return does('quests', 'Notice Board'); }
     if (tile.service === 'general') { return does('shop', 'Welcome!'); }
     if (tile.service === 'smith') { return does('smith', 'Welcome!'); }
     if (tile.coop)
