@@ -40,6 +40,16 @@ export class Wilds
         this.bees(delta);
     }
 
+    /** Immediately clears any active poison (e.g. from drinking an Antidote). */
+    curePoison (): boolean
+    {
+        if (this.poison <= 0) { return false; }
+        this.poison = 0;
+        this.next = 0;
+        this.player.clearTint();
+        return true;
+    }
+
     /** Stepping into poison grass poisons, once per time you wade in. */
     private walkIn ()
     {

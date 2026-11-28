@@ -1,6 +1,7 @@
 import { GameObjects } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
+import { ALCHEMY } from '../items/alchemy';
 import { COOKING } from '../items/cooking';
 import { getItem } from '../items/items';
 import { canAfford, countMaterial, craft, nearbyChests, RECIPES, type Recipe } from '../items/recipes';
@@ -19,12 +20,13 @@ export interface CraftingData
 {
     cooking?: boolean;
     furnace?: boolean;
+    cauldron?: boolean;
     /** Set when opened from a placed workbench: pulls materials from adjacent chests too. */
     workbench?: { map: string; x: number; y: number };
 }
 
 /**
- * Crafting screen (C), workbench (pulls from nearby chests), campfire cooking (`cooking`), and furnace smelting (`furnace`).
+ * Crafting screen (C), workbench (pulls from nearby chests), campfire cooking (`cooking`), furnace smelting (`furnace`), and alchemy cauldron (`cauldron`).
  * Click the button, or press the recipe's number.
  */
 export class Crafting extends Overlay
@@ -34,6 +36,7 @@ export class Crafting extends Overlay
     private page = 0;
     private cooking = false;
     private furnace = false;
+    private cauldron = false;
     private workbench = false;
     private extras: Container[] = [];
     private list: GameObjects.Container;
@@ -50,6 +53,7 @@ export class Crafting extends Overlay
     {
         this.cooking = data?.cooking === true;
         this.furnace = data?.furnace === true;
+        this.cauldron = data?.cauldron === true;
         this.workbench = !!data?.workbench;
         this.extras = data?.workbench ? nearbyChests(data.workbench.map, data.workbench.x, data.workbench.y) : [];
     }
@@ -57,7 +61,7 @@ export class Crafting extends Overlay
     create ()
     {
         const height = 130 + PAGE * ROW;
-        const heading = this.cooking ? 'COOKING' : this.furnace ? 'FURNACE' : this.workbench ? 'WORKBENCH' : 'CRAFTING';
+        const heading = this.cooking ? 'COOKING' : this.furnace ? 'FURNACE' : this.cauldron ? 'ALCHEMY' : this.workbench ? 'WORKBENCH' : 'CRAFTING';
         const { left, top } = this.panel(heading, WIDTH, height);
         this.left = left;
         this.top = top;
@@ -78,7 +82,7 @@ export class Crafting extends Overlay
         this.help = this.add.text(GAME_WIDTH / 2, top + height - 20, '', { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' })
             .setOrigin(0.5);
 
-        this.closeOnKey(this.cooking || this.furnace || this.workbench ? 'e' : 'c');
+        this.closeOnKey(this.cooking || this.furnace || this.cauldron || this.workbench ? 'e' : 'c');
         this.input.keyboard?.on('keydown', (event: KeyboardEvent) =>
         {
             if (event.repeat) { return; }
@@ -96,7 +100,7 @@ export class Crafting extends Overlay
 
     private show (page: number)
     {
-        const recipes = this.cooking ? COOKING : this.furnace ? SMELTING : RECIPES;
+        const recipes = this.cooking ? COOKING : this.furnace ? SMELTING : this.cauldron ? ALCHEMY : RECIPES;
         const pages = Math.ceil(recipes.length / PAGE);
         this.page = (page + pages) % pages;
         this.list.removeAll(true);

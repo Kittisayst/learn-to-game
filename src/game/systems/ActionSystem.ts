@@ -32,6 +32,7 @@ import { hives } from '../state/hives';
 import { growth } from '../state/growth';
 import { stats } from '../state/stats';
 import type { Fishing } from './Fishing';
+import type { Forage } from './Forage';
 import type { Combat } from './Combat';
 import type { Hens } from './Hens';
 import type { NetCatching } from './NetCatching';
@@ -46,7 +47,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'quests']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -96,7 +97,9 @@ export interface ActionHooks
     openChest: (tx: number, ty: number) => void;
     openWorkbench: (tx: number, ty: number) => void;
     openFurnace: () => void;
+    openCauldron: () => void;
     openQuests: () => void;
+    forage: Forage;
     fishing: Fishing;
     hens: Hens;
     net: NetCatching;
@@ -727,7 +730,21 @@ export class ActionSystem
             case 'open': this.hooks.openChest(tx, ty); break;
             case 'workbench': this.hooks.openWorkbench(tx, ty); break;
             case 'furnace': this.hooks.openFurnace(); break;
+            case 'cauldron': this.hooks.openCauldron(); break;
             case 'quests': this.hooks.openQuests(); break;
+            case 'forage':
+            {
+                const spot = this.hooks.forage.at(tx, ty);
+                if (!spot) { break; }
+                if (!hotbar.add(spot.id, 1)) { return 'Inventory full'; }
+                this.hooks.forage.collect(tx, ty);
+                const { x, y } = this.level.tileCenter(tx, ty);
+                sfx.play('plant');
+                popItem(this.scene, x, y, spot.id);
+                burst(this.scene, x, y, [getItem(spot.id)?.color ?? 0x74b355, 0xf2e8c6], 8);
+                growth.gain(5);
+                return `+1 ${spot.name}`;
+            }
             case 'cook': return this.cook(tx, ty);
             case 'stoke': return this.stoke(tx, ty);
             case 'honey': return this.takeHoney(tx, ty);
@@ -959,6 +976,7 @@ export class ActionSystem
             hen: !!this.hooks.hens.at(tx, ty),
             coop: this.level.buildingAt(tx, ty)?.type === 'coop',
             service: this.serviceAt(tx, ty),
+            forage: this.hooks.forage.at(tx, ty),
             water: ground === 'water',
             ground,
             objects: info?.objects ?? null,

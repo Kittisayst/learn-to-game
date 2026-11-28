@@ -24,6 +24,7 @@ export const RECIPES: Recipe[] = [
     { item: 'chest', makes: 1, needs: { wood: 10 }, about: 'Stores 36 stacks.' },
     { item: 'workbench', makes: 1, needs: { wood: 15, stone: 5 }, about: 'Crafts using nearby chests too.' },
     { item: 'furnace', makes: 1, needs: { stone: 20, copper_ore: 5 }, about: 'Smelts ores and coal into metal bars.' },
+    { item: 'cauldron', makes: 1, needs: { iron_bar: 2, stone: 10, coal: 3 }, about: 'Brews herbs, mushrooms & berries into potions.' },
     { item: 'lantern', makes: 1, needs: { copper_bar: 2, coal: 2 }, about: 'Bright light to carry in mines or place down.' },
     { item: 'iron_sword', makes: 1, needs: { iron_bar: 3, copper_bar: 2, wood: 2 }, about: 'Forged steel blade: fast and deadly.' },
     { item: 'sprinkler', makes: 1, needs: { stone: 4, wood: 2, fiber: 4 }, about: 'Waters the 4 tiles around it every morning.' },

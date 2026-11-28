@@ -124,6 +124,7 @@ export const TILES: TileDef[] = [
     { name: 'ladder_down' },
     { name: 'ladder_up' },
     { name: 'quest_board', solid: true },
+    { name: 'cauldron', solid: true },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));

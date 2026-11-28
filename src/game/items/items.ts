@@ -104,6 +104,7 @@ export const ITEMS = {
     gate:         { id: 'gate',         name: 'Gate',         kind: 'placeable', color: 0xc4824a, useMs: 150, tile: 'gate', buyPrice: 80 },
     stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path', buyPrice: 12 },
     furnace:      { id: 'furnace',      name: 'Furnace',      kind: 'placeable', color: 0xf58a2a, useMs: 150, tile: 'furnace', buyPrice: 350 },
+    cauldron:     { id: 'cauldron',     name: 'Alchemy Cauldron', kind: 'placeable', color: 0x4ad66d, useMs: 150, tile: 'cauldron', buyPrice: 450 },
 
     // mined ores, fuel, gems and smelted bars
     copper_ore:   { id: 'copper_ore',   name: 'Copper Ore',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 15 },
@@ -118,6 +119,22 @@ export const ITEMS = {
     slime_gel:    { id: 'slime_gel',    name: 'Slime Gel',    kind: 'produce', color: 0x4ad66d, useMs: 200, sellPrice: 35 },
     bat_wing:     { id: 'bat_wing',     name: 'Bat Wing',     kind: 'produce', color: 0x5c4f73, useMs: 200, sellPrice: 55 },
     arrow:        { id: 'arrow',        name: 'Arrow',        kind: 'produce', color: 0xd08850, useMs: 150, buyPrice: 8, sellPrice: 4 },
+
+    // wild forageables (state/forage.ts)
+    wild_herb:     { id: 'wild_herb',     name: 'Wild Herb',     kind: 'produce', color: 0x5cb85c, useMs: 200, sellPrice: 20 },
+    wild_berry:    { id: 'wild_berry',    name: 'Wild Berry',    kind: 'produce', color: 0x6b4ca8, useMs: 200, sellPrice: 25, energy: 15 },
+    red_mushroom:  { id: 'red_mushroom',  name: 'Red Mushroom',  kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 40 },
+    bird_egg:      { id: 'bird_egg',      name: 'Bird Egg',      kind: 'produce', color: 0x9ad1ff, useMs: 200, sellPrice: 45, energy: 18 },
+    glow_mushroom: { id: 'glow_mushroom', name: 'Glow Mushroom', kind: 'produce', color: 0x4ce6d8, useMs: 200, sellPrice: 75 },
+    moonflower:    { id: 'moonflower',    name: 'Moonflower',    kind: 'produce', color: 0xd8c6ff, useMs: 200, sellPrice: 120 },
+
+    // brewed potions (items/alchemy.ts)
+    health_potion:    { id: 'health_potion',    name: 'Health Potion',    kind: 'produce', color: 0xe63946, useMs: 200, sellPrice: 110 },
+    stamina_tonic:    { id: 'stamina_tonic',    name: 'Stamina Tonic',    kind: 'produce', color: 0xf4c430, useMs: 200, sellPrice: 210 },
+    antidote:         { id: 'antidote',         name: 'Antidote',         kind: 'produce', color: 0x2ec4b6, useMs: 200, sellPrice: 95 },
+    swiftness_elixir: { id: 'swiftness_elixir', name: 'Swiftness Elixir', kind: 'produce', color: 0x4cc9f0, useMs: 200, sellPrice: 150 },
+    ironbark_draught: { id: 'ironbark_draught', name: 'Ironbark Draught', kind: 'produce', color: 0xd9822b, useMs: 200, sellPrice: 240 },
+    greater_elixir:   { id: 'greater_elixir',   name: 'Greater Elixir',   kind: 'produce', color: 0xb565f5, useMs: 200, sellPrice: 360 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

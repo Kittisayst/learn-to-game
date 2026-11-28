@@ -101,6 +101,8 @@ export class Level implements Grid
     private readonly workbenches = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> the placed furnace sprite and its ground shadow. */
     private readonly furnaces = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
+    /** "x,y" -> the placed alchemy cauldron sprite and its ground shadow. */
+    private readonly cauldrons = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> large rock / large bush sprite and its ground shadow. */
     private readonly props = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
@@ -542,7 +544,7 @@ export class Level implements Grid
             if (tile === 'lamp') { lamps.push(lampLight(x, y)); }
             if (tile === 'lantern') { lamps.push(lanternLight(x, y)); }
             if (tile === 'torch') { lamps.push(torchLight(x, y)); }
-            if (tile === 'furnace' || this.campfires.get(key)?.lit) { lamps.push(campfireLight(x, y)); }
+            if (tile === 'furnace' || tile === 'cauldron' || this.campfires.get(key)?.lit) { lamps.push(campfireLight(x, y)); }
         }
         return [...this.fixedLights, ...lamps];
     }
@@ -765,7 +767,7 @@ export class Level implements Grid
         {
             this.built.set(key, tileName);
             const tile = this.objectLayer.putTileAt(TILE_INDEX[tileName], tx, ty);
-            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire' || tileName === 'workbench' || tileName === 'furnace') { tile.setAlpha(0); } // drawn as sprites
+            if (isFenceOrGate(tileName) || tileName === 'torch' || tileName === 'campfire' || tileName === 'workbench' || tileName === 'furnace' || tileName === 'cauldron') { tile.setAlpha(0); } // drawn as sprites
         }
         else if (this.built.delete(key))
         {
@@ -777,6 +779,7 @@ export class Level implements Grid
         this.showCampfire(tx, ty, tileName === 'campfire');
         this.showWorkbench(tx, ty, tileName === 'workbench');
         this.showFurnace(tx, ty, tileName === 'furnace');
+        this.showCauldron(tx, ty, tileName === 'cauldron');
     }
 
     /** Light or put out the campfire standing on a tile. */
@@ -842,6 +845,26 @@ export class Level implements Grid
             .setOrigin(0.5, 1)
             .setDepth(actorDepth(y));
         this.furnaces.set(key, { sprite, shadow });
+    }
+
+    /** Bubbling iron alchemy cauldron sprite with a soft ground shadow underneath. */
+    private showCauldron (tx: number, ty: number, standing: boolean)
+    {
+        const key = `${tx},${ty}`;
+        const existing = this.cauldrons.get(key);
+        existing?.sprite.destroy();
+        existing?.shadow.destroy();
+        this.cauldrons.delete(key);
+        if (!standing) { return; }
+
+        const { x, y } = this.tileCenter(tx, ty);
+        const foot = (ty + 1) * TILE_SIZE;
+        const shadow = this.objectLayer.scene.add.ellipse(x + 1, foot - 2, 20, 6, 0x000000, 0.28)
+            .setDepth(SHADOW_DEPTH);
+        const sprite = this.objectLayer.scene.add.image(x, foot, TextureKey.Cauldron)
+            .setOrigin(0.5, 1)
+            .setDepth(actorDepth(y));
+        this.cauldrons.set(key, { sprite, shadow });
     }
 
     /** A torch is a sprite sorted with the characters, so one can walk behind it. */

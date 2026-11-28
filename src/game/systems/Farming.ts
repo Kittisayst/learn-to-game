@@ -31,11 +31,13 @@ export interface FarmTile
     coop: boolean;
     /** This tile is part of a village shop. */
     service: 'general' | 'smith' | null;
+    /** A wild forageable (herb, mushroom, berry, bird egg, moonflower) lying on this tile. */
+    forage?: { id: string; name: string } | null;
     water: boolean;
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'quests';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'cauldron' | 'forage' | 'quests';
 
 export interface Outcome
 {
@@ -111,6 +113,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         if (thing.item === 'chest') { return does('open', 'Chest'); }
         if (thing.item === 'workbench') { return does('workbench', 'Workbench'); }
         if (thing.item === 'furnace') { return does('furnace', 'Furnace'); }
+        if (thing.item === 'cauldron') { return does('cauldron', 'Alchemy Cauldron'); }
         if (tile.fire)
         {
             // Wood in hand feeds the fire; anything else means cooking (or being told it is out).
@@ -121,6 +124,8 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         if (thing.item === 'sprinkler') { return nothing('The sprinkler waters its neighbours each morning'); }
         if (thing.item === 'quality_sprinkler') { return nothing('Waters all 8 surrounding tiles each morning'); }
     }
+
+    if (tile.forage) { return does('forage', `Foraged ${tile.forage.name}`); }
 
     if (item?.kind === 'placeable')
     {

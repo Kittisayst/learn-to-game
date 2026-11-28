@@ -6,6 +6,8 @@ import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
+import { POTIONS } from '../items/alchemy';
+import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
 import type { Slot } from '../state/containers';
 import { energy } from '../state/energy';
@@ -30,6 +32,7 @@ import { Critters } from '../systems/Critters';
 import { Drops } from '../systems/Drops';
 import { Dodging } from '../systems/Dodging';
 import { Fishing } from '../systems/Fishing';
+import { Forage } from '../systems/Forage';
 import { Beasts } from '../systems/Beasts';
 import { Bed } from '../systems/Bed';
 import { Combat } from '../systems/Combat';
@@ -43,7 +46,7 @@ import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { FACING_VECTORS, facingFromVector } from '../systems/Targeting';
 import { Villagers } from '../systems/Villagers';
-import { popItem } from '../systems/Effects';
+import { burst, popItem } from '../systems/Effects';
 import type { WarpJson } from '../world/MapData';
 import { Level } from '../world/Level';
 import { loadMap, MAP_NAMES } from '../world/maps';
@@ -75,6 +78,7 @@ export class Game extends Scene
     private actions: ActionSystem;
     private villagers: Villagers;
     private fishing: Fishing;
+    private forage: Forage;
     private hens: Hens;
     private lighting: Lighting;
     private critters: Critters;
@@ -209,6 +213,7 @@ export class Game extends Scene
             onDodged: () => this.combat.armCounter(),
         });
         this.fishing = new Fishing(this, this.level, this.player);
+        this.forage = new Forage(this, this.level);
         new HeldItem(this, this.player, () => this.busy || this.fishing.active || this.bed.occupied);
         this.lighting = new Lighting(this, this.level, this.player);
         this.rain = new Rain(this, this.level);
@@ -280,7 +285,9 @@ export class Game extends Scene
             openChest: (x, y) => this.openMenu(SceneKey.Inventory, { chest: { map: this.mapName, x, y } }),
             openWorkbench: (x, y) => this.openMenu(SceneKey.Crafting, { workbench: { map: this.mapName, x, y } }),
             openFurnace: () => this.openMenu(SceneKey.Crafting, { furnace: true }),
+            openCauldron: () => this.openMenu(SceneKey.Crafting, { cauldron: true }),
             openQuests: () => this.openMenu(SceneKey.Quests),
+            forage: this.forage,
             fishing: this.fishing,
             hens: this.hens,
             net: this.net,
@@ -315,6 +322,7 @@ export class Game extends Scene
         };
         const onNewGame = () =>
         {
+            buffs.clear();
             saveGame.startNew();
             this.scene.stop(SceneKey.Pause);
             this.scene.stop(SceneKey.Shop);
@@ -414,6 +422,13 @@ export class Game extends Scene
         const item = hotbar.selectedItem();
         if (!item || this.player.isLocked) { return; }
 
+        const potion = POTIONS[item.id];
+        if (potion)
+        {
+            this.drinkPotion(item.id, item.name, item.color, potion);
+            return;
+        }
+
         if (!item.energy || (energy.isFull && health.isFull))
         {
             sfx.play('deny');
@@ -430,6 +445,41 @@ export class Game extends Scene
         sfx.play('eat');
         popItem(this, this.player.x, this.player.y - 18, item.id);
         EventBus.emit(GameEvent.Toast, `Ate the ${item.name}: +${gained} energy${healed ? `, +${healed} health` : ''}`);
+    }
+
+    private drinkPotion (id: string, name: string, color: number, potion: (typeof POTIONS)[string])
+    {
+        this.actions.cancel();
+        this.net.cancel();
+        this.player.lock(350);
+        hotbar.consumeSelected();
+
+        const parts: string[] = [];
+        if (potion.full)
+        {
+            const h = health.heal(health.max);
+            const e = energy.restoreBy(energy.max);
+            parts.push(`Full HP (+${h}) & EN (+${e})`);
+        }
+        else
+        {
+            if (potion.heal) { parts.push(`+${health.heal(potion.heal)} HP`); }
+            if (potion.energy) { parts.push(`+${energy.restoreBy(potion.energy)} EN`); }
+        }
+        if (potion.curePoison && this.wilds.curePoison())
+        {
+            parts.push('Poison cured');
+        }
+        if (potion.buff)
+        {
+            buffs.apply(potion.buff.kind, potion.buff.ms);
+            parts.push(`${potion.buff.label} (${Math.round(potion.buff.ms / 1000)}s)`);
+        }
+
+        sfx.play('eat');
+        popItem(this, this.player.x, this.player.y - 18, id);
+        burst(this, this.player.x, this.player.y - 8, [color, 0xffffff], 10);
+        EventBus.emit(GameEvent.Toast, `Drank ${name}${parts.length ? `: ${parts.join(', ')}` : ''}`);
     }
 
     /** Get into the bed, or if already in it, sleep. Returns a hint to show. */
@@ -611,6 +661,7 @@ export class Game extends Scene
 
         this.checkWarps();
         this.passTime(delta);
+        buffs.tick(delta);
         this.tendFires();
         this.tendHives();
         this.villagers.update(delta);

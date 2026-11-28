@@ -1,6 +1,7 @@
 // Campfires and cooking: dishes are worth making, and a fire lasts as long as its wood.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
+import { ALCHEMY } from '../src/game/items/alchemy.ts';
 import { COOKING } from '../src/game/items/cooking.ts';
 import { getItem, ITEMS, type ItemDef } from '../src/game/items/items.ts';
 import { craft } from '../src/game/items/recipes.ts';
@@ -31,7 +32,7 @@ describe('cooking', () =>
     test('everything edible raw goes into some dish', () =>
     {
         const dishes = new Set(COOKING.map(r => r.item));
-        const used = new Set(COOKING.flatMap(r => Object.keys(r.needs)));
+        const used = new Set([...COOKING, ...ALCHEMY].flatMap(r => Object.keys(r.needs)));
         for (const item of Object.values(ITEMS) as ItemDef[])
         {
             // honey is eaten as it comes

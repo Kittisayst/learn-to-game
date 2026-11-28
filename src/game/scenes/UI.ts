@@ -2,6 +2,7 @@ import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
+import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
 import { healFrom, health } from '../state/health';
@@ -28,6 +29,7 @@ export class UI extends Scene
     private calendar: GameObjects.Text;
     private money: GameObjects.Text;
     private forecast: GameObjects.Text;
+    private buffLabel: GameObjects.Text;
     private sunMoon: GameObjects.Graphics;
     private energyBar: GameObjects.Graphics;
     private energyText: GameObjects.Text;
@@ -59,6 +61,8 @@ export class UI extends Scene
             .setOrigin(1, 0);
         this.sunMoon = this.add.graphics();
         this.forecast = this.add.text(GAME_WIDTH - 12, 84, '', { ...TEXT_STYLE, fontSize: 14, color: '#bcd4ff' })
+            .setOrigin(1, 0);
+        this.buffLabel = this.add.text(GAME_WIDTH - 12, 104, '', { ...TEXT_STYLE, fontSize: 13, color: '#74d6ff' })
             .setOrigin(1, 0);
         this.energyBar = this.add.graphics();
         this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
@@ -175,6 +179,8 @@ export class UI extends Scene
         this.money.setText(`${wallet.money}g`);
         // From six in the evening, what to expect tomorrow.
         this.forecast.setText(clock.minutes < 18 * 60 ? '' : `Tomorrow: ${weather.tomorrow === 'rain' ? 'rain' : 'sunny'}`);
+        const activeBuffs = buffs.list();
+        this.buffLabel.setText(activeBuffs.map(b => `${b.kind === 'swift' ? 'Swift' : 'Ironbark'} ${Math.ceil(b.remainingMs / 1000)}s`).join('   '));
 
         this.info.setText(
             `FPS ${Math.round(this.game.loop.actualFps)}  ` +

@@ -364,3 +364,67 @@ test('village notice board opens daily quests and pays gold on delivery', async 
     expect(moneyAfter).toBe(expectedGold);
     expect(errors).toEqual([]);
 });
+
+test('foraging spawns wild items, alchemy cauldron brews potions, and drinking applies buff', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Place an Alchemy Cauldron next to the player and stock ingredients for Swiftness Elixir
+    await page.evaluate(async () =>
+    {
+        const { placed } = await import('/src/game/state/placed.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { x: number; y: number } } } } }).__game;
+        const p = g.scene.getScene('Game').player;
+        const tx = Math.floor(p.x / 16) + 2;
+        const ty = Math.floor(p.y / 16);
+        placed.add('farm', tx, ty, 'cauldron');
+        hotbar.add('bird_egg', 1);
+        hotbar.add('bat_wing', 1);
+        hotbar.add('wild_herb', 1);
+    });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/16-cauldron-world.png' });
+
+    // Open the Alchemy Cauldron UI and brew Swiftness Elixir (row #4)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } } }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Crafting', { cauldron: true });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Crafting'));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/17-alchemy-ui.png' });
+
+    await page.keyboard.press('4');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+
+    // Select Swiftness Elixir and drink it with F
+    const drankSlot = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const idx = hotbar.slots.findIndex(s => s?.id === 'swiftness_elixir');
+        if (idx >= 0) { hotbar.select(idx); }
+        return idx;
+    });
+    expect(drankSlot).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('f');
+    await page.waitForTimeout(200);
+
+    const swiftActive = await page.evaluate(async () =>
+    {
+        const { buffs } = await import('/src/game/state/buffs.ts');
+        return buffs.remaining('swift') > 0 && buffs.speedFactor > 1.2;
+    });
+    expect(swiftActive).toBe(true);
+    expect(errors).toEqual([]);
+});

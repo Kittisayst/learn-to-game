@@ -96,6 +96,8 @@ export const TextureKey = {
     Workbench: 'workbench',
     /** Detailed stone smelting furnace sprite (18x24, anchored at foot). */
     Furnace: 'furnace',
+    /** Bubbling iron alchemy cauldron sprite (22x26, anchored at foot). */
+    Cauldron: 'cauldron',
     /** Timber-framed mine cave entrance archway (40x32, anchored at foot). */
     MineEntrance: 'mine-entrance',
     /** Village wooden quest notice board with roof and pinned flyers (36x36, anchored at foot). */
