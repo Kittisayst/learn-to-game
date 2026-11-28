@@ -38,6 +38,8 @@ export interface MapJson
     buildings?: BuildingJson[];
     furniture?: FurnitureJson[];
     hives?: HiveJson[];
+    /** Straw combat training dummies standing at these tiles. */
+    dummies?: SpawnJson[];
     beasts?: BeastCounts;
     /** Bees go for anyone near a hive, not only for whoever robs it badly. */
     angryBees?: boolean;
@@ -63,6 +65,7 @@ export interface ParsedMap
     buildings: BuildingJson[];
     furniture: FurnitureJson[];
     hives: HiveJson[];
+    dummies: SpawnJson[];
     beasts: BeastCounts;
     angryBees: boolean;
     border: boolean;
@@ -231,6 +234,7 @@ export function analyzeMap (name: string, json: MapJson, all: Record<string, Map
         buildings,
         furniture,
         hives,
+        dummies: json.dummies ?? [],
         beasts: json.beasts ?? {},
         angryBees: json.angryBees === true,
         border: json.border === true,

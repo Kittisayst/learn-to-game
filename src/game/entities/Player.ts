@@ -2,6 +2,7 @@ import { Animations, Math as PMath, Physics, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { PLAYER_SPEED, SHADOW_DEPTH, SNEAK, TextureKey } from '../config';
 import { stats } from '../state/stats';
+import { LOCK_ON } from '../systems/LockOn';
 import { facing8FromVector, facingFromVector, type Facing, type Facing8 } from '../systems/Targeting';
 import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
 
@@ -30,6 +31,8 @@ export class Player extends Physics.Arcade.Sprite
     facing: Facing = 'down';
     /** Visual direction the player faces (8 directions, including diagonals). */
     look: Facing8 = 'down';
+    /** Locked-on enemy position: while set, the player keeps facing it while moving/strafing. */
+    lockedTarget: { x: number; y: number } | null = null;
 
     private readonly heading = new PMath.Vector2();
     private lockedUntil = 0;
@@ -216,10 +219,19 @@ export class Player extends Physics.Arcade.Sprite
         this.drive(this.heading.set(target.x - this.x, target.y - this.y).normalize());
     }
 
-    /** Pixels per second right now: agility quickens it, sneaking slows it. */
+    /** Pixels per second right now: agility quickens it, sneaking and strafing slow it. */
     private get pace (): number
     {
-        return this.speed * stats.walkFactor * (this.sneaking ? SNEAK.speed : 1);
+        return this.speed * stats.walkFactor * (this.sneaking ? SNEAK.speed : 1) * (this.lockedTarget ? LOCK_ON.strafeSpeed : 1);
+    }
+
+    private faceLocked ()
+    {
+        if (!this.lockedTarget) { return; }
+        const dx = this.lockedTarget.x - this.x;
+        const dy = this.lockedTarget.y - this.y;
+        this.facing = facingFromVector(dx, dy, this.facing);
+        this.look = facing8FromVector(dx, dy, this.look);
     }
 
     /** Apply a normalized direction vector. */
@@ -230,13 +242,18 @@ export class Player extends Physics.Arcade.Sprite
 
         if (direction.lengthSq() > 0)
         {
-            this.facing = facingFromVector(direction.x, direction.y, this.facing);
-            this.look = facing8FromVector(direction.x, direction.y, this.look);
+            if (this.lockedTarget) { this.faceLocked(); }
+            else
+            {
+                this.facing = facingFromVector(direction.x, direction.y, this.facing);
+                this.look = facing8FromVector(direction.x, direction.y, this.look);
+            }
             this.anims.play(walkKey(this.look), true);
             this.anims.timeScale = speed / PLAYER_SPEED; // keep the feet in step
         }
         else
         {
+            if (this.lockedTarget) { this.faceLocked(); }
             this.stand();
         }
     }

@@ -265,6 +265,12 @@ export class Level implements Grid
         return this.data.beasts;
     }
 
+    /** Straw combat training dummies placed on this map. */
+    get dummies (): ParsedMap['dummies']
+    {
+        return this.data.dummies;
+    }
+
     /** Do the bees here go for passers-by? */
     get angryBees (): boolean
     {

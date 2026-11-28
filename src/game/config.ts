@@ -104,6 +104,8 @@ export const TextureKey = {
     Hive: 'hive',
     /** Atlas of dangerous animals, facing left. */
     Beasts: 'beasts',
+    /** Straw combat training dummy (22x26, anchored at foot). */
+    Dummy: 'dummy',
     /** Atlas of indoor furniture, and the sleeper's head. */
     Furniture: 'furniture',
     /** Atlas of connecting fences and the gate. */

@@ -16,6 +16,11 @@ import { burst } from './Effects';
 const SAFE = 8;
 /** Pack mates this near (px) come along. */
 const PACK = 6 * TILE_SIZE;
+/** Static combat-training dummy: absorbs hits, never attacks, never dies. */
+const DUMMY_DEF: BeastDef = {
+    id: 'snake', name: 'Straw Dummy', health: 100, damage: 0, xp: 0, attack: 'bite',
+    roamSpeed: 0, rushSpeed: 0, notice: 0, giveUp: 0, drops: [],
+};
 
 export interface Prey
 {
@@ -30,6 +35,8 @@ interface Actor extends Prey
     shadow: GameObjects.Image;
     /** Drawn once it has been hurt. */
     bar: GameObjects.Graphics;
+    /** Training dummy: planted in place, wobbles on hit, resets HP instead of dying. */
+    dummy?: boolean;
 }
 
 export class Beasts
@@ -43,7 +50,24 @@ export class Beasts
         private readonly level: Level,
         private readonly player: Player,
         private readonly hurt: (damage: number, from: Point) => void
-    ) {}
+    )
+    {
+        this.level.dummies.forEach((tile, i) =>
+        {
+            const at = this.level.tileCenter(tile.x, tile.y);
+            this.actors.push({
+                id: `${this.level.name}:dummy:${i}`,
+                def: DUMMY_DEF,
+                mind: createBeast(DUMMY_DEF, at),
+                sprite: this.scene.add.image(at.x, at.y + 4, TextureKey.Dummy)
+                    .setOrigin(0.5, 0.92)
+                    .setDepth(actorDepth(at.y)),
+                shadow: this.scene.add.image(at.x, at.y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH),
+                bar: this.scene.add.graphics(),
+                dummy: true,
+            });
+        });
+    }
 
     /** The living beast drawn at a world point. */
     pick (x: number, y: number): Prey | null
@@ -62,6 +86,12 @@ export class Beasts
         return this.actors.includes(prey as Actor);
     }
 
+    /** All living beasts currently on this map. */
+    living (): readonly Prey[]
+    {
+        return this.actors;
+    }
+
     /** Strike one. True if that killed it (it is then gone, and stays so for the day). */
     strike (prey: Prey, damage: number): boolean
     {
@@ -69,6 +99,19 @@ export class Beasts
         if (!this.alive(actor)) { return false; }
 
         const { mind, sprite } = actor;
+        if (actor.dummy)
+        {
+            sprite.setTint(0xffe08a);
+            this.scene.time.delayedCall(120, () => sprite.active && sprite.clearTint());
+            burst(this.scene, mind.x, mind.y - 8, [0xf2c94c, 0xd08850, 0xf4ead2], 6);
+            const lean = this.player.x <= mind.x ? 0.24 : -0.24;
+            this.scene.tweens.killTweensOf(sprite);
+            sprite.setRotation(lean);
+            this.scene.tweens.add({ targets: sprite, rotation: 0, duration: 260, ease: 'Elastic.easeOut' });
+            mind.health -= damage;
+            if (mind.health <= 0) { mind.health = actor.def.health; }
+            return false;
+        }
         sprite.setTint(0xff8a7a);
         this.scene.time.delayedCall(140, () => sprite.active && sprite.clearTint());
         if (!strike(mind, actor.def, damage, this.player))
@@ -101,6 +144,7 @@ export class Beasts
 
         for (const actor of this.actors)
         {
+            if (actor.dummy) { this.drawDummy(actor); continue; }
             const before = actor.mind.mode;
             if (stepBeast(actor.mind, actor.def, ground, ms))
             {
@@ -197,6 +241,17 @@ export class Beasts
             shadow: this.scene.add.image(at.x, at.y, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH),
             bar: this.scene.add.graphics(),
         };
+    }
+
+    private drawDummy (actor: Actor)
+    {
+        const { mind, def, bar } = actor;
+        bar.clear().setDepth(actorDepth(mind.y) + 0.000001);
+        if (mind.health < def.health)
+        {
+            bar.fillStyle(0x2a1c26).fillRect(mind.x - 9, mind.y - 24, 18, 4);
+            bar.fillStyle(0xf2c94c).fillRect(mind.x - 8, mind.y - 23, 16 * Math.max(0, mind.health) / def.health, 2);
+        }
     }
 
     private draw (actor: Actor)

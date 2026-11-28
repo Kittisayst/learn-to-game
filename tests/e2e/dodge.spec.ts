@@ -119,3 +119,114 @@ test('standing still, Space rolls the way the player faces, and holding it does 
     expect(after.y - before.y).toBeLessThan(60);
     expect(Math.abs(after.x - before.x)).toBeLessThan(4);
 });
+
+test('Q locks onto a nearby enemy and keeps the player facing it while strafing', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Move to the mine where slimes are active, and position the player within lock-on range of the first beast.
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'mine', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string; beasts?: { living: () => unknown[] } } } } }).__game;
+        const s = g.scene.getScene('Game');
+        return s?.mapName === 'mine' && (s.beasts?.living().length ?? 0) > 0;
+    });
+
+    // Place the first slime 48px to the right of the player so lock-on acquires it cleanly.
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { x: number; y: number }; beasts: { living: () => { mind: { x: number; y: number; home: { x: number; y: number } } }[] } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const b = s.beasts.living()[0].mind;
+        b.x = s.player.x + 48;
+        b.y = s.player.y;
+        b.home = { x: b.x, y: b.y };
+    });
+
+    await page.keyboard.press('q');
+    await page.waitForTimeout(100);
+
+    // Strafe left (away from the enemy to the right): player should move left while still facing right!
+    const beforeX = await page.evaluate(() =>
+        (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { x: number } } } } }).__game.scene.getScene('Game').player.x);
+    await page.keyboard.down('a');
+    await page.waitForTimeout(220);
+    const state = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { x: number; facing: string; lockedTarget: unknown }; combat: { lockedPrey: unknown } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        return { x: s.player.x, facing: s.player.facing, locked: !!s.combat.lockedPrey && !!s.player.lockedTarget };
+    });
+    await page.keyboard.up('a');
+    await page.screenshot({ path: 'test-results/10-lock-on.png' });
+
+    expect(state.locked).toBe(true);
+    expect(state.x).toBeLessThan(beforeX - 5);
+    expect(state.facing).toBe('right');
+
+    // Pressing Q again unlocks.
+    await page.keyboard.press('q');
+    await page.waitForTimeout(80);
+    const unlocked = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { combat: { lockedPrey: unknown } } } } }).__game;
+        return !g.scene.getScene('Game').combat.lockedPrey;
+    });
+    expect(unlocked).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('farm training yard has straw dummies you can lock onto and strike', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Move next to the farm's right-hand straw dummy at (14, 13), equip Axe (3), lock on (Q), and strike (E).
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { level: { tileCenter: (x: number, y: number) => { x: number; y: number } }; player: { setPosition: (x: number, y: number) => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const spot = s.level.tileCenter(15, 13);
+        s.player.setPosition(spot.x, spot.y);
+    });
+    await page.keyboard.press('3'); // Axe
+    await page.keyboard.press('q'); // Lock onto dummy
+    await page.waitForTimeout(120);
+    await page.keyboard.press('e'); // Strike dummy
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/11-farm-dummy.png' });
+
+    const dummyState = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { beasts: { living: () => { id: string; mind: { health: number } }[] }; combat: { lockedPrey: { id: string } | null } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const lockedId = s.combat.lockedPrey?.id ?? '';
+        const target = s.beasts.living().find(b => b.id === lockedId);
+        return { count: s.beasts.living().length, lockedId, hp: target?.mind.health ?? -1 };
+    });
+
+    expect(dummyState.count).toBe(2);
+    expect(dummyState.lockedId).toContain('farm:dummy:');
+    expect(dummyState.hp).toBeLessThan(100);
+    expect(errors).toEqual([]);
+});

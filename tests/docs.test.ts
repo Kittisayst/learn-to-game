@@ -19,6 +19,7 @@ import { TOOL_COST } from '../src/game/state/energy.ts';
 import { LEVELS, UPGRADABLE } from '../src/game/state/upgrades.ts';
 import { COMBO } from '../src/game/systems/Combo.ts';
 import { DODGE } from '../src/game/systems/Dodge.ts';
+import { LOCK_ON } from '../src/game/systems/LockOn.ts';
 
 type Row = Record<string, string>;
 
@@ -196,6 +197,16 @@ describe('docs/game stays true to the code', () =>
         for (const row of rows)
         {
             assert.equal(Number(row['ຄ່າ']), COMBO[row.id as keyof typeof COMBO], row.id);
+        }
+    });
+
+    test('target lock-on', () =>
+    {
+        const rows = table('combat.md', 'lock_on');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(LOCK_ON)));
+        for (const row of rows)
+        {
+            assert.equal(Number(row['ຄ່າ']), LOCK_ON[row.id as keyof typeof LOCK_ON], row.id);
         }
     });
 });

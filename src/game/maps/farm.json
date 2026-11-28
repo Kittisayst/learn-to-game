@@ -26,9 +26,9 @@
       "ggggggggggggggggggpggggggs~~~~~~~~~~sggg",
       "ggggggggggggggggggpggggggss~~~~~~~~ssggg",
       "ggggggggggggggggggpggggggssssssssssssggg",
-      "ggggggggggggggggggpggggggggggggggggggggg",
-      "ggggggggggggggggggpppppppppppppppppppppp",
-      "ggggggggggggggggggpggggggggggggggggggggg",
+      "ggggggggggggpppgggpggggggggggggggggggggg",
+      "ggggggggggggpppppppppppppppppppppppppppp",
+      "ggggggggggggpppgggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
       "ggggddddddddddddggpggggggggggggggggggggg",
@@ -58,9 +58,9 @@
       "..aaaaaaaa......FF.FF...................",
       ".a.aaaaa.aT.aaL.........L...............",
       ".aaaa.aaaaa..a..........................",
-      ".aTaaaaaaa..raa......MMM.............j..",
-      ".aaa.aaaaaaa.aa.........................",
-      ".aaaaaaTaaaaaa....................T.....",
+      ".aTaaaaaaa...........MMM.............j..",
+      ".aaa.aaaaaaa............................",
+      ".aaaaaaTaaaa......................T.....",
       ".....................aa.......T.........",
       "...fffffffGffffff...a.......Wb..........",
       "...v............v...aa......aa...T......",
@@ -136,6 +136,16 @@
     {
       "x": 30,
       "y": 15
+    }
+  ],
+  "dummies": [
+    {
+      "x": 12,
+      "y": 13
+    },
+    {
+      "x": 14,
+      "y": 13
     }
   ],
   "warps": [

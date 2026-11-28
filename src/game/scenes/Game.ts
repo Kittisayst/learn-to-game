@@ -250,6 +250,22 @@ export class Game extends Scene
             if (!event.repeat && !typing && !this.busy && !this.fishing.active) { this.eat(); }
         });
 
+        // Q: toggle enemy lock-on; Tab: cycle locked enemy.
+        this.input.keyboard?.on('keydown-Q', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!event.repeat && !typing && !this.busy && !this.bed.occupied && !this.fishing.active) { this.combat.toggleLock(); }
+        });
+        this.input.keyboard?.on('keydown-TAB', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!typing && !this.busy && !this.bed.occupied && !this.fishing.active)
+            {
+                event.preventDefault();
+                if (!event.repeat) { this.combat.cycleLock(); }
+            }
+        });
+
         this.input.mouse?.disableContextMenu(); // right click = use tool
         this.actions = new ActionSystem(this, this.level, this.player, {
             getHover: () => this.getHoverTile(),

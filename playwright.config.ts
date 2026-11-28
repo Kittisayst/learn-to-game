@@ -9,5 +9,11 @@ export default defineConfig({
         viewport: { width: 1024, height: 640 },
         headless: true,
     },
+    webServer: {
+        command: 'npm run dev -- --port 8081',
+        url: process.env.BASE_URL ?? 'http://localhost:8081',
+        reuseExistingServer: true,
+        timeout: 30_000,
+    },
     reporter: 'list',
 });

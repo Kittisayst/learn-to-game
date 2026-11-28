@@ -1,9 +1,9 @@
 // The player's side of a fight: click a beast to walk up and strike it, or strike the way you face.
 // Weapons and their sums are in items/weapons.ts; the beasts themselves in systems/Beasts.ts.
-import { Math as PMath, Scene } from 'phaser';
+import { GameObjects, Math as PMath, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GameEvent, TILE_SIZE } from '../config';
+import { GameEvent, SHADOW_DEPTH, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { getItem } from '../items/items';
 import { attackDamage, getWeapon, rollDrops, type WeaponDef } from '../items/weapons';
@@ -28,6 +28,7 @@ import {
     strikeDamage,
 } from './Combo';
 import { burst, hitStop, IMPACT_AT, popItem, slashArc, swingTool, thrust, thrustTrail } from './Effects';
+import { cycleLockTarget, pickLockTarget, shouldKeepLock } from './LockOn';
 import { findPath } from './Pathfinder';
 import { FACING_VECTORS, facingFromVector } from './Targeting';
 
@@ -37,6 +38,8 @@ const REPATH = 250;
 export class Combat
 {
     private target: Prey | null = null;
+    private locked: Prey | null = null;
+    private readonly reticle: GameObjects.Graphics;
     private since = 0;
     private readonly combo = createCombo();
 
@@ -45,7 +48,11 @@ export class Combat
         private readonly level: Level,
         private readonly player: Player,
         private readonly beasts: Beasts
-    ) {}
+    )
+    {
+        this.reticle = scene.add.graphics().setDepth(SHADOW_DEPTH + 0.25);
+        scene.events.once('shutdown', () => this.clearLock());
+    }
 
     /** Is something that can strike in hand? */
     get armed (): boolean
@@ -86,15 +93,70 @@ export class Combat
         return this.beasts.near(this.player.x + way.x * weapon.reach * 0.6, this.player.y + way.y * weapon.reach * 0.6, weapon.reach * 0.75);
     }
 
-    /** Strike the way the player faces, or toward a point. */
+    /** Strike the way the player faces, toward a point, or at the locked-on enemy. */
     swing (x?: number, y?: number)
     {
         if (this.player.isLocked || !this.armed) { return; }
 
         this.target = null;
         this.player.clearPath();
-        if (x !== undefined && y !== undefined) { this.face(x, y); }
+        if (x !== undefined && y !== undefined)
+        {
+            this.face(x, y);
+            this.attack(null);
+            return;
+        }
+        if (this.locked && this.beasts.alive(this.locked))
+        {
+            this.face(this.locked.mind.x, this.locked.mind.y);
+            this.attack(this.locked);
+            return;
+        }
         this.attack(null);
+    }
+
+    /** Toggle enemy target lock-on (Q): locks nearest enemy in range, or releases current lock. */
+    toggleLock ()
+    {
+        if (this.locked)
+        {
+            this.clearLock();
+            sfx.play('select', 0.6);
+            return;
+        }
+
+        const chosen = this.pickCandidate();
+        if (!chosen)
+        {
+            sfx.play('deny', 0.6);
+            EventBus.emit(GameEvent.Toast, 'No enemy in range');
+            return;
+        }
+        this.setLock(chosen);
+    }
+
+    /** Switch lock-on to the next enemy in range (Tab), or acquire a lock if none is active. */
+    cycleLock ()
+    {
+        if (!this.locked) { this.toggleLock(); return; }
+
+        const candidates = this.lockCandidates();
+        const next = cycleLockTarget(this.player, candidates, this.locked.id, FACING_VECTORS[this.player.facing]);
+        if (!next || next.prey === this.locked) { return; }
+        this.setLock(next.prey);
+    }
+
+    /** Clear any active target lock-on. */
+    clearLock ()
+    {
+        this.locked = null;
+        this.player.lockedTarget = null;
+        this.reticle.clear();
+    }
+
+    get lockedPrey (): Prey | null
+    {
+        return this.locked;
     }
 
     cancel ()
@@ -128,6 +190,8 @@ export class Combat
 
     update (delta: number)
     {
+        this.updateLock();
+
         const prey = this.target;
         const weapon = this.weapon;
         if (!prey) { return; }
@@ -158,6 +222,60 @@ export class Combat
         if (points.length) { points[points.length - 1] = new PMath.Vector2(x, y); }
         else { points.push(new PMath.Vector2(x, y)); }
         this.player.setPath(points);
+    }
+
+    private lockCandidates ()
+    {
+        return this.beasts.living().map(prey => ({ id: prey.id, x: prey.mind.x, y: prey.mind.y, prey }));
+    }
+
+    private pickCandidate (excludeId?: string): Prey | null
+    {
+        return pickLockTarget(this.player, this.lockCandidates(), FACING_VECTORS[this.player.facing], excludeId)?.prey ?? null;
+    }
+
+    private setLock (prey: Prey)
+    {
+        this.locked = prey;
+        this.player.lockedTarget = prey.mind;
+        sfx.play('select');
+    }
+
+    /** Keep lock valid, auto-switch when a locked enemy dies, and draw the ground reticle. */
+    private updateLock ()
+    {
+        if (this.locked)
+        {
+            if (!this.beasts.alive(this.locked))
+            {
+                const next = this.pickCandidate();
+                if (next) { this.setLock(next); }
+                else { this.clearLock(); }
+            }
+            else if (!shouldKeepLock(this.player, { id: this.locked.id, x: this.locked.mind.x, y: this.locked.mind.y }))
+            {
+                this.clearLock();
+            }
+        }
+
+        this.player.lockedTarget = this.locked ? this.locked.mind : null;
+        this.reticle.clear();
+        if (!this.locked) { return; }
+
+        const { x, y, mode } = this.locked.mind;
+        const pulse = settings.reduceMotion ? 0 : Math.sin(this.scene.time.now / 140) * 1.2;
+        const r = 10 + pulse;
+        const telegraph = mode === 'windup' || mode === 'aim';
+        const color = this.counterReady ? 0xffe066 : telegraph ? 0xff7a6b : 0x9ad1ff;
+
+        // Subtle floor ring + 4 corner ticks under the locked enemy's feet.
+        this.reticle.lineStyle(1.5, color, 0.85);
+        this.reticle.strokeEllipse(x, y + 1, r * 2, r * 1.15);
+        this.reticle.fillStyle(color, 0.95);
+        this.reticle.fillRect(x - 1, y - r * 0.65 - 2, 2, 3);
+        this.reticle.fillRect(x - 1, y + r * 0.65 + 1, 2, 3);
+        this.reticle.fillRect(x - r - 2, y, 3, 2);
+        this.reticle.fillRect(x + r, y, 3, 2);
     }
 
     private face (x: number, y: number)
