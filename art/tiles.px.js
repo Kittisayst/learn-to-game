@@ -380,6 +380,20 @@ draw("lantern", obj,
     vline(5, 6, 6, "m"), vline(10, 6, 6, "m"),
     rect(4, 12, 8, 2, "n"), hline(5, 14, 6, "k"))
 
+// mine ladders: down into a dark pit, and up toward the surface
+draw("ladder_down", obj,
+    rect(2, 2, 12, 12, "k"),
+    rect(3, 3, 10, 10, "k"),
+    vline(4, 2, 12, "n"), vline(11, 2, 12, "n"),
+    vline(5, 2, 12, "m"), vline(10, 2, 12, "m"),
+    hline(5, 4, 6, "m"), hline(5, 7, 6, "m"), hline(5, 10, 6, "m"), hline(5, 13, 6, "n"))
+draw("ladder_up", obj,
+    rect(3, 0, 10, 15, "S"),
+    rect(4, 0, 8, 14, "k"),
+    vline(4, 0, 15, "n"), vline(11, 0, 15, "n"),
+    vline(5, 0, 15, "m"), vline(10, 0, 15, "m"),
+    hline(5, 2, 6, "x"), hline(5, 5, 6, "m"), hline(5, 8, 6, "m"), hline(5, 11, 6, "m"), hline(5, 14, 6, "n"))
+
 // ---------- sheet (same order as TILES) ----------
 
 const ORDER = [
@@ -402,7 +416,7 @@ const ORDER = [
     "workbench", "rock_big", "bush_big",
     "cave_floor", "cave_wall", "mine_entrance", "furnace",
     "copper_node", "iron_node", "gold_node", "iridium_node", "coal_node", "geode_node", "quartz_node", "gem_node", "diamond_node",
-    "quality_sprinkler", "lantern",
+    "quality_sprinkler", "lantern", "ladder_down", "ladder_up",
 ]
 sheet("tiles", ORDER, { cols: 8, pad: 0 })
 

@@ -121,6 +121,8 @@ export const TILES: TileDef[] = [
     { name: 'diamond_node', solid: true },
     { name: 'quality_sprinkler', solid: true },
     { name: 'lantern', solid: true },
+    { name: 'ladder_down' },
+    { name: 'ladder_up' },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -148,7 +150,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     '4': 'mali_top', '5': 'mali_paper', '6': 'mali_skirt', '7': 'kham_top', '8': 'kham_paper', '9': 'kham_skirt',
     z: 'floor_check', e: 'floor_dark',
     // mine
-    c: 'cave_floor', '#': 'cave_wall', E: 'mine_entrance',
+    c: 'cave_floor', '#': 'cave_wall', E: 'mine_entrance', '>': 'ladder_down', '<': 'ladder_up',
     // above
     Y: 'tree_top', R: 'roof',
 };

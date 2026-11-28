@@ -253,5 +253,20 @@ test('mine map loads with ore nodes and furnace smelting UI', async ({ page }) =
     await page.waitForTimeout(150);
     await page.screenshot({ path: 'test-results/08-furnace-ui.png' });
 
+    // Close furnace and visit deeper mine floor (mine_deep)
+    await page.keyboard.press('Escape');
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'mine_deep', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'mine_deep';
+    });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'test-results/09-mine-deep.png' });
+
     expect(errors).toEqual([]);
 });

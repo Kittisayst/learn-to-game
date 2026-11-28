@@ -114,6 +114,8 @@ export const ITEMS = {
     iridium_ore:  { id: 'iridium_ore',  name: 'Iridium Ore',  kind: 'produce', color: 0x9a5bb0, useMs: 200, sellPrice: 150 },
     coal:         { id: 'coal',         name: 'Coal',         kind: 'produce', color: 0x3a3845, useMs: 200, sellPrice: 20 },
     diamond:      { id: 'diamond',      name: 'Diamond',      kind: 'produce', color: 0x7ce6ff, useMs: 200, sellPrice: 450 },
+    slime_gel:    { id: 'slime_gel',    name: 'Slime Gel',    kind: 'produce', color: 0x4ad66d, useMs: 200, sellPrice: 35 },
+    bat_wing:     { id: 'bat_wing',     name: 'Bat Wing',     kind: 'produce', color: 0x5c4f73, useMs: 200, sellPrice: 55 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

@@ -1,7 +1,7 @@
 {
   "border": false,
   "dark": true,
-  "beasts": { "snake": 2, "boar": 2 },
+  "beasts": { "slime": 4, "cave_bat": 1 },
   "legend": {
     "U": "furnace",
     "C": "copper_node",
@@ -60,10 +60,13 @@
       "##..V......A...........V......##",
       "##.A...O.......Z..........X...##",
       "###...V.....X.....A...Z.....V.##",
-      "#####....r.......O.........#####",
+      "#####....r.....>.O.........#####",
       "################################"
     ]
   },
-  "spawns": { "default": { "x": 15, "y": 1 } },
-  "warps": [{ "x": 15, "y": 0, "to": "forest", "spawn": "from_mine" }]
+  "spawns": { "default": { "x": 15, "y": 1 }, "from_deep": { "x": 15, "y": 19 } },
+  "warps": [
+    { "x": 15, "y": 0, "to": "forest", "spawn": "from_mine" },
+    { "x": 15, "y": 20, "to": "mine_deep", "spawn": "default" }
+  ]
 }

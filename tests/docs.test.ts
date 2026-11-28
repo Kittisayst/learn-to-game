@@ -13,6 +13,8 @@ import { RESOURCES } from '../src/game/items/resources.ts';
 import { WEAPONS } from '../src/game/items/weapons.ts';
 import { XP } from '../src/game/items/xp.ts';
 import forest from '../src/game/maps/forest.json' with { type: 'json' };
+import mine from '../src/game/maps/mine.json' with { type: 'json' };
+import mineDeep from '../src/game/maps/mine_deep.json' with { type: 'json' };
 import { TOOL_COST } from '../src/game/state/energy.ts';
 import { LEVELS, UPGRADABLE } from '../src/game/state/upgrades.ts';
 import { COMBO } from '../src/game/systems/Combo.ts';
@@ -138,11 +140,15 @@ describe('docs/game stays true to the code', () =>
     {
         const rows = table('animals.md', 'beasts');
         assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(BEASTS)));
+        const counts = (id: BeastId) =>
+            ((forest.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
+            + ((mine.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
+            + ((mineDeep.beasts as Partial<Record<BeastId, number>>)[id] ?? 0);
         for (const row of rows)
         {
             const beast = BEASTS[row.id as BeastId];
             assert.deepEqual([Number(row.HP), Number(row['ແຮງ']), Number(row.XP)], [beast.health, beast.damage, beast.xp], row.id);
-            assert.equal(Number(row['ຈຳນວນ']), forest.beasts[row.id as BeastId], row.id);
+            assert.equal(Number(row['ຈຳນວນ']), counts(row.id as BeastId), row.id);
             assert.equal(row['ອອກ'], beast.from ? clockTime(beast.from) : 'ທັງມື້', row.id);
         }
 
