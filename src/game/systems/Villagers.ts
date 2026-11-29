@@ -13,6 +13,7 @@ import { pickStroll } from '../npcs/wander';
 import { pickWorkSpot, type WorkSpot } from '../npcs/workTarget';
 import { berries } from '../state/berries';
 import { clock } from '../state/clock';
+import { economy } from '../state/economy';
 import type { Level } from '../world/Level';
 import type { Beasts } from './Beasts';
 import { burst, butcherWork, drawBow, IMPACT_AT, popItem, pourWater, sawWood, swingTool, tossSeeds } from './Effects';
@@ -507,7 +508,11 @@ export class Villagers
                 {
                     if (!sprite.active) { return; }
                     burst(this.scene, front.x, front.y - 4, [0xc5935f, 0x8d5f3a, 0xeadbbc], 7);
-                    if (actor.workCycle % 3 === 0) { popItem(this.scene, front.x, front.y - 8, 'wood'); }
+                    if (actor.workCycle % 3 === 0)
+                    {
+                        popItem(this.scene, front.x, front.y - 8, 'wood');
+                        economy.supply('carpenter', 'wood', 1);
+                    }
                 });
                 break;
             }
@@ -523,6 +528,7 @@ export class Villagers
                     {
                         if (!sprite.active) { return; }
                         popItem(this.scene, front.x, front.y - 10, 'wood');
+                        economy.supply('carpenter', 'wood', 1);
                     });
                 }
                 break;
@@ -562,6 +568,7 @@ export class Villagers
                                 actor.foragePicked++;
                                 actor.forageCooldown = FORAGE_COOLDOWN_MS.min
                                     + Math.random() * (FORAGE_COOLDOWN_MS.max - FORAGE_COOLDOWN_MS.min);
+                                economy.supply('apothecary', pickedId, 1);
                                 burst(this.scene, targetPx.x, targetPx.y, [0x5cb85c, 0x74f2ce, 0xf2e8c6], 7);
                                 popItem(this.scene, targetPx.x, targetPx.y - 8, pickedId);
                                 const itemName = getItem(pickedId)?.name ?? pickedId;
@@ -580,6 +587,7 @@ export class Villagers
                             actor.foragePicked++;
                             actor.forageCooldown = FORAGE_COOLDOWN_MS.min
                                 + Math.random() * (FORAGE_COOLDOWN_MS.max - FORAGE_COOLDOWN_MS.min);
+                            economy.supply('apothecary', 'wild_berry', 1);
                             burst(this.scene, targetPx.x, targetPx.y - 6, [0x7b42b8, 0xb06ce0, 0x5ca84d], 7);
                             popItem(this.scene, targetPx.x, targetPx.y - 10, 'wild_berry');
                             this.notifyNearby(actor, `${actor.def.name} picked the Wild Berries!`);
@@ -715,6 +723,8 @@ export class Villagers
                                 if (killed)
                                 {
                                     const trophy = huntTrophyFor(prey.def.id);
+                                    economy.supply('hunter', trophy, 1);
+                                    if (prey.def.id === 'boar') { economy.supply('hunter', 'hide', 1); }
                                     popItem(this.scene, targetX, targetY - 10, trophy);
                                     this.notifyNearby(actor, `${actor.def.name} hunted a ${prey.def.name}!`);
                                 }
@@ -760,6 +770,7 @@ export class Villagers
                     {
                         if (!sprite.active) { return; }
                         popItem(this.scene, front.x, front.y - 10, cut);
+                        economy.supply('hunter', cut, 1);
                     });
                 }
                 break;
@@ -825,6 +836,7 @@ export class Villagers
                 if (trades)
                 {
                     popItem(this.scene, sprite.x, sprite.y - 14, selling ? trades.sells : trades.buys);
+                    if (selling) { economy.supply('general', trades.sells, 1); }
                 }
                 // Golden coin shimmer exchanging hands between shopper & merchant!
                 burst(this.scene, (sprite.x + front.x) / 2, front.y - 6, selling ? [0xffe066, 0xf2a33a, 0xffffff] : [0x74d6ff, 0xffe066], 6);

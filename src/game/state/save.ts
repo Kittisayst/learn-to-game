@@ -8,6 +8,7 @@ import { getItem, ITEMS } from '../items/items.ts';
 import { animals, MAX_AFFECTION, MAX_EGGS, MAX_FEED, MAX_HENS, type Coop, type Hen } from './animals.ts';
 import { clock } from './clock.ts';
 import { collection, type Book, type Entry } from './collection.ts';
+import { economy } from './economy.ts';
 import { energy } from './energy.ts';
 import { gates } from './gates.ts';
 import { health } from './health.ts';
@@ -194,6 +195,7 @@ export const saveGame = {
         placed.reset();
         storage.reset();
         animals.reset();
+        economy.reset();
         upgrades.reset();
         collection.reset();
         progress.reset();

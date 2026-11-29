@@ -29,8 +29,8 @@ export interface FarmTile
     hen: boolean;
     /** This tile is part of the chicken coop. */
     coop: boolean;
-    /** This tile is part of a village shop. */
-    service: 'general' | 'smith' | null;
+    /** This tile is part of a village or forest specialty shop. */
+    service: 'general' | 'smith' | 'carpenter' | 'hunter' | null;
     /** A wild forageable (herb, mushroom, berry, bird egg, moonflower) lying on this tile. */
     forage?: { id: string; name: string } | null;
     /** A bookshelf the player can read (in the Town Library). */
@@ -80,7 +80,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     }
     if (tile.objects === 'sign') { return does('read', 'Beware: wild animals ahead. Take a weapon!'); }
     if (tile.objects === 'quest_board') { return does('quests', 'Notice Board'); }
-    if (tile.service === 'general') { return does('shop', 'Welcome!'); }
+    if (tile.service === 'general' || tile.service === 'carpenter' || tile.service === 'hunter') { return does('shop', 'Welcome!'); }
     if (tile.service === 'smith') { return does('smith', 'Welcome!'); }
     if (tile.coop)
     {

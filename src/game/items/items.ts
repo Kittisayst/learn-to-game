@@ -36,7 +36,7 @@ export const ITEMS = {
     spear:        { id: 'spear',        name: 'Wooden Spear', kind: 'tool', color: 0xc5935f, useMs: 620 },
     sword:        { id: 'sword',        name: 'Sword',        kind: 'tool', color: 0xdcdce4, useMs: 400, buyPrice: 600 }, // at the smithy
     iron_sword:   { id: 'iron_sword',   name: 'Iron Sword',   kind: 'tool', color: 0xbec7d4, useMs: 360 },
-    bow:          { id: 'bow',          name: 'Bow',          kind: 'tool', color: 0xb07d4d, useMs: 420 },
+    bow:          { id: 'bow',          name: 'Bow',          kind: 'tool', color: 0xb07d4d, useMs: 420, buyPrice: 450 },
     fishing_rod:  { id: 'fishing_rod',  name: 'Fishing Rod',  kind: 'tool', color: 0x74b2e0, useMs: 300 },
 
     turnip_seeds: { id: 'turnip_seeds', name: 'Turnip Seeds', kind: 'seed', color: 0xb9a15a, useMs: 150, crop: 'turnip', buyPrice: 20 },
@@ -47,16 +47,16 @@ export const ITEMS = {
 
     potato:       { id: 'potato',       name: 'Potato',       kind: 'produce', color: 0xc9a26a, useMs: 200, sellPrice: 120, energy: 30 },
     pumpkin:      { id: 'pumpkin',      name: 'Pumpkin',      kind: 'produce', color: 0xe08a3a, useMs: 200, sellPrice: 360, energy: 50 },
-    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, sellPrice: 60, energy: 15 },
+    turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, buyPrice: 110, sellPrice: 60, energy: 15 },
     tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150, energy: 25 },
 
-    wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 10 },
-    stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, sellPrice: 8 },
+    wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, buyPrice: 22, sellPrice: 10 },
+    stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, buyPrice: 18, sellPrice: 8 },
     fiber:        { id: 'fiber',        name: 'Fiber',        kind: 'produce', color: 0x74b355, useMs: 200, sellPrice: 4 },
 
     chicken_feed: { id: 'chicken_feed', name: 'Chicken Feed', kind: 'produce', color: 0xd2a640, useMs: 150, buyPrice: 15 },
     hen:          { id: 'hen',          name: 'Hen',          kind: 'animal',  color: 0xf6f2ea, useMs: 150, buyPrice: 400 },
-    egg:          { id: 'egg',          name: 'Egg',          kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 50, energy: 20 },
+    egg:          { id: 'egg',          name: 'Egg',          kind: 'produce', color: 0xf4ead2, useMs: 200, buyPrice: 95, sellPrice: 50, energy: 20 },
     large_egg:    { id: 'large_egg',    name: 'Large Egg',    kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 95, energy: 35 },
 
     butterfly:    { id: 'butterfly',    name: 'Butterfly',    kind: 'produce', color: 0xe8823a, useMs: 200, sellPrice: 60 },
@@ -81,11 +81,11 @@ export const ITEMS = {
     pumpkin_custard: { id: 'pumpkin_custard', name: 'Pumpkin Custard', kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 590, energy: 100 },
 
     // from beasts (beasts/species.ts); the meat is cooked first
-    snake_skin:   { id: 'snake_skin',   name: 'Snake Skin',   kind: 'produce', color: 0x93c764, useMs: 200, sellPrice: 40 },
-    hide:         { id: 'hide',         name: 'Hide',         kind: 'produce', color: 0xb07d4d, useMs: 200, sellPrice: 70 },
-    fang:         { id: 'fang',         name: 'Fang',         kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 60 },
-    boar_meat:    { id: 'boar_meat',    name: 'Boar Meat',    kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 90 },
-    grilled_boar: { id: 'grilled_boar', name: 'Grilled Boar', kind: 'produce', color: 0x8d5f3a, useMs: 200, sellPrice: 140, energy: 70 },
+    snake_skin:   { id: 'snake_skin',   name: 'Snake Skin',   kind: 'produce', color: 0x93c764, useMs: 200, buyPrice: 75, sellPrice: 40 },
+    hide:         { id: 'hide',         name: 'Hide',         kind: 'produce', color: 0xb07d4d, useMs: 200, buyPrice: 130, sellPrice: 70 },
+    fang:         { id: 'fang',         name: 'Fang',         kind: 'produce', color: 0xf4ead2, useMs: 200, buyPrice: 110, sellPrice: 60 },
+    boar_meat:    { id: 'boar_meat',    name: 'Boar Meat',    kind: 'produce', color: 0xd9432f, useMs: 200, buyPrice: 165, sellPrice: 90 },
+    grilled_boar: { id: 'grilled_boar', name: 'Grilled Boar', kind: 'produce', color: 0x8d5f3a, useMs: 200, buyPrice: 255, sellPrice: 140, energy: 70 },
     boar_stew:    { id: 'boar_stew',    name: 'Boar Stew',    kind: 'produce', color: 0xc24a38, useMs: 200, sellPrice: 470, energy: 100 },
 
     beehive:      { id: 'beehive',      name: 'Beehive',      kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 300 }, // hang it or sell it
@@ -110,7 +110,7 @@ export const ITEMS = {
     copper_ore:   { id: 'copper_ore',   name: 'Copper Ore',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 15 },
     iron_ore:     { id: 'iron_ore',     name: 'Iron Ore',     kind: 'produce', color: 0x9aa4b2, useMs: 200, sellPrice: 30 },
     gold_ore:     { id: 'gold_ore',     name: 'Gold Ore',     kind: 'produce', color: 0xf2c94c, useMs: 200, sellPrice: 60 },
-    copper_bar:   { id: 'copper_bar',   name: 'Copper Bar',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 100 },
+    copper_bar:   { id: 'copper_bar',   name: 'Copper Bar',   kind: 'produce', color: 0xd08850, useMs: 200, buyPrice: 185, sellPrice: 100 },
     iron_bar:     { id: 'iron_bar',     name: 'Iron Bar',     kind: 'produce', color: 0xbec7d4, useMs: 200, sellPrice: 200 },
     gold_bar:     { id: 'gold_bar',     name: 'Gold Bar',     kind: 'produce', color: 0xffe066, useMs: 200, sellPrice: 400 },
     iridium_ore:  { id: 'iridium_ore',  name: 'Iridium Ore',  kind: 'produce', color: 0x9a5bb0, useMs: 200, sellPrice: 150 },
@@ -121,18 +121,18 @@ export const ITEMS = {
     arrow:        { id: 'arrow',        name: 'Arrow',        kind: 'produce', color: 0xd08850, useMs: 150, buyPrice: 8, sellPrice: 4 },
 
     // wild forageables (state/forage.ts)
-    wild_herb:     { id: 'wild_herb',     name: 'Wild Herb',     kind: 'produce', color: 0x5cb85c, useMs: 200, sellPrice: 20 },
-    wild_berry:    { id: 'wild_berry',    name: 'Wild Berry',    kind: 'produce', color: 0x6b4ca8, useMs: 200, sellPrice: 25, energy: 15 },
-    red_mushroom:  { id: 'red_mushroom',  name: 'Red Mushroom',  kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 40 },
+    wild_herb:     { id: 'wild_herb',     name: 'Wild Herb',     kind: 'produce', color: 0x5cb85c, useMs: 200, buyPrice: 40, sellPrice: 20 },
+    wild_berry:    { id: 'wild_berry',    name: 'Wild Berry',    kind: 'produce', color: 0x6b4ca8, useMs: 200, buyPrice: 48, sellPrice: 25, energy: 15 },
+    red_mushroom:  { id: 'red_mushroom',  name: 'Red Mushroom',  kind: 'produce', color: 0xd9432f, useMs: 200, buyPrice: 75, sellPrice: 40 },
     bird_egg:      { id: 'bird_egg',      name: 'Bird Egg',      kind: 'produce', color: 0x9ad1ff, useMs: 200, sellPrice: 45, energy: 18 },
-    glow_mushroom: { id: 'glow_mushroom', name: 'Glow Mushroom', kind: 'produce', color: 0x4ce6d8, useMs: 200, sellPrice: 75 },
-    moonflower:    { id: 'moonflower',    name: 'Moonflower',    kind: 'produce', color: 0xd8c6ff, useMs: 200, sellPrice: 120 },
+    glow_mushroom: { id: 'glow_mushroom', name: 'Glow Mushroom', kind: 'produce', color: 0x4ce6d8, useMs: 200, buyPrice: 140, sellPrice: 75 },
+    moonflower:    { id: 'moonflower',    name: 'Moonflower',    kind: 'produce', color: 0xd8c6ff, useMs: 200, buyPrice: 220, sellPrice: 120 },
 
     // brewed potions (items/alchemy.ts)
-    health_potion:    { id: 'health_potion',    name: 'Health Potion',    kind: 'produce', color: 0xe63946, useMs: 200, sellPrice: 110 },
-    stamina_tonic:    { id: 'stamina_tonic',    name: 'Stamina Tonic',    kind: 'produce', color: 0xf4c430, useMs: 200, sellPrice: 210 },
-    antidote:         { id: 'antidote',         name: 'Antidote',         kind: 'produce', color: 0x2ec4b6, useMs: 200, sellPrice: 95 },
-    swiftness_elixir: { id: 'swiftness_elixir', name: 'Swiftness Elixir', kind: 'produce', color: 0x4cc9f0, useMs: 200, sellPrice: 150 },
+    health_potion:    { id: 'health_potion',    name: 'Health Potion',    kind: 'produce', color: 0xe63946, useMs: 200, buyPrice: 200, sellPrice: 110 },
+    stamina_tonic:    { id: 'stamina_tonic',    name: 'Stamina Tonic',    kind: 'produce', color: 0xf4c430, useMs: 200, buyPrice: 380, sellPrice: 210 },
+    antidote:         { id: 'antidote',         name: 'Antidote',         kind: 'produce', color: 0x2ec4b6, useMs: 200, buyPrice: 175, sellPrice: 95 },
+    swiftness_elixir: { id: 'swiftness_elixir', name: 'Swiftness Elixir', kind: 'produce', color: 0x4cc9f0, useMs: 200, buyPrice: 275, sellPrice: 150 },
     ironbark_draught: { id: 'ironbark_draught', name: 'Ironbark Draught', kind: 'produce', color: 0xd9822b, useMs: 200, sellPrice: 240 },
     greater_elixir:   { id: 'greater_elixir',   name: 'Greater Elixir',   kind: 'produce', color: 0xb565f5, useMs: 200, sellPrice: 360 },
 } as const satisfies Record<string, ItemDef>;

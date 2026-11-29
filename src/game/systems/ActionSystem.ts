@@ -52,7 +52,7 @@ const HAND = { useMs: 200, color: 0xffffff };
 const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'berry', 'quests', 'library']);
 
 /** Buildings used by clicking them: any part means the door. */
-const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
+const CLICKABLE = ['coop', 'general_store', 'blacksmith', 'carpenter', 'cabin'];
 
 /** Tool effects: applied when the swing lands, with this sound and these flying bits. */
 const IMPACTS: Partial<Record<Effect, { sound: SoundName; bits: number[] }>> = {
@@ -373,6 +373,8 @@ export class ActionSystem
 
         sfx.play('shop');
         if (kind === 'smith') { this.hooks.openSmith(); }
+        else if (building?.type === 'carpenter') { this.hooks.openShop('carpenter'); }
+        else if (building?.type === 'cabin') { this.hooks.openShop('hunter'); }
         else { this.hooks.openShop(building ? 'general' : 'farm'); }
         return undefined;
     }
@@ -1010,10 +1012,14 @@ export class ActionSystem
         });
     }
 
-    private serviceAt (tx: number, ty: number): 'general' | 'smith' | null
+    private serviceAt (tx: number, ty: number): 'general' | 'smith' | 'carpenter' | 'hunter' | null
     {
         const type = this.level.buildingAt(tx, ty)?.type;
-        return type === 'general_store' ? 'general' : type === 'blacksmith' ? 'smith' : null;
+        if (type === 'general_store') { return 'general'; }
+        if (type === 'blacksmith') { return 'smith'; }
+        if (type === 'carpenter') { return 'carpenter'; }
+        if (type === 'cabin') { return 'hunter'; }
+        return null;
     }
 
     private playerTile ()

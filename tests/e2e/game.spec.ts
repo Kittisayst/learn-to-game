@@ -796,3 +796,91 @@ test('living NPC ecosystem: Boun saws at sawhorse, Somsi competes for village fo
 
     expect(errors).toEqual([]);
 });
+
+test('NPC specialty shops & dynamic village economy: dialogue [S] opens Apothecary, buys NPC stock, Carpenter & Hunter shops', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Open Dialogue with Somsi during shop hours (09:00), verify [S] Open Shop launches Somsi's Apothecary!
+    const stockBefore = await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        const { economy } = await import('/src/game/state/economy.ts');
+        clock.restore(1, 9 * 60);
+        economy.reset();
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Dialogue', { npc: 'somsi' });
+        s.scene.pause();
+        return economy.stockOf('apothecary', 'wild_herb');
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Dialogue'));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/35-dialogue-shop-btn.png' });
+
+    // Press 's' to jump directly from Dialogue into Somsi's Apothecary Shop!
+    await page.keyboard.press('s');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Shop'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/36-somsi-apothecary-shop.png' });
+
+    // Buy row #1 (Wild Herb — NPC Fresh Stock, on Spring -15% SALE!) and verify live stock decrements
+    await page.keyboard.press('1');
+    await page.waitForTimeout(150);
+    const afterBuy = await page.evaluate(async () =>
+    {
+        const { economy } = await import('/src/game/state/economy.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        return {
+            stock: economy.stockOf('apothecary', 'wild_herb'),
+            herbs: hotbar.count('wild_herb'),
+        };
+    });
+    expect(afterBuy.herbs).toBe(1);
+    expect(afterBuy.stock).toBe(stockBefore - 1);
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // 2. Open Boun's Carpenter Shop & capture UI
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Shop', { shop: 'carpenter' });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Shop'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/37-boun-carpenter-shop.png' });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // 3. Open Kaeo's Ranger Lodge & capture UI
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Shop', { shop: 'hunter' });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Shop'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/38-kaeo-hunter-shop.png' });
+
+    expect(errors).toEqual([]);
+});

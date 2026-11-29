@@ -45,13 +45,14 @@ export const wallet = {
         return sales;
     },
 
-    /** Buy from the shop. Nothing changes if it fails. */
-    buy (itemId: string, count: number): { ok: boolean; message: string }
+    /** Buy from the shop (optional `unitPrice` overrides base price for seasonal sales). Nothing changes if it fails. */
+    buy (itemId: string, count: number, unitPrice?: number): { ok: boolean; message: string }
     {
         const item = getItem(itemId);
-        if (!item?.buyPrice) { return { ok: false, message: 'Not for sale' }; }
+        const price = unitPrice ?? item?.buyPrice;
+        if (!item || !price) { return { ok: false, message: 'Not for sale' }; }
 
-        const cost = item.buyPrice * count;
+        const cost = price * count;
         if (cost > money) { return { ok: false, message: 'Not enough money' }; }
 
         if (item.kind === 'animal')
@@ -67,16 +68,17 @@ export const wallet = {
         return { ok: true, message: `Bought ${count} ${item.name} for ${cost}g` };
     },
 
-    /** Sell up to `count` of a carried item to the shop, paid at once. */
-    sell (itemId: string, count: number): { ok: boolean; message: string }
+    /** Sell up to `count` of a carried item to the shop, paid at once (optional `unitPrice` for seasonal demand). */
+    sell (itemId: string, count: number, unitPrice?: number): { ok: boolean; message: string }
     {
         const item = getItem(itemId);
-        if (!item?.sellPrice) { return { ok: false, message: "The shop doesn't buy that" }; }
+        const price = unitPrice ?? item?.sellPrice;
+        if (!item || !price) { return { ok: false, message: "The shop doesn't buy that" }; }
 
         const sold = Math.min(count, hotbar.count(itemId));
         if (sold <= 0) { return { ok: false, message: `You have no ${item.name}` }; }
 
-        const paid = sold * item.sellPrice;
+        const paid = sold * price;
         hotbar.remove(itemId, sold);
         money += paid;
         return { ok: true, message: `Sold ${sold} ${item.name} for ${paid}g` };

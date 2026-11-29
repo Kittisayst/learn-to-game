@@ -4,7 +4,9 @@ import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { dialogueFor, line } from '../dialogue/library';
 import { Conversation } from '../dialogue/runner';
 import { worldFor } from '../dialogue/world';
+import { isOpen, NPC_SHOP, OPENING, type ShopId } from '../items/shops';
 import { getNpc } from '../npcs/npcs';
+import { clock } from '../state/clock';
 import { MAX_FRIENDSHIP, social } from '../state/social';
 import type { Game } from './Game';
 
@@ -60,6 +62,30 @@ export class Dialogue extends Scene
         }
         this.hearts = this.add.text(BOX.x + BOX.width - 16, BOX.y + 16, '', { ...TEXT_STYLE, fontSize: 18, color: '#ff7a9c' })
             .setOrigin(1, 0);
+
+        // If this villager runs a specialty shop, offer a quick [S] Open Shop button right in dialogue!
+        const shopId = NPC_SHOP[this.npc];
+        if (shopId)
+        {
+            const open = isOpen(clock.minutes);
+            const label = open ? '[S] Open Shop' : `Closed (${OPENING.from / 60}:00-${OPENING.to / 60}:00)`;
+            const btn = this.add.text(BOX.x + BOX.width - 135, BOX.y + 14, label, {
+                ...TEXT_STYLE,
+                fontSize: 13,
+                fontStyle: 'bold',
+                color: open ? '#3b1e08' : '#b8a898',
+                backgroundColor: open ? '#f6cb67' : '#3a2c24',
+                padding: { x: 10, y: 4 },
+            }).setOrigin(1, 0);
+            if (open)
+            {
+                btn.setInteractive({ useHandCursor: true })
+                    .on('pointerover', () => btn.setBackgroundColor('#ffe594'))
+                    .on('pointerout', () => btn.setBackgroundColor('#f6cb67'))
+                    .on('pointerdown', () => this.openNpcShop(shopId));
+            }
+        }
+
         this.body = this.add.text(TEXT_X, BOX.y + 56, '', {
             ...TEXT_STYLE, fontSize: 17, wordWrap: { width: BOX.width - 170 }
         });
@@ -75,6 +101,11 @@ export class Dialogue extends Scene
             if (event.repeat) { return; }
 
             if (event.key === 'Escape') { this.close(); return; }
+            if (event.key.toLowerCase() === 's')
+            {
+                const shopId = NPC_SHOP[this.npc];
+                if (shopId && isOpen(clock.minutes)) { this.openNpcShop(shopId); return; }
+            }
             if (event.key === ' ' || event.key === 'Enter' || event.key.toLowerCase() === 'e') { this.advance(); return; }
 
             const index = Number(event.key) - 1;
@@ -164,6 +195,13 @@ export class Dialogue extends Scene
         sfx.play('select');
         this.talk.choose(index);
         this.present();
+    }
+
+    private openNpcShop (shop: ShopId)
+    {
+        sfx.play('shop');
+        this.scene.stop();
+        this.scene.launch(SceneKey.Shop, { shop });
     }
 
     private close ()
