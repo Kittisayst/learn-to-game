@@ -102,6 +102,12 @@ export const TextureKey = {
     Furnace: 'furnace',
     /** Bubbling iron alchemy cauldron sprite (22x26, anchored at foot). */
     Cauldron: 'cauldron',
+    /** Wild berry bush 2-frame atlas: ripe (with berries) and bare (after harvest). */
+    BerryBush: 'berry-bush',
+    /** Carpenter's wooden sawhorse with timber log and sawdust (24x20, anchored at foot). */
+    Sawhorse: 'sawhorse',
+    /** Hunter's hide-tanning rack and butcher block with cleaver (28x22, anchored at foot). */
+    TanningRack: 'tanning-rack',
     /** Timber-framed mine cave entrance archway (40x32, anchored at foot). */
     MineEntrance: 'mine-entrance',
     /** Village wooden quest notice board with roof and pinned flyers (36x36, anchored at foot). */

@@ -8,17 +8,19 @@ const WIDTH = 740;
 const HEIGHT = 432;
 
 const ACTIVITY_LABEL: Record<NpcActivity, string> = {
-    idle:   'Relaxing',
-    farm:   'Farming',
-    ranch:  'Tending Ranch',
-    forage: 'Foraging / Brewing',
-    chop:   'Chopping / Crafting',
-    hunt:   'Hunting / Patrol',
-    forge:  'Forging Tools',
-    mine:   'Mining Ore',
-    read:   'Reading / Curating',
-    sell:   'Running Shop',
-    trade:  'Trading at Shop',
+    idle:    'Relaxing',
+    farm:    'Farming',
+    ranch:   'Tending Ranch',
+    forage:  'Foraging / Brewing',
+    chop:    'Chopping Timber',
+    saw:     'Sawing Timber',
+    hunt:    'Hunting Wildlife',
+    butcher: 'Preparing Meat & Hides',
+    forge:   'Forging Tools',
+    mine:    'Mining Ore',
+    read:    'Reading / Curating',
+    sell:    'Running Shop',
+    trade:   'Trading at Shop',
 };
 
 const MAP_LABEL: Record<string, string> = {

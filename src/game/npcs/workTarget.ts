@@ -49,6 +49,8 @@ export function pickWorkSpot (
     {
         const obj = view.objectAt(tx, ty);
         if (activity === 'chop') { return obj === 'tree_trunk'; }
+        if (activity === 'saw') { return obj === 'sawhorse'; }
+        if (activity === 'butcher') { return obj === 'tanning_rack'; }
         if (activity === 'farm') { return view.groundAt?.(tx, ty) === 'dirt' || obj === 'flowers'; }
         if (activity === 'forage')
         {
@@ -71,8 +73,12 @@ export function pickWorkSpot (
             if (px < 1 || py < 1 || px >= view.cols - 1 || py >= view.rows - 1) { continue; }
             if (!matchesProp(px, py)) { continue; }
 
-            // For bookshelves, stand directly in front (south, facing up).
-            const dirs = activity === 'read' ? [DIRS[0]] : DIRS;
+            // For bookshelves and sawhorse, stand in front (south, facing up) when clear; for tanning rack, stand west or south.
+            const dirs = activity === 'read' || activity === 'saw'
+                ? [DIRS[0], DIRS[2], DIRS[3]]
+                : activity === 'butcher'
+                    ? [DIRS[3], DIRS[0]]
+                    : DIRS;
             for (const d of dirs)
             {
                 const sx = px + d.dx;
@@ -80,6 +86,7 @@ export function pickWorkSpot (
                 if (sx < 1 || sy < 1 || sx >= view.cols - 1 || sy >= view.rows - 1) { continue; }
                 if (view.isBlocked(sx, sy) || view.isWarpNear(sx, sy)) { continue; }
                 spots.push({ x: sx, y: sy, facing: d.face, prop: { x: px, y: py } });
+                if (activity === 'saw' || activity === 'butcher') { break; }
             }
         }
     }

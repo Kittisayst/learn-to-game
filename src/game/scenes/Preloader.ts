@@ -33,6 +33,9 @@ export class Preloader extends Scene
         this.load.image(TextureKey.Workbench, 'assets/workbench.png');
         this.load.image(TextureKey.Furnace, 'assets/furnace.png');
         this.load.image(TextureKey.Cauldron, 'assets/cauldron.png');
+        this.load.atlas(TextureKey.BerryBush, 'assets/berry_bush.png', 'assets/berry_bush.json');
+        this.load.image(TextureKey.Sawhorse, 'assets/sawhorse.png');
+        this.load.image(TextureKey.TanningRack, 'assets/tanning_rack.png');
         this.load.image(TextureKey.MineEntrance, 'assets/mine_entrance.png');
         this.load.image(TextureKey.QuestBoard, 'assets/quest_board.png');
         this.load.atlas(TextureKey.Props, 'assets/props.png', 'assets/props.json');

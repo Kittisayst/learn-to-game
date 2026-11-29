@@ -3,6 +3,8 @@ import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import { cropTile } from '../items/crops';
 import { actorDepth } from '../entities/Player';
 import { getResource } from '../items/resources';
+import { berries } from '../state/berries';
+import { clock } from '../state/clock';
 import type { SoilCell } from '../state/soil';
 import type { Spot } from '../critters/brain';
 import type { Habitat } from '../critters/species';
@@ -105,6 +107,8 @@ export class Level implements Grid
     private readonly cauldrons = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> large rock / large bush sprite and its ground shadow. */
     private readonly props = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
+    /** "x,y" -> persistent wild berry bush sprite (ripe or bare) and its shadow. */
+    private readonly berryBushes = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
     private readonly villagers = new Map<string, TilePoint & { standing: boolean }>();
 
@@ -265,6 +269,43 @@ export class Level implements Grid
                 const foot = (y + 1) * TILE_SIZE;
                 const shadow = scene.add.ellipse(center.x + 1, foot - 2, 32, 8, 0x000000, 0.28).setDepth(SHADOW_DEPTH);
                 const sprite = scene.add.image(center.x, foot, TextureKey.QuestBoard)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.props.set(`${x},${y}`, { sprite, shadow });
+                return;
+            }
+            if (name === 'berry_bush')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x, foot - 2, 18, 6, 0x000000, 0.26).setDepth(SHADOW_DEPTH);
+                const frame = berries.isRipe(this.name, x, y, clock.day) ? 'ripe' : 'bare';
+                const sprite = scene.add.image(center.x, foot, TextureKey.BerryBush, frame)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.berryBushes.set(`${x},${y}`, { sprite, shadow });
+                return;
+            }
+            if (name === 'sawhorse')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x, foot - 1, 22, 6, 0x000000, 0.26).setDepth(SHADOW_DEPTH);
+                const sprite = scene.add.image(center.x, foot, TextureKey.Sawhorse)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.props.set(`${x},${y}`, { sprite, shadow });
+                return;
+            }
+            if (name === 'tanning_rack')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x, foot - 1, 24, 7, 0x000000, 0.26).setDepth(SHADOW_DEPTH);
+                const sprite = scene.add.image(center.x, foot, TextureKey.TanningRack)
                     .setOrigin(0.5, 1)
                     .setDepth(actorDepth(center.y));
                 this.props.set(`${x},${y}`, { sprite, shadow });
@@ -725,6 +766,41 @@ export class Level implements Grid
 
         if (cell?.crop) { this.cropLayer.putTileAt(TILE_INDEX[cropTile(cell.crop.id, cell.crop.days)], tx, ty); }
         else { this.cropLayer.removeTileAt(tx, ty); }
+    }
+
+    /** Switch a wild berry bush sprite between 'ripe' (with berries) and 'bare' (picked). */
+    refreshBerryBush (tx: number, ty: number, ripe: boolean)
+    {
+        const entry = this.berryBushes.get(`${tx},${ty}`);
+        if (entry) { entry.sprite.setFrame(ripe ? 'ripe' : 'bare'); }
+    }
+
+    /** Quick leafy rustle shake when the player harvests berries from a bush. */
+    shakeBerryBush (tx: number, ty: number)
+    {
+        const entry = this.berryBushes.get(`${tx},${ty}`);
+        if (!entry) { return; }
+        const baseX = this.tileCenter(tx, ty).x;
+        entry.sprite.scene.tweens.add({
+            targets: entry.sprite,
+            x: baseX + 2,
+            duration: 55,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => entry.sprite.setX(baseX),
+        });
+    }
+
+    /** Tile coordinates of every berry bush on this map. */
+    berryBushPositions (): { x: number; y: number }[]
+    {
+        const out: { x: number; y: number }[] = [];
+        for (const key of this.berryBushes.keys())
+        {
+            const [x, y] = key.split(',').map(Number);
+            out.push({ x, y });
+        }
+        return out;
     }
 
     /** Out-of-bounds counts as solid. */

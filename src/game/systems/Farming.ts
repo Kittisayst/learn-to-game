@@ -35,11 +35,13 @@ export interface FarmTile
     forage?: { id: string; name: string } | null;
     /** A bookshelf the player can read (in the Town Library). */
     bookshelf?: boolean;
+    /** A persistent wild berry bush standing on this tile. */
+    berryBush?: { ripe: boolean; daysLeft: number } | null;
     water: boolean;
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'cauldron' | 'forage' | 'quests' | 'library';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'cauldron' | 'forage' | 'berry' | 'quests' | 'library';
 
 export interface Outcome
 {
@@ -92,6 +94,12 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     if (tile.objects === 'furnace' && !tile.placed) { return does('furnace', 'Furnace'); }
     if (tile.objects === 'cauldron' && !tile.placed) { return does('cauldron', 'Alchemy Cauldron'); }
     if (tile.bookshelf) { return does('library', 'Library Books'); }
+    if (tile.berryBush)
+    {
+        return tile.berryBush.ripe
+            ? does('berry', 'Picked Wild Berries')
+            : nothing(`Berry Bush: regrows in ${tile.berryBush.daysLeft} ${tile.berryBush.daysLeft === 1 ? 'day' : 'days'}`);
+    }
     if (tile.objects === 'shipping_bin')
     {
         return item?.kind === 'produce'

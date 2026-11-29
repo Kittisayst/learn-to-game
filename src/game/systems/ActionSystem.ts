@@ -9,7 +9,9 @@ import { getResource } from '../items/resources';
 import { isOpen, OPENING, type ShopId } from '../items/shops';
 import { getNpc } from '../npcs/npcs';
 import { animals, MAX_FEED, type EggKind } from '../state/animals';
+import { berries } from '../state/berries';
 import { clock } from '../state/clock';
+import { seasonFor } from '../state/seasons';
 import { energy } from '../state/energy';
 import { gates } from '../state/gates';
 import { hotbar } from '../state/hotbar';
@@ -47,7 +49,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'quests', 'library']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'berry', 'quests', 'library']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -734,6 +736,19 @@ export class ActionSystem
             case 'cauldron': this.hooks.openCauldron(); break;
             case 'quests': this.hooks.openQuests(); break;
             case 'library': this.hooks.openLibrary(); break;
+            case 'berry':
+            {
+                const count = 1 + (Math.random() < 0.45 ? 1 : 0);
+                if (!hotbar.add('wild_berry', count)) { return 'Inventory full'; }
+                berries.pick(map, tx, ty, clock.day, seasonFor(clock.day).id);
+                this.level.shakeBerryBush(tx, ty);
+                const { x, y } = this.level.tileCenter(tx, ty);
+                sfx.play('plant');
+                popItem(this.scene, x, y - 6, 'wild_berry');
+                burst(this.scene, x, y - 4, [0x6b4ca8, 0x9b72e0, 0x5cb85c], 9);
+                growth.gain(6);
+                return `+${count} Wild Berry`;
+            }
             case 'forage':
             {
                 const spot = this.hooks.forage.at(tx, ty);
@@ -980,6 +995,9 @@ export class ActionSystem
             service: this.serviceAt(tx, ty),
             forage: this.hooks.forage.at(tx, ty),
             bookshelf: this.level.bookshelfAt(tx, ty),
+            berryBush: info?.objects === 'berry_bush'
+                ? { ripe: berries.isRipe(this.level.name, tx, ty, clock.day), daysLeft: berries.daysLeft(this.level.name, tx, ty, clock.day) }
+                : null,
             water: ground === 'water',
             ground,
             objects: info?.objects ?? null,

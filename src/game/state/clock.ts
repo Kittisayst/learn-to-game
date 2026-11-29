@@ -1,6 +1,7 @@
 // In-game calendar and time of day. Pure: no Phaser. The Game scene feeds it real time via `advance`,
 // so it stops while the game is paused.
 import { DAY_END_MINUTES, DAY_START_MINUTES, MS_PER_TEN_MINUTES } from '../config.ts';
+import { tendMaliFarmOvernight } from '../npcs/npcFarm.ts';
 import { animals } from './animals.ts';
 import { nature } from './nature.ts';
 import { placed } from './placed.ts';
@@ -46,6 +47,7 @@ export const clock = {
         day++;
         minutes = DAY_START_MINUTES;
         accumulator = 0;
+        tendMaliFarmOvernight(day);
         soil.newDay();
         weather.advance();
         if (weather.isRaining) { soil.waterAll(); } // after drying, so the crops grow tonight

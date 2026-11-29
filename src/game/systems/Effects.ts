@@ -430,6 +430,113 @@ export function fallTree (scene: Scene, x: number, y: number, kind: string, side
     });
 }
 
+/** Back-and-forth wood-sawing animation across a sawhorse log with rhythmic sawdust bursts. */
+export function sawWood (
+    scene: Scene,
+    actor: { x: number; y: number },
+    log: { x: number; y: number },
+    facing: Facing
+)
+{
+    const depth = facing === 'up' ? FX_DEPTH + 0.15 : FX_DEPTH + 0.25;
+    const saw = scene.add.graphics({ x: log.x, y: log.y - 7 }).setDepth(depth);
+
+    // Draw a crisp pixel hand-saw: wooden handle + steel blade with teeth.
+    saw.fillStyle(0x8d5f3a, 1);
+    saw.fillRect(-9, -3, 4, 5);
+    saw.fillStyle(0xc5935f, 1);
+    saw.fillRect(-8, -2, 2, 3);
+    saw.fillStyle(0xc8d2de, 1);
+    saw.fillRect(-5, -2, 13, 3);
+    saw.fillStyle(0xf4f8ff, 1);
+    saw.fillRect(-5, -2, 13, 1);
+    saw.fillStyle(0x6e7887, 1);
+    for (let tx = -4; tx <= 6; tx += 2) { saw.fillRect(tx, 1, 1, 1); }
+
+    const dx = facing === 'left' || facing === 'right' ? 0 : 1;
+    const dy = facing === 'left' || facing === 'right' ? 1 : 0;
+    if (facing === 'left' || facing === 'right') { saw.setRotation(Math.PI / 2); }
+    else { saw.setRotation(0.28); }
+
+    const startX = (actor.x + log.x) / 2 - dx * 3;
+    const startY = (actor.y - 6 + log.y - 6) / 2 - dy * 3;
+    saw.setPosition(startX, startY);
+
+    let lastStroke = -1;
+    scene.tweens.addCounter({
+        from: 0,
+        to: 3,
+        duration: 840,
+        ease: 'Linear',
+        onUpdate: tween =>
+        {
+            const v = tween.getValue() ?? 0;
+            const wave = Math.sin(v * Math.PI * 2);
+            saw.setPosition(startX + (dx * 4.5 + 1.5) * wave, startY + (dy * 4 + 2) * wave);
+
+            const stroke = Math.floor(v * 2);
+            if (stroke !== lastStroke)
+            {
+                lastStroke = stroke;
+                burst(scene, log.x, log.y - 5, [0xf2d096, 0xd8a862, 0xf8e5c2], 4);
+            }
+        },
+        onComplete: () => saw.destroy(),
+    });
+}
+
+/** Rhythmic knife-slicing & hide-scraping animation at the hunter's butcher block / tanning rack. */
+export function butcherWork (
+    scene: Scene,
+    actor: { x: number; y: number },
+    block: { x: number; y: number },
+    facing: Facing
+)
+{
+    const depth = facing === 'up' ? FX_DEPTH + 0.15 : FX_DEPTH + 0.25;
+    const knife = scene.add.graphics({ x: block.x, y: block.y - 8 }).setDepth(depth);
+
+    // Draw a crisp hunter's skinning knife: dark wood grip + curved gleaming steel blade.
+    knife.fillStyle(0x5a3825, 1);
+    knife.fillRect(-6, -1, 4, 2);
+    knife.fillStyle(0xe2e8f0, 1);
+    knife.fillRect(-2, -2, 7, 3);
+    knife.fillStyle(0xffffff, 1);
+    knife.fillRect(-1, -2, 6, 1);
+    knife.fillStyle(0x8c96a6, 1);
+    knife.fillRect(5, -1, 2, 1);
+
+    const cx = (actor.x + block.x * 2) / 3;
+    const cy = (actor.y - 5 + (block.y - 7) * 2) / 3;
+    knife.setPosition(cx, cy);
+
+    let lastSlice = -1;
+    scene.tweens.addCounter({
+        from: 0,
+        to: 3,
+        duration: 780,
+        ease: 'Linear',
+        onUpdate: tween =>
+        {
+            const v = tween.getValue() ?? 0;
+            const phase = v % 1;
+            const sweep = Math.sin(phase * Math.PI);
+            const dir = facing === 'left' ? -1 : 1;
+            knife.setPosition(cx + dir * (sweep * 4 - 2), cy - 3 + phase * 5);
+            knife.setRotation(dir * (-0.55 + phase * 1.1));
+
+            const slice = Math.floor(v);
+            if (slice !== lastSlice)
+            {
+                lastSlice = slice;
+                // Glint + meat/hide trimmings
+                burst(scene, block.x, block.y - 6, [0xd9432f, 0xc5935f, 0xf4ead2], 4);
+            }
+        },
+        onComplete: () => knife.destroy(),
+    });
+}
+
 /** One square particle on a little arc from `from` to `to`. */
 function fling (
     scene: Scene,

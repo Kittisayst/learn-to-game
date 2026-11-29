@@ -1,15 +1,22 @@
 // The villagers present on the current map: walking between schedule stops and, once there, strolling
 // around the spot. Each one is standing (idle), strolling, or travelling to a new stop.
 import { GameObjects, Math as PMath, Physics, Scene } from 'phaser';
-import { SHADOW_DEPTH, TextureKey } from '../config';
+import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import { actorDepth, type Player } from '../entities/Player';
 import { PLAYER_FRAME } from '../entities/playerSprite';
+import { getItem } from '../items/items';
 import { NPCS, stopsAt, type NpcActivity, type NpcDef, type Stop } from '../npcs/npcs';
+import { applyMaliChore, pickMaliChore, type FarmChore } from '../npcs/npcFarm';
+import { pickNpcForageTarget, type NpcForageTarget } from '../npcs/npcForage';
+import { huntTrophyFor, pickHuntPrey } from '../npcs/npcHunt';
 import { pickStroll } from '../npcs/wander';
 import { pickWorkSpot, type WorkSpot } from '../npcs/workTarget';
+import { berries } from '../state/berries';
 import { clock } from '../state/clock';
 import type { Level } from '../world/Level';
-import { burst, drawBow, IMPACT_AT, popItem, pourWater, swingTool, tossSeeds } from './Effects';
+import type { Beasts } from './Beasts';
+import { burst, butcherWork, drawBow, IMPACT_AT, popItem, pourWater, sawWood, swingTool, tossSeeds } from './Effects';
+import type { Forage } from './Forage';
 import { findPath, type TilePoint } from './Pathfinder';
 import { FACING_VECTORS, facingFromVector, type Facing } from './Targeting';
 
@@ -25,6 +32,22 @@ const WORK_ACTION_MS = 2200;
 const NOTICE_RANGE = 2;
 /** How long a villager waits after being clicked on from afar. */
 const HAIL_MS = 8000;
+/** Pacing for Herbalist foraging competition: wait between real harvests & cap per shift so players can still compete. */
+const FORAGE_COOLDOWN_MS = { min: 9000, max: 12000 };
+const MAX_NPC_FORAGE_PER_SHIFT = 4;
+/** Kaeo's active bow hunting range and arrow damage in the forest. */
+const HUNT_SCAN_PX = 9 * TILE_SIZE;
+const HUNT_SHOOT_PX = 6.5 * TILE_SIZE;
+const HUNT_ARROW_DAMAGE = 18;
+/** Max distance (tiles) to show a subtle toast when an NPC gathers a wild item or downs a beast. */
+const EVENT_TOAST_RANGE = 11;
+
+export interface VillagersHooks
+{
+    forage?: () => Forage | undefined;
+    beasts?: () => Beasts | undefined;
+    onToast?: (message: string) => void;
+}
 
 const idleTime = () => IDLE_MS.min + Math.random() * (IDLE_MS.max - IDLE_MS.min);
 
@@ -54,6 +77,14 @@ interface Actor
     workTimer: number;
     /** Active work spot & facing (e.g. facing a tree, cauldron, garden bed, or bookshelf). */
     workSpot: WorkSpot | null;
+    /** Active real soil chore when Mali is tending her Village Farm. */
+    farmChore: FarmChore | null;
+    /** Active real wild forageable or ripe berry bush Somsi is walking to pick. */
+    forageTarget: NpcForageTarget | null;
+    /** Cooldown (ms) before Somsi picks another real wild forage spot. */
+    forageCooldown: number;
+    /** How many real wild spots Somsi has harvested during this shift. */
+    foragePicked: number;
     /** Counter alternating job sub-actions (e.g. hoe vs water, or popping gathered items). */
     workCycle: number;
 }
@@ -67,7 +98,8 @@ export class Villagers
     constructor (
         private readonly scene: Scene,
         private readonly level: Level,
-        private readonly player: Player
+        private readonly player: Player,
+        private readonly hooks: VillagersHooks = {}
     )
     {
         for (const def of Object.values(NPCS))
@@ -142,16 +174,22 @@ export class Villagers
         this.scene.physics.add.existing(block, true);
         this.scene.physics.add.collider(this.player, block);
 
+        const eagerStart = stop.activity === 'saw' || stop.activity === 'butcher' || stop.activity === 'farm' || stop.activity === 'forage';
         const actor: Actor = {
             def, sprite, shadow, block, stop, path: [], goal: tile, waited: 0,
             leaving: false, facing: stop.facing, walked: 0,
-            idle: idleTime(), strolling: false, held: 0, midStep: false,
+            idle: eagerStart ? 500 : idleTime(), strolling: false, held: 0, midStep: false,
             workTimer: 900 + Math.random() * 1400,
             workSpot: null,
+            farmChore: null,
+            forageTarget: null,
+            forageCooldown: 1200,
+            foragePicked: 0,
             workCycle: 0,
         };
         this.actors.set(def.id, actor);
         this.stand(actor, stop.facing);
+        if (eagerStart) { actor.idle = 500; }
         return actor;
     }
 
@@ -181,6 +219,10 @@ export class Villagers
 
         actor.stop = now;
         actor.workSpot = null;
+        actor.farmChore = null;
+        actor.forageTarget = null;
+        actor.forageCooldown = 1500;
+        actor.foragePicked = 0;
         actor.leaving = now.map !== this.level.name;
         actor.strolling = false;
         actor.held = 0;
@@ -260,6 +302,8 @@ export class Villagers
         if (actor.held > 0) { return; }
 
         const activity = actor.stop.activity ?? 'idle';
+        if (actor.forageCooldown > 0) { actor.forageCooldown = Math.max(0, actor.forageCooldown - delta); }
+
         if (activity !== 'idle')
         {
             actor.workTimer -= delta;
@@ -279,6 +323,126 @@ export class Villagers
         const avoidWarp = (x: number, y: number) =>
             (x === player.x && y === player.y)
             || this.level.warps.some(w => Math.abs(w.x - x) + Math.abs(w.y - y) <= 1);
+
+        // Stay stationed at Sawhorse (Boun) or Butcher/Tanning Rack (Kaeo) once positioned in front of it!
+        if ((activity === 'saw' || activity === 'butcher') && actor.workSpot?.prop)
+        {
+            return;
+        }
+
+        // Real wild foraging competition: Somsi scans unpicked herbs/mushrooms/eggs and ripe berry bushes in village & forest!
+        if (activity === 'forage' && (this.level.name === 'village' || this.level.name === 'forest')
+            && actor.forageCooldown <= 0 && actor.foragePicked < MAX_NPC_FORAGE_PER_SHIFT)
+        {
+            const forageSys = this.hooks.forage?.();
+            const groundSpots = forageSys?.positions() ?? [];
+            const ripeBushes = this.level.berryBushPositions()
+                .filter(b => berries.isRipe(this.level.name, b.x, b.y, clock.day));
+            const picked = pickNpcForageTarget(from, groundSpots, ripeBushes, 18);
+            if (picked)
+            {
+                const grid = this.level.walkGrid();
+                const standDirs: { dx: number; dy: number; face: Facing }[] = [
+                    { dx: 0, dy: 1, face: 'up' },
+                    { dx: 0, dy: -1, face: 'down' },
+                    { dx: -1, dy: 0, face: 'right' },
+                    { dx: 1, dy: 0, face: 'left' },
+                ];
+                const stand = picked.kind === 'ground' && !grid.isBlocked(picked.x, picked.y) && !avoidWarp(picked.x, picked.y)
+                    ? { x: picked.x, y: picked.y, facing: actor.facing }
+                    : standDirs
+                        .map(d => ({ x: picked.x + d.dx, y: picked.y + d.dy, facing: d.face }))
+                        .find(s => !grid.isBlocked(s.x, s.y) && !avoidWarp(s.x, s.y));
+                if (stand)
+                {
+                    actor.forageTarget = picked;
+                    actor.workSpot = { x: stand.x, y: stand.y, facing: stand.facing, prop: { x: picked.x, y: picked.y } };
+                    if (stand.x === from.x && stand.y === from.y)
+                    {
+                        actor.facing = stand.facing;
+                        actor.sprite.setFrame(`${actor.def.id}_${actor.facing}`);
+                        actor.workTimer = 280;
+                    }
+                    else
+                    {
+                        this.setOff(actor, { x: stand.x, y: stand.y });
+                        actor.strolling = true;
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Active forest wildlife hunting: Kaeo tracks real living beasts and closes within bow range!
+        if (activity === 'hunt' && this.level.name === 'forest')
+        {
+            const prey = this.nearestHuntPrey(actor);
+            if (prey)
+            {
+                const dist = PMath.Distance.Between(actor.sprite.x, actor.sprite.y, prey.mind.x, prey.mind.y);
+                if (dist > HUNT_SHOOT_PX)
+                {
+                    const preyTile = this.level.worldToTile(prey.mind.x, prey.mind.y);
+                    const grid = this.level.walkGrid();
+                    // Pick an open vantage tile ~3 tiles away from the beast
+                    const offsets = [
+                        { dx: -3, dy: 0 }, { dx: 3, dy: 0 }, { dx: 0, dy: 3 }, { dx: 0, dy: -3 },
+                        { dx: -2, dy: 2 }, { dx: 2, dy: 2 }, { dx: -2, dy: -2 }, { dx: 2, dy: -2 },
+                    ];
+                    const vantage = offsets
+                        .map(o => ({ x: preyTile.x + o.dx, y: preyTile.y + o.dy }))
+                        .find(t => !grid.isBlocked(t.x, t.y) && !avoidWarp(t.x, t.y));
+                    if (vantage)
+                    {
+                        actor.workSpot = null;
+                        this.setOff(actor, vantage);
+                        actor.strolling = true;
+                        return;
+                    }
+                }
+                else
+                {
+                    actor.workTimer = Math.min(actor.workTimer, 450);
+                    return;
+                }
+            }
+        }
+
+        // Autonomous living Village Farm: Mali walks directly to the highest-priority soil chore (Harvest -> Plant -> Water -> Till).
+        if (activity === 'farm' && this.level.name === 'village')
+        {
+            const chore = pickMaliChore(from);
+            if (chore)
+            {
+                const grid = this.level.walkGrid();
+                const standDirs: { dx: number; dy: number; face: Facing }[] = [
+                    { dx: 0, dy: 1, face: 'up' },
+                    { dx: 0, dy: -1, face: 'down' },
+                    { dx: -1, dy: 0, face: 'right' },
+                    { dx: 1, dy: 0, face: 'left' },
+                ];
+                const adjacent = standDirs
+                    .map(d => ({ x: chore.x + d.dx, y: chore.y + d.dy, facing: d.face }))
+                    .find(s => !grid.isBlocked(s.x, s.y) && !avoidWarp(s.x, s.y));
+                if (adjacent)
+                {
+                    actor.farmChore = chore;
+                    actor.workSpot = { x: adjacent.x, y: adjacent.y, facing: adjacent.facing, prop: { x: chore.x, y: chore.y } };
+                    if (adjacent.x === from.x && adjacent.y === from.y)
+                    {
+                        actor.facing = adjacent.facing;
+                        actor.sprite.setFrame(`${actor.def.id}_${actor.facing}`);
+                        actor.workTimer = 300;
+                    }
+                    else
+                    {
+                        this.setOff(actor, { x: adjacent.x, y: adjacent.y });
+                        actor.strolling = true;
+                    }
+                    return;
+                }
+            }
+        }
 
         // First try to walk to a real job prop (tree for lumberjack, flower bed for farmer, cauldron/herbs for herbalist, bookshelf for librarian).
         if (activity !== 'idle')
@@ -348,9 +512,25 @@ export class Villagers
                 break;
             }
 
+            case 'saw':
+            {
+                // Lumberjack saws timber back-and-forth on his Carpenter Sawhorse with sawdust showers & plank pops!
+                sawWood(this.scene, sprite, front, facing);
+                this.scene.tweens.add({ targets: sprite, y: sprite.y - 1.5, duration: 140, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' });
+                if (actor.workCycle % 2 === 0)
+                {
+                    this.scene.time.delayedCall(520, () =>
+                    {
+                        if (!sprite.active) { return; }
+                        popItem(this.scene, front.x, front.y - 10, 'wood');
+                    });
+                }
+                break;
+            }
+
             case 'forage':
             {
-                // Herbalist stirs cauldron in Apothecary, or crouches & snips wild herbs in the Forest!
+                // Herbalist stirs cauldron in Apothecary, or ACTUALLY harvests real wild herbs/berries in Village & Forest!
                 const inApothecary = this.level.name === 'apothecary';
                 this.scene.tweens.add({ targets: sprite, scaleY: 0.88, duration: 180, yoyo: true, ease: 'Sine.easeInOut' });
                 if (inApothecary)
@@ -360,26 +540,113 @@ export class Villagers
                     {
                         popItem(this.scene, front.x, front.y - 14, actor.workCycle % 4 === 0 ? 'health_potion' : 'antidote');
                     }
+                    break;
                 }
-                else
+
+                // Real foraging competition: harvest the targeted wild item or ripe berry bush before the player!
+                const target = actor.forageTarget;
+                if (target)
                 {
-                    swingTool(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'scythe', duration: 300 });
-                    this.scene.time.delayedCall(180, () =>
+                    actor.forageTarget = null;
+                    actor.workSpot = null;
+                    const targetPx = this.level.tileCenter(target.x, target.y);
+                    if (target.kind === 'ground')
                     {
-                        if (!sprite.active) { return; }
-                        burst(this.scene, front.x, front.y, [0x5cb85c, 0x74f2ce, 0xf2e8c6], 6);
-                        if (actor.workCycle % 2 === 0)
+                        swingTool(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'scythe', duration: 300 });
+                        this.scene.time.delayedCall(160, () =>
                         {
-                            popItem(this.scene, front.x, front.y - 6, actor.workCycle % 4 === 0 ? 'red_mushroom' : 'wild_herb');
-                        }
-                    });
+                            if (!sprite.active) { return; }
+                            const pickedId = this.hooks.forage?.()?.collect(target.x, target.y);
+                            if (pickedId)
+                            {
+                                actor.foragePicked++;
+                                actor.forageCooldown = FORAGE_COOLDOWN_MS.min
+                                    + Math.random() * (FORAGE_COOLDOWN_MS.max - FORAGE_COOLDOWN_MS.min);
+                                burst(this.scene, targetPx.x, targetPx.y, [0x5cb85c, 0x74f2ce, 0xf2e8c6], 7);
+                                popItem(this.scene, targetPx.x, targetPx.y - 8, pickedId);
+                                const itemName = getItem(pickedId)?.name ?? pickedId;
+                                this.notifyNearby(actor, `${actor.def.name} gathered the ${itemName}!`);
+                            }
+                        });
+                    }
+                    else if (berries.isRipe(this.level.name, target.x, target.y, clock.day))
+                    {
+                        this.scene.time.delayedCall(140, () =>
+                        {
+                            if (!sprite.active) { return; }
+                            if (!berries.isRipe(this.level.name, target.x, target.y, clock.day)) { return; }
+                            berries.pick(this.level.name, target.x, target.y, clock.day);
+                            this.level.shakeBerryBush(target.x, target.y);
+                            actor.foragePicked++;
+                            actor.forageCooldown = FORAGE_COOLDOWN_MS.min
+                                + Math.random() * (FORAGE_COOLDOWN_MS.max - FORAGE_COOLDOWN_MS.min);
+                            burst(this.scene, targetPx.x, targetPx.y - 6, [0x7b42b8, 0xb06ce0, 0x5ca84d], 7);
+                            popItem(this.scene, targetPx.x, targetPx.y - 10, 'wild_berry');
+                            this.notifyNearby(actor, `${actor.def.name} picked the Wild Berries!`);
+                        });
+                    }
+                    actor.idle = 1400;
+                    break;
                 }
+
+                swingTool(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'scythe', duration: 300 });
+                this.scene.time.delayedCall(180, () =>
+                {
+                    if (!sprite.active) { return; }
+                    burst(this.scene, front.x, front.y, [0x5cb85c, 0x74f2ce, 0xf2e8c6], 6);
+                });
                 break;
             }
 
             case 'farm':
             {
-                // Farmer alternates hoeing soil and pouring water with a Watering Can!
+                // Real autonomous Village Farm: Mali harvests ripe crops, plants seeds, waters soil (darkens live!), and tills dirt!
+                const chore = actor.farmChore ?? (this.level.name === 'village' ? pickMaliChore(this.level.worldToTile(sprite.x, sprite.y)) : null);
+                if (chore && this.level.name === 'village')
+                {
+                    const targetPx = this.level.tileCenter(chore.x, chore.y);
+                    actor.farmChore = null;
+                    actor.idle = 950; // move swiftly to the next farm bed after finishing this tile
+                    if (chore.kind === 'harvest')
+                    {
+                        this.scene.tweens.add({ targets: sprite, scaleY: 0.88, duration: 160, yoyo: true, ease: 'Sine.easeInOut' });
+                        const harvested = applyMaliChore(chore, actor.workCycle);
+                        burst(this.scene, targetPx.x, targetPx.y - 4, [0x74b355, 0xffe066, 0xf2a33a], 7);
+                        if (harvested) { popItem(this.scene, targetPx.x, targetPx.y - 8, harvested); }
+                    }
+                    else if (chore.kind === 'plant')
+                    {
+                        tossSeeds(this.scene, { x: sprite.x, y: sprite.y }, targetPx, 0xd4b26a);
+                        this.scene.time.delayedCall(220, () =>
+                        {
+                            if (!sprite.active) { return; }
+                            applyMaliChore(chore, actor.workCycle);
+                        });
+                    }
+                    else if (chore.kind === 'water')
+                    {
+                        pourWater(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'watering_can', duration: 400 }, targetPx, true);
+                        this.scene.time.delayedCall(240, () =>
+                        {
+                            if (!sprite.active) { return; }
+                            applyMaliChore(chore, actor.workCycle);
+                        });
+                    }
+                    else
+                    {
+                        const duration = 340;
+                        swingTool(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'hoe', duration });
+                        this.scene.time.delayedCall(duration * IMPACT_AT, () =>
+                        {
+                            if (!sprite.active) { return; }
+                            applyMaliChore(chore, actor.workCycle);
+                            burst(this.scene, targetPx.x, targetPx.y, [0x9a704a, 0x66452c, 0x74b355], 5);
+                        });
+                    }
+                    break;
+                }
+
+                // Fallback garden animation when all plot tiles are already watered & growing
                 if (actor.workCycle % 2 === 0)
                 {
                     pourWater(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'watering_can', duration: 420 }, front, true);
@@ -412,7 +679,52 @@ export class Villagers
 
             case 'hunt':
             {
-                // Forest Hunter draws a real Bow and fires a cosmetic practice arrow across the clearing!
+                // Forest Hunter actively tracks & shoots real wild forest beasts (boar, snake, dhole) for meat & hides!
+                const beastsSys = this.hooks.beasts?.();
+                const prey = this.nearestHuntPrey(actor);
+                if (prey && beastsSys && PMath.Distance.Between(sprite.x, sprite.y, prey.mind.x, prey.mind.y) <= HUNT_SHOOT_PX + TILE_SIZE)
+                {
+                    const dx = prey.mind.x - sprite.x;
+                    const dy = prey.mind.y - sprite.y;
+                    actor.facing = facingFromVector(dx, dy, actor.facing);
+                    sprite.setFrame(`${actor.def.id}_${actor.facing}`);
+                    const angle = Math.atan2(dy, dx);
+                    const targetX = prey.mind.x;
+                    const targetY = prey.mind.y - 4;
+                    const flightMs = Math.max(120, Math.min(300, Math.round(Math.hypot(dx, dy) * 2.2)));
+
+                    drawBow(this.scene, { x: sprite.x, y: sprite.y, angle, duration: 420 }, () =>
+                    {
+                        if (!sprite.active) { return; }
+                        const sx = sprite.x + Math.cos(angle) * 10;
+                        const sy = sprite.y - 6 + Math.sin(angle) * 10;
+                        const arrow = this.scene.add.image(sx, sy, TextureKey.Items, 'arrow')
+                            .setScale(0.75)
+                            .setRotation(angle + Math.PI / 4)
+                            .setDepth(11);
+                        this.scene.tweens.add({
+                            targets: arrow,
+                            x: targetX,
+                            y: targetY,
+                            duration: flightMs,
+                            onComplete: () =>
+                            {
+                                arrow.destroy();
+                                if (!sprite.active || !beastsSys.alive(prey)) { return; }
+                                const killed = beastsSys.strike(prey, HUNT_ARROW_DAMAGE, { x: sprite.x, y: sprite.y });
+                                if (killed)
+                                {
+                                    const trophy = huntTrophyFor(prey.def.id);
+                                    popItem(this.scene, targetX, targetY - 10, trophy);
+                                    this.notifyNearby(actor, `${actor.def.name} hunted a ${prey.def.name}!`);
+                                }
+                            },
+                        });
+                    });
+                    break;
+                }
+
+                // Fallback archery practice shot when no wild prey is within bow range
                 const angle = Math.atan2(vec.y, vec.x);
                 drawBow(this.scene, { x: sprite.x, y: sprite.y, angle, duration: 420 }, () =>
                 {
@@ -432,6 +744,24 @@ export class Villagers
                         onComplete: () => arrow.destroy(),
                     });
                 });
+                break;
+            }
+
+            case 'butcher':
+            {
+                // Forest Hunter slices hunted meat & scrapes hides at his Cabin Butcher Block / Tanning Rack!
+                butcherWork(this.scene, sprite, front, facing);
+                this.scene.tweens.add({ targets: sprite, scaleY: 0.92, duration: 150, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' });
+                if (actor.workCycle % 2 === 0)
+                {
+                    const cuts = ['boar_meat', 'hide', 'snake_skin'];
+                    const cut = cuts[Math.floor(actor.workCycle / 2) % cuts.length];
+                    this.scene.time.delayedCall(460, () =>
+                    {
+                        if (!sprite.active) { return; }
+                        popItem(this.scene, front.x, front.y - 10, cut);
+                    });
+                }
                 break;
             }
 
@@ -593,5 +923,32 @@ export class Villagers
 
         const tile = this.level.worldToTile(actor.sprite.x, actor.sprite.y);
         this.level.setVillager(actor.def.id, { ...tile, standing: true });
+    }
+
+    private nearestHuntPrey (actor: Actor)
+    {
+        const beastsSys = this.hooks.beasts?.();
+        if (!beastsSys) { return null; }
+        const candidates = beastsSys.living().map(p => ({
+            prey: p,
+            id: p.id,
+            species: p.def.id,
+            x: p.mind.x,
+            y: p.mind.y,
+            damage: p.def.damage,
+            boss: p.def.boss,
+        }));
+        return pickHuntPrey(actor.sprite, candidates, HUNT_SCAN_PX)?.prey ?? null;
+    }
+
+    private notifyNearby (actor: Actor, message: string)
+    {
+        if (!this.hooks.onToast) { return; }
+        const a = this.level.worldToTile(actor.sprite.x, actor.sprite.y);
+        const p = this.level.worldToTile(this.player.x, this.player.y);
+        if (Math.max(Math.abs(a.x - p.x), Math.abs(a.y - p.y)) <= EVENT_TOAST_RANGE)
+        {
+            this.hooks.onToast(message);
+        }
     }
 }

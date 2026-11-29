@@ -37,7 +37,6 @@ export const FORAGE_BIOMES: Record<string, BiomeTable> = {
         rainExtra: 2,
         entries: [
             { item: 'wild_herb',    weight: 4 },
-            { item: 'wild_berry',   weight: 4 },
             { item: 'red_mushroom', weight: 3, rainBonus: 4 },
             { item: 'bird_egg',     weight: 2 },
             { item: 'moonflower',   weight: 1, rainBonus: 1 },
@@ -46,8 +45,8 @@ export const FORAGE_BIOMES: Record<string, BiomeTable> = {
     village: {
         count: 3,
         entries: [
-            { item: 'wild_berry', weight: 3 },
-            { item: 'wild_herb',  weight: 2 },
+            { item: 'wild_herb', weight: 3 },
+            { item: 'bird_egg',  weight: 2 },
         ],
     },
     mine: {

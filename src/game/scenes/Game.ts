@@ -7,6 +7,8 @@ import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
 import { Player } from '../entities/Player';
 import { CROPS } from '../items/crops';
 import { POTIONS } from '../items/alchemy';
+import { seedMaliFarm } from '../npcs/npcFarm';
+import { berries } from '../state/berries';
 import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
 import type { Slot } from '../state/containers';
@@ -134,11 +136,16 @@ export class Game extends Scene
         this.level = new Level(this, loadMap(this.mapName));
         this.physics.world.setBounds(0, 0, this.level.widthPx, this.level.heightPx);
 
-        // Soil lives in the state store; draw what's there and follow changes.
+        // Soil lives in the state store; seed Mali's Village Farm on fresh games, then draw & follow changes.
+        seedMaliFarm();
         soil.cells(this.mapName).forEach(c => this.level.showSoil(c.x, c.y, c));
         const unsubscribeSoil = soil.subscribe((map, x, y) =>
         {
             if (map === this.mapName) { this.level.showSoil(x, y, soil.at(map, x, y)); }
+        });
+        const unsubscribeBerries = berries.subscribe((map, x, y) =>
+        {
+            if (map === this.mapName) { this.level.refreshBerryBush(x, y, berries.isRipe(map, x, y, clock.day)); }
         });
 
         // Likewise for felled trees, broken rocks, etc.
@@ -195,7 +202,11 @@ export class Game extends Scene
 
         this.bed = new Bed(this, this.level.bed);
         this.drops = new Drops(this, this.level, this.player);
-        this.villagers = new Villagers(this, this.level, this.player);
+        this.villagers = new Villagers(this, this.level, this.player, {
+            forage: () => this.forage,
+            beasts: () => this.beasts,
+            onToast: msg => EventBus.emit(GameEvent.Toast, msg),
+        });
         this.hens = new Hens(this, this.level);
         // Before Fishing: both answer Space, and a press that reels the line in must not also roll.
         this.dodging = new Dodging(this, this.player, {
@@ -375,6 +386,7 @@ export class Game extends Scene
         {
             unsubscribe();
             unsubscribeSoil();
+            unsubscribeBerries();
             unsubscribeNature();
             unsubscribePlaced();
             unsubscribeGates();

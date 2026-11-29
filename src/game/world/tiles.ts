@@ -125,6 +125,9 @@ export const TILES: TileDef[] = [
     { name: 'ladder_up' },
     { name: 'quest_board', solid: true },
     { name: 'cauldron', solid: true },
+    { name: 'berry_bush', solid: true },
+    { name: 'sawhorse', solid: true },
+    { name: 'tanning_rack', solid: true },
 ];
 
 export const TILE_INDEX: Record<string, number> = Object.fromEntries(TILES.map((t, i) => [t.name, i]));
@@ -147,7 +150,7 @@ export const DEFAULT_LEGEND: Record<string, string> = {
     // objects
     H: 'house_wall', I: 'plaster_wall', D: 'door', T: 'tree_trunk', r: 'rock', O: 'rock_big', b: 'bush', W: 'bush_big',
     f: 'fence', F: 'flowers', B: 'bed', t: 'table', u: 'rug', N: 'shipping_bin', M: 'shop_stall', v: 'fence_post', a: 'tall_grass', o: 'window', x: 'door_shut', k: 'storage_box', L: 'lamp',
-    S: 'fence_stone', h: 'fence_hard', n: 'fence_iron', G: 'gate', q: 'poison_grass', j: 'sign', Q: 'quest_board',
+    S: 'fence_stone', h: 'fence_hard', n: 'fence_iron', G: 'gate', q: 'poison_grass', j: 'sign', Q: 'quest_board', '@': 'berry_bush', '=': 'sawhorse', '%': 'tanning_rack',
     '1': 'wall_top', '2': 'wall_paper', '3': 'wall_skirt', '[': 'edge_left', ']': 'edge_right', '_': 'edge_bottom',
     '4': 'mali_top', '5': 'mali_paper', '6': 'mali_skirt', '7': 'kham_top', '8': 'kham_paper', '9': 'kham_skirt',
     z: 'floor_check', e: 'floor_dark',

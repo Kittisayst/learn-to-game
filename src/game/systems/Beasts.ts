@@ -100,18 +100,19 @@ export class Beasts
     }
 
     /** Strike one. True if that killed it (it is then gone, and stays so for the day). */
-    strike (prey: Prey, damage: number): boolean
+    strike (prey: Prey, damage: number, from?: Point): boolean
     {
         const actor = prey as Actor;
         if (!this.alive(actor)) { return false; }
 
         const { mind, sprite } = actor;
+        const origin = from ?? this.player;
         if (actor.dummy)
         {
             sprite.setTint(0xffe08a);
             this.scene.time.delayedCall(120, () => sprite.active && sprite.clearTint());
             burst(this.scene, mind.x, mind.y - 8, [0xf2c94c, 0xd08850, 0xf4ead2], 6);
-            const lean = this.player.x <= mind.x ? 0.24 : -0.24;
+            const lean = origin.x <= mind.x ? 0.24 : -0.24;
             this.scene.tweens.killTweensOf(sprite);
             sprite.setRotation(lean);
             this.scene.tweens.add({ targets: sprite, rotation: 0, duration: 260, ease: 'Elastic.easeOut' });
@@ -121,7 +122,7 @@ export class Beasts
         }
         sprite.setTint(0xff8a7a);
         this.scene.time.delayedCall(140, () => sprite.active && sprite.clearTint());
-        if (!strike(mind, actor.def, damage, this.player))
+        if (!strike(mind, actor.def, damage, origin))
         {
             this.call(actor);
             return false;

@@ -4,7 +4,7 @@
 //   - frames "<id>_<facing>", "<id>_<facing>_a" and "_b" in art/npcs.px.js
 
 export type NpcRole = 'farmer' | 'rancher' | 'herbalist' | 'lumberjack' | 'hunter' | 'blacksmith' | 'librarian' | 'merchant';
-export type NpcActivity = 'idle' | 'farm' | 'ranch' | 'forage' | 'chop' | 'hunt' | 'forge' | 'mine' | 'read' | 'sell' | 'trade';
+export type NpcActivity = 'idle' | 'farm' | 'ranch' | 'forage' | 'chop' | 'saw' | 'hunt' | 'butcher' | 'forge' | 'mine' | 'read' | 'sell' | 'trade';
 
 /** From this time of day, be here. */
 export interface Stop
@@ -101,15 +101,15 @@ export const NPCS: Record<string, NpcDef> = {
         name: 'Somsi',
         role: 'herbalist',
         title: 'Herbalist',
-        bio: 'Gathers wild herbs in the forest, trades potions at Dao’s shop, and brews at the Apothecary.',
+        bio: 'Gathers wild herbs & berries across the village and forest, trades potions at Dao’s shop, and brews at the Apothecary.',
         loves: ['moonflower', 'glow_mushroom', 'wild_herb'],
         trades: { sells: 'health_potion', buys: 'honey' },
         schedule: [
             at(6,  'apothecary', 5, 6, 1, 'left', 'forage'), // morning cauldron prep
-            at(9,  'village', 24, 18, 1, 'right', 'idle'),   // heads east to the woods
-            at(10, 'forest', 12, 13, 3, 'down', 'forage'),   // foraging in the forest
-            at(14, 'village', 32, 9, 1, 'up', 'trade'),      // sells potions & buys honey at Dao's store
-            at(16, 'apothecary', 5, 6, 2, 'left', 'forage'), // brews potions all evening
+            at(8,  'village', 30, 19, 4, 'right', 'forage'), // morning village wild herb & berry patrol!
+            at(11, 'forest', 12, 13, 4, 'down', 'forage'),   // deep forest herb & mushroom foraging
+            at(15, 'village', 32, 9, 1, 'up', 'trade'),      // sells potions & buys honey at Dao's store
+            at(17, 'apothecary', 5, 6, 2, 'left', 'forage'), // brews potions all evening
         ],
     },
     boun: {
@@ -117,15 +117,15 @@ export const NPCS: Record<string, NpcDef> = {
         name: 'Boun',
         role: 'lumberjack',
         title: 'Lumberjack',
-        bio: 'Chops timber in the forest, sells lumber at Dao’s store, and crafts at the Carpenter yard.',
+        bio: 'Saws timber at the Carpenter yard, chops logs in the forest, and sells lumber at Dao’s store.',
         loves: ['wood', 'hard_fence', 'stamina_tonic'],
         trades: { sells: 'wood', buys: 'stamina_tonic' },
         schedule: [
-            at(6,  'village', 33, 18, 2, 'up', 'chop'),      // opens Carpenter yard
+            at(6,  'village', 33, 18, 1, 'up', 'saw'),       // morning log-sawing at the Carpenter sawhorse
             at(9,  'forest', 8, 15, 3, 'right', 'chop'),     // logging in the forest
             at(13, 'village', 34, 9, 1, 'up', 'trade'),      // sells timber & buys tonic at Dao's store
-            at(15, 'village', 33, 18, 2, 'up', 'chop'),      // woodworking afternoon
-            at(19, 'village', 31, 18, 1, 'down', 'idle'),    // resting by the shop
+            at(15, 'village', 33, 18, 1, 'up', 'saw'),       // afternoon sawing timber into planks
+            at(19, 'village', 31, 19, 1, 'down', 'idle'),    // resting by the shop
         ],
     },
     kaeo: {
@@ -133,14 +133,15 @@ export const NPCS: Record<string, NpcDef> = {
         name: 'Kaeo',
         role: 'hunter',
         title: 'Forest Hunter',
-        bio: 'Patrols the forest trails and trades hunted meat & fangs for fresh arrows at Dao’s store.',
+        bio: 'Hunts wild beasts in the forest, prepares meat & hides at his Ranger Cabin, and trades at Dao’s store.',
         loves: ['boar_meat', 'fang', 'arrow'],
         trades: { sells: 'boar_meat', buys: 'arrow' },
         schedule: [
-            at(6,  'forest', 17, 10, 2, 'down', 'hunt'),     // Ranger Cabin archery practice
-            at(11, 'forest', 30, 8, 2, 'right', 'hunt'),     // patrols near mine road
-            at(16, 'village', 32, 9, 1, 'up', 'trade'),      // sells game & restocks arrows at Dao's shop
-            at(19, 'forest', 17, 10, 1, 'up', 'hunt'),       // night watch at Ranger Cabin
+            at(6,  'forest', 17, 10, 1, 'right', 'butcher'), // morning meat prep & hide curing at cabin
+            at(9,  'forest', 28, 12, 5, 'right', 'hunt'),    // active forest wildlife hunt!
+            at(15, 'forest', 17, 10, 1, 'right', 'butcher'), // skinning & butchering hunted game at cabin
+            at(17, 'village', 32, 9, 1, 'up', 'trade'),      // sells meat & restocks arrows at Dao's shop
+            at(19, 'forest', 17, 10, 1, 'right', 'butcher'), // evening hide tanning & cabin watch
         ],
     },
     thong: {

@@ -622,5 +622,177 @@ test('town library, apothecary, and N villagers directory show all 7 specialized
     await page.waitForTimeout(1500);
     await page.screenshot({ path: 'test-results/29-village-market-trade.png' });
 
+    // Return to Farm, stand beside the Berry Bush at (10, 12), harvest berries with E, and verify it turns bare
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'farm', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'farm';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void; setFacing: (f: string) => void } } } } }).__game;
+        const p = g.scene.getScene('Game').player;
+        p?.setPosition(10.5 * 16, 13.5 * 16);
+        p?.setFacing('up');
+    });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/30-berry-bush-ripe.png' });
+    await page.keyboard.press('e');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/31-berry-bush-bare.png' });
+
+    const berryResult = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const { berries } = await import('/src/game/state/berries.ts');
+        const { clock } = await import('/src/game/state/clock.ts');
+        return { count: hotbar.count('wild_berry'), ripeAfter: berries.isRipe('farm', 10, 12, clock.day) };
+    });
+    expect(berryResult.count).toBeGreaterThanOrEqual(1);
+    expect(berryResult.ripeAfter).toBe(false);
+
+    expect(errors).toEqual([]);
+});
+
+test('living NPC ecosystem: Boun saws at sawhorse, Somsi competes for village forage, Kaeo butchers at cabin', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Watch Boun walk up to his Carpenter Sawhorse (31, 18) and saw timber at 06:30!
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 6 * 60 + 30);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        // Stand 4 tiles south-east of the Carpenter yard so we observe Boun sawing without interrupting him
+        g.scene.getScene('Game').player?.setPosition(35.5 * 16, 22.5 * 16);
+    });
+    await page.waitForTimeout(2600);
+    await page.screenshot({ path: 'test-results/32-boun-sawhorse.png' });
+
+    const bounNearSawhorse = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { villagers?: { positions: () => { id: string; x: number; y: number }[] } } } } }).__game;
+        const boun = g.scene.getScene('Game').villagers?.positions().find(v => v.id === 'boun');
+        if (!boun) { return false; }
+        const tx = Math.floor(boun.x / 16);
+        const ty = Math.floor(boun.y / 16);
+        return Math.abs(tx - 31) + Math.abs(ty - 18) <= 2;
+    });
+    expect(bounNearSawhorse).toBe(true);
+
+    // 2. At 08:30 in Village, Somsi actively walks to and harvests a real wild forageable or ripe berry bush!
+    const beforeCounts = await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 8 * 60 + 30);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+        return true;
+    });
+    expect(beforeCounts).toBe(true);
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    const initialForage = await page.evaluate(async () =>
+    {
+        const { berries } = await import('/src/game/state/berries.ts');
+        const { clock } = await import('/src/game/state/clock.ts');
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        player?: { setPosition: (x: number, y: number) => void };
+                        forage?: { positions: () => { x: number; y: number }[] };
+                        level?: { berryBushPositions: () => { x: number; y: number }[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        // Keep player away from Somsi so she patrols freely
+        s.player?.setPosition(28 * 16, 25 * 16);
+        const ground = s.forage?.positions().length ?? 0;
+        const ripe = (s.level?.berryBushPositions() ?? []).filter(b => berries.isRipe('village', b.x, b.y, clock.day)).length;
+        return ground + ripe;
+    });
+    expect(initialForage).toBeGreaterThan(0);
+
+    // Wait up to 9s for Somsi to walk to the nearest village wild item or ripe berry bush and actually collect it!
+    await page.waitForFunction(async (startTotal: number) =>
+    {
+        const { berries } = await import('/src/game/state/berries.ts');
+        const { clock } = await import('/src/game/state/clock.ts');
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        forage?: { positions: () => { x: number; y: number }[] };
+                        level?: { berryBushPositions: () => { x: number; y: number }[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const ground = s.forage?.positions().length ?? 0;
+        const ripe = (s.level?.berryBushPositions() ?? []).filter(b => berries.isRipe('village', b.x, b.y, clock.day)).length;
+        return (ground + ripe) < startTotal;
+    }, initialForage, { timeout: 10000 });
+    await page.screenshot({ path: 'test-results/33-somsi-foraging.png' });
+
+    // 3. Visit Forest Cabin at 06:30 to see Kaeo working at his Butcher Block & Tanning Rack (19, 10)!
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 6 * 60 + 30);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'forest', spawn: 'from_village' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'forest';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        // Stand 4 tiles below the cabin yard so we watch Kaeo butchering without interrupting him
+        g.scene.getScene('Game').player?.setPosition(17.5 * 16, 14.5 * 16);
+    });
+    await page.waitForTimeout(2400);
+    await page.screenshot({ path: 'test-results/34-kaeo-tanning-rack.png' });
+
+    const kaeoNearRack = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { villagers?: { positions: () => { id: string; x: number; y: number }[] } } } } }).__game;
+        const kaeo = g.scene.getScene('Game').villagers?.positions().find(v => v.id === 'kaeo');
+        if (!kaeo) { return false; }
+        const tx = Math.floor(kaeo.x / 16);
+        const ty = Math.floor(kaeo.y / 16);
+        return Math.abs(tx - 19) + Math.abs(ty - 10) <= 2;
+    });
+    expect(kaeoNearRack).toBe(true);
+
     expect(errors).toEqual([]);
 });
