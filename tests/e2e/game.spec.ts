@@ -1116,3 +1116,85 @@ test('equipment slots, beach pier trader, world map, and mine abyss obsidian gol
 
     expect(errors).toEqual([]);
 });
+
+test('expanded 96x54 Grand Village: full overview, Festival Plaza, Crystal Lake, and East Creek', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 10 * 60);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+
+    const dims = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { level?: { cols: number; rows: number } } } } }).__game;
+        return { cols: g.scene.getScene('Game').level?.cols, rows: g.scene.getScene('Game').level?.rows };
+    });
+    expect(dims).toEqual({ cols: 96, rows: 54 });
+
+    // 1. South-Central Grand Festival Plaza
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(32.5 * 16, 38.5 * 16);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/49-village-festival-plaza.png' });
+
+    // 2. South-East Crystal Village Lake & Wooden Pier / Bridge (stand on the wooden pier)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(56.5 * 16, 34.5 * 16);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/50-village-crystal-lake.png' });
+
+    // 3. East Wing Duck Creek & Craftsman Cottages (stand on the wooden footbridge)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(77.5 * 16, 22.5 * 16);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/51-village-east-creek.png' });
+
+    // 4. Full zoomed-out 96x54 Grand Village aerial overview
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        cameras?: { main: { stopFollow: () => void; setZoom: (z: number) => void; centerOn: (x: number, y: number) => void } };
+                    };
+                    setVisible?: (v: boolean, k: string) => void;
+                    getSceneByKey?: unknown;
+                };
+            };
+        }).__game;
+        const ui = g.scene.getScene('UI') as unknown as { scene: { setVisible: (v: boolean) => void } };
+        ui?.scene.setVisible(false);
+        const cam = g.scene.getScene('Game').cameras!.main;
+        cam.stopFollow();
+        cam.setZoom(0.6);
+        cam.centerOn(48 * 16, 27 * 16);
+    });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'test-results/48-village-96x54-overview.png' });
+
+    expect(errors).toEqual([]);
+});
