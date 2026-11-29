@@ -62,6 +62,8 @@ export const SceneKey = {
     Smith: 'Smith',
     Quests: 'Quests',
     Map: 'Map',
+    Town: 'Town',
+    LibraryBook: 'LibraryBook',
     Controls: 'Controls',
     Book: 'Book',
     Character: 'Character',

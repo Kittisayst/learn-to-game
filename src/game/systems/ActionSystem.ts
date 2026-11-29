@@ -47,7 +47,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'quests']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'quests', 'library']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'general_store', 'blacksmith'];
@@ -99,6 +99,7 @@ export interface ActionHooks
     openFurnace: () => void;
     openCauldron: () => void;
     openQuests: () => void;
+    openLibrary: () => void;
     forage: Forage;
     fishing: Fishing;
     hens: Hens;
@@ -732,6 +733,7 @@ export class ActionSystem
             case 'furnace': this.hooks.openFurnace(); break;
             case 'cauldron': this.hooks.openCauldron(); break;
             case 'quests': this.hooks.openQuests(); break;
+            case 'library': this.hooks.openLibrary(); break;
             case 'forage':
             {
                 const spot = this.hooks.forage.at(tx, ty);
@@ -977,6 +979,7 @@ export class ActionSystem
             coop: this.level.buildingAt(tx, ty)?.type === 'coop',
             service: this.serviceAt(tx, ty),
             forage: this.hooks.forage.at(tx, ty),
+            bookshelf: this.level.bookshelfAt(tx, ty),
             water: ground === 'water',
             ground,
             objects: info?.objects ?? null,

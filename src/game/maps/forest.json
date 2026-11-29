@@ -1,23 +1,26 @@
 {
   "border": true,
   "angryBees": true,
+  "buildings": [
+    { "type": "cabin", "x": 15, "y": 6 }
+  ],
   "beasts": { "snake": 4, "boar": 3, "dhole": 5 },
   "hives": [{"x":6,"y":3},{"x":23,"y":4},{"x":14,"y":24},{"x":31,"y":14}],
   "layers": {
     "ground": [
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
-      "gggggggggggggggggggggggggggggggggggggggg",
+      "gggggggggggggggppgggggggggggggggggggppgg",
+      "gggggggggggggggppgggggggggggggggggggppgg",
+      "gggggggggggggggpppppppppppppppppppppppgg",
+      "gggggggggggggggpppppppppppppppppppppppgg",
+      "ggggggggggggggppgggggggggggggggggggggggg",
+      "ggggggggggggggppgggggggggggggggggggggggg",
+      "ggggggggggggggpggggggggggggggggggggggggg",
+      "ggggggggggggggpggggggggggggggggggggggggg",
+      "ggggggggggggggpggggggggggggggggggggggggg",
+      "ggggggggggggggpggggggggggggggggggggggggg",
+      "ggggggggggggggppppppgggggggggggggggggggg",
+      "ggggggggggggggppgggggggggggggggggggggggg",
+      "ggggggggggggggppgggggggggggggggggggggggg",
       "ggggggggggggppppppppgggggggggggggggggggg",
       "ggggggggggpppppppppppggggggggggggggggggg",
       "ppppppppppppggggggggppgggggggggggggggggg",
@@ -39,14 +42,14 @@
     "objects": [
       ".qq............................r...#E#..",
       ".aq....T.T.....................r........",
-      ".aaaa.....T...F.F...W.........r.........",
-      "aaq.aaT........F.....aa.......Or........",
+      ".aaaa.....T...F.........................",
+      "aaq.aaT.................................",
       "aa..aa..TT.........aa..T.a..qq.r..O.....",
       ".a..aTTFT..T........aaa..a.qq..r..aWb...",
       ".aaa.a.F............a.aaa.....aaaaTFb.W.",
       "aTTTT.F..T..........F.aa.a..a.qaaq.qW...",
-      ".aT..TT.T.........F....aa..qaaaaaTT.....",
-      "a.a.T..............aaaO....q.a.a.T.aa...",
+      ".aT..TT.T..............aa..qaaaaaTT.....",
+      "a.a.T.................O....q.a.a.T.aa...",
       "..T.....T....a..a.a.a...rqq.a.aqaTa.....",
       "...TO......Taaaaa..a.OraO.qq.araa.aa....",
       "............aa..aaaaaraaTq...a..a.T.....",
@@ -69,9 +72,10 @@
       ".b..qTTT...T....T..bb.b........q........"
     ]
   },
-  "spawns": { "default": { "x": 1, "y": 15 }, "from_farm": { "x": 1, "y": 15 }, "from_mine": { "x": 36, "y": 1 } },
+  "spawns": { "default": { "x": 1, "y": 15 }, "from_farm": { "x": 1, "y": 15 }, "from_mine": { "x": 36, "y": 1 }, "from_village": { "x": 15, "y": 1 } },
   "warps": [
     { "x": 0, "y": 15, "to": "farm", "spawn": "from_forest" },
+    { "x": 15, "y": 0, "to": "village", "spawn": "from_forest" },
     { "x": 36, "y": 0, "to": "mine", "spawn": "default" }
   ]
 }

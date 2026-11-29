@@ -1,0 +1,34 @@
+{
+    "entry": [
+        { "if": { "notFlag": "dao_met" }, "node": "intro" },
+        { "if": { "notFlag": "dao_asked" }, "node": "ask" },
+        { "if": { "flag": "dao_asked", "notFlag": "dao_honey_done", "hasItem": "honey", "count": 2 }, "node": "deliver" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "dao.intro1", "next": "intro2", "do": { "set": ["dao_met"] } },
+        "intro2": { "text": "dao.intro2" },
+        "ask": {
+            "text": "dao.ask",
+            "choices": [
+                { "text": "dao.ask_yes", "to": "asked", "do": { "set": ["dao_asked"] } },
+                { "text": "dao.ask_no", "to": "daily" }
+            ]
+        },
+        "asked": { "text": "dao.asked" },
+        "deliver": {
+            "text": "dao.deliver",
+            "choices": [
+                {
+                    "text": "dao.deliver_yes",
+                    "to": "thanks",
+                    "if": { "hasItem": "honey", "count": 2 },
+                    "do": { "take": { "item": "honey", "count": 2 }, "money": 320, "friendship": 2, "set": ["dao_honey_done"] }
+                },
+                { "text": "dao.deliver_no" }
+            ]
+        },
+        "thanks": { "text": "dao.thanks" },
+        "daily": { "text": ["dao.daily1", "dao.daily2", "dao.daily3"], "gift": true }
+    }
+}

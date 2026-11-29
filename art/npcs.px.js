@@ -15,6 +15,14 @@ pal({
     Z: "#f2b134", z: "#c98a1e",                 //       yellow shirt
     q: "#3f9c92",                               //       teal shorts
     w: "#2d736c",
+    // Somsi (Herbalist): plum hair, emerald top, lavender skirt
+    a: "#4a2c4f", c: "#321c36", d: "#2e8f6b", e: "#1f664b", f: "#8d6cb8", g: "#64488a",
+    // Boun (Lumberjack): dark brown cap, flannel red shirt, timber overalls
+    i: "#7c4b2a", j: "#59341c", m: "#c84336", n: "#962d24", p: "#5c4a3c", u: "#3f3228",
+    // Kaeo (Hunter): forest-green cap, olive tunic, dark leather
+    v: "#366b43", x: "#234a2d", y: "#6b7d42", '0': "#4c5c2d", '1': "#423730", '2': "#2b231e",
+    // Thong (Blacksmith): charcoal cap, amber forge shirt, soot-iron apron
+    '3': "#454752", '4': "#2d2f38", '5': "#d97834", '6': "#a6541e", '7': "#5a5c6b", '8': "#3d3f4a",
 })
 
 // Mali wears no hat: her own heads (rows 0-10), drawn in the farmer's hair keys so the swap colours them.
@@ -80,17 +88,22 @@ for (const step of ["a", "b"]) {
 }
 
 const looks = {
-    mali: { b: "A", B: "C", t: "E", T: "G", o: "I", O: "J" },
-    kham: { h: "K", H: "L", r: "M", b: "N", B: "P", t: "Q", T: "R", o: "U", O: "V" },
-    noy: { h: "W", H: "X", r: "Y", b: "b", B: "B", t: "Z", T: "z", o: "q", O: "w" },
+    mali:  { b: "A", B: "C", t: "E", T: "G", o: "I", O: "J" },
+    kham:  { h: "K", H: "L", r: "M", b: "N", B: "P", t: "Q", T: "R", o: "U", O: "V" },
+    noy:   { h: "W", H: "X", r: "Y", b: "b", B: "B", t: "Z", T: "z", o: "q", O: "w" },
+    somsi: { b: "a", B: "c", t: "d", T: "e", o: "f", O: "g" },
+    boun:  { h: "i", H: "j", r: "Y", b: "b", B: "B", t: "m", T: "n", o: "p", O: "u" },
+    kaeo:  { h: "v", H: "x", r: "U", b: "A", B: "C", t: "y", T: "0", o: "1", O: "2" },
+    thong: { h: "3", H: "4", r: "5", b: "4", B: "C", t: "5", T: "6", o: "7", O: "8" },
 }
 const facings = ["down", "left", "right", "up"]
+const bunStyle = new Set(["mali", "somsi"])
 
 for (const [npc, swap] of Object.entries(looks)) {
     for (const dir of facings) {
-        sprite(`${npc}_${dir}`, { base: npc === "mali" ? `_mali_${dir}` : `${dir}_stand`, swap })
+        sprite(`${npc}_${dir}`, { base: bunStyle.has(npc) ? `_mali_${dir}` : `${dir}_stand`, swap })
         for (const step of ["a", "b"]) {
-            sprite(`${npc}_${dir}_${step}`, { base: npc === "mali" ? `_mali_${dir}_${step}` : `${dir}_${step}`, swap })
+            sprite(`${npc}_${dir}_${step}`, { base: bunStyle.has(npc) ? `_mali_${dir}_${step}` : `${dir}_${step}`, swap })
         }
     }
 }

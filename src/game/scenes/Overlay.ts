@@ -10,6 +10,7 @@ const MENU_TABS: { key: string; label: string }[] = [
     { key: SceneKey.Character, label: 'Stats' },
     { key: SceneKey.Crafting,  label: 'Craft' },
     { key: SceneKey.Map,       label: 'Map' },
+    { key: SceneKey.Town,      label: 'Town' },
     { key: SceneKey.Book,      label: 'Book' },
     { key: SceneKey.Controls,  label: 'Keys' },
 ];

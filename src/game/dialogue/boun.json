@@ -1,0 +1,34 @@
+{
+    "entry": [
+        { "if": { "notFlag": "boun_met" }, "node": "intro" },
+        { "if": { "notFlag": "boun_asked" }, "node": "ask" },
+        { "if": { "flag": "boun_asked", "notFlag": "boun_wood_done", "hasItem": "wood", "count": 10 }, "node": "deliver" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "boun.intro1", "next": "intro2", "do": { "set": ["boun_met"] } },
+        "intro2": { "text": "boun.intro2" },
+        "ask": {
+            "text": "boun.ask",
+            "choices": [
+                { "text": "boun.ask_yes", "to": "asked", "do": { "set": ["boun_asked"] } },
+                { "text": "boun.ask_no", "to": "daily" }
+            ]
+        },
+        "asked": { "text": "boun.asked" },
+        "deliver": {
+            "text": "boun.deliver",
+            "choices": [
+                {
+                    "text": "boun.deliver_yes",
+                    "to": "thanks",
+                    "if": { "hasItem": "wood", "count": 10 },
+                    "do": { "take": { "item": "wood", "count": 10 }, "money": 220, "friendship": 2, "set": ["boun_wood_done"] }
+                },
+                { "text": "boun.deliver_no" }
+            ]
+        },
+        "thanks": { "text": "boun.thanks" },
+        "daily": { "text": ["boun.daily1", "boun.daily2", "boun.daily3"], "gift": true }
+    }
+}

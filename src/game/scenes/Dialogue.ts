@@ -47,13 +47,21 @@ export class Dialogue extends Scene
         const graph = dialogueFor(this.npc);
         if (!graph) { this.close(); return; }
 
-        this.add.rectangle(BOX.x, BOX.y, BOX.width, BOX.height, 0x14161f, 0.96).setOrigin(0).setStrokeStyle(2, 0xe8c547);
+        const npcDef = getNpc(this.npc);
+        const g = this.add.graphics();
+        g.fillStyle(0x522a11, 1).fillRoundedRect(BOX.x - 5, BOX.y - 5, BOX.width + 10, BOX.height + 10, 10);
+        g.fillStyle(0xc9823c, 1).fillRoundedRect(BOX.x - 3, BOX.y - 3, BOX.width + 6, BOX.height + 6, 8);
+        g.fillStyle(0x211916, 0.97).fillRoundedRect(BOX.x, BOX.y, BOX.width, BOX.height, 6);
         this.add.image(BOX.x + 72, BOX.y + 98, TextureKey.Npcs, `${this.npc}_down`).setScale(5);
-        this.add.text(TEXT_X, BOX.y + 14, getNpc(this.npc)?.name ?? this.npc, { ...TEXT_STYLE, fontSize: 20, color: '#e8c547' });
+        this.add.text(TEXT_X, BOX.y + 12, npcDef?.name ?? this.npc, { ...TEXT_STYLE, fontSize: 20, color: '#f6cb67' });
+        if (npcDef?.title)
+        {
+            this.add.text(TEXT_X, BOX.y + 35, npcDef.title, { ...TEXT_STYLE, fontSize: 12, color: '#c8b094' });
+        }
         this.hearts = this.add.text(BOX.x + BOX.width - 16, BOX.y + 16, '', { ...TEXT_STYLE, fontSize: 18, color: '#ff7a9c' })
             .setOrigin(1, 0);
-        this.body = this.add.text(TEXT_X, BOX.y + 48, '', {
-            ...TEXT_STYLE, fontSize: 18, wordWrap: { width: BOX.width - 170 }
+        this.body = this.add.text(TEXT_X, BOX.y + 56, '', {
+            ...TEXT_STYLE, fontSize: 17, wordWrap: { width: BOX.width - 170 }
         });
         this.more = this.add.text(BOX.x + BOX.width - 16, BOX.y + BOX.height - 12, '▼', { ...TEXT_STYLE, fontSize: 14 })
             .setOrigin(1, 1);

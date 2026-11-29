@@ -240,8 +240,8 @@ export class Game extends Scene
             this.scene.pause();
         });
 
-        // I: backpack, C: crafting, J: collection book, P: stats, M: world map, H: controls.
-        const menus = [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book], ['P', SceneKey.Character], ['M', SceneKey.Map], ['H', SceneKey.Controls]] as const;
+        // I: backpack, C: crafting, J: collection book, P: stats, M: world map, N: town villagers, H: controls.
+        const menus = [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book], ['P', SceneKey.Character], ['M', SceneKey.Map], ['N', SceneKey.Town], ['H', SceneKey.Controls]] as const;
         for (const [key, menu] of menus)
         {
             this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) =>
@@ -290,6 +290,7 @@ export class Game extends Scene
             openFurnace: () => this.openMenu(SceneKey.Crafting, { furnace: true }),
             openCauldron: () => this.openMenu(SceneKey.Crafting, { cauldron: true }),
             openQuests: () => this.openMenu(SceneKey.Quests),
+            openLibrary: () => this.openMenu(SceneKey.LibraryBook),
             forage: this.forage,
             fishing: this.fishing,
             hens: this.hens,
@@ -332,6 +333,8 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Smith);
             this.scene.stop(SceneKey.Quests);
             this.scene.stop(SceneKey.Map);
+            this.scene.stop(SceneKey.Town);
+            this.scene.stop(SceneKey.LibraryBook);
             this.scene.stop(SceneKey.Controls);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Character);
@@ -390,6 +393,8 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Smith);
             this.scene.stop(SceneKey.Quests);
             this.scene.stop(SceneKey.Map);
+            this.scene.stop(SceneKey.Town);
+            this.scene.stop(SceneKey.LibraryBook);
             this.scene.stop(SceneKey.Controls);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Crafting);

@@ -7,12 +7,14 @@ import { Crafting } from './scenes/Crafting';
 import { Dialogue } from './scenes/Dialogue';
 import { Game as MainGame } from './scenes/Game';
 import { Inventory } from './scenes/Inventory';
+import { LibraryBook } from './scenes/LibraryBook';
 import { MainMenu } from './scenes/MainMenu';
 import { Pause } from './scenes/Pause';
 import { Preloader } from './scenes/Preloader';
 import { Quests } from './scenes/Quests';
 import { Shop } from './scenes/Shop';
 import { Smith } from './scenes/Smith';
+import { Town } from './scenes/Town';
 import { UI } from './scenes/UI';
 import { WorldMap } from './scenes/WorldMap';
 
@@ -47,6 +49,8 @@ const config: Phaser.Types.Core.GameConfig = {
         Smith,
         Quests,
         WorldMap,
+        Town,
+        LibraryBook,
         Controls,
         Book,
         Dialogue,

@@ -33,11 +33,13 @@ export interface FarmTile
     service: 'general' | 'smith' | null;
     /** A wild forageable (herb, mushroom, berry, bird egg, moonflower) lying on this tile. */
     forage?: { id: string; name: string } | null;
+    /** A bookshelf the player can read (in the Town Library). */
+    bookshelf?: boolean;
     water: boolean;
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'cauldron' | 'forage' | 'quests';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'cauldron' | 'forage' | 'quests' | 'library';
 
 export interface Outcome
 {
@@ -88,6 +90,8 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     if ((tile.objects === 'gate' || tile.objects === 'gate_open') && !tile.placed) { return does('gate', 'Gate'); }
     if (tile.objects === 'storage_box') { return does('open', 'Storage box'); }
     if (tile.objects === 'furnace' && !tile.placed) { return does('furnace', 'Furnace'); }
+    if (tile.objects === 'cauldron' && !tile.placed) { return does('cauldron', 'Alchemy Cauldron'); }
+    if (tile.bookshelf) { return does('library', 'Library Books'); }
     if (tile.objects === 'shipping_bin')
     {
         return item?.kind === 'produce'

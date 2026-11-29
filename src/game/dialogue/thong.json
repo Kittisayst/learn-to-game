@@ -1,0 +1,34 @@
+{
+    "entry": [
+        { "if": { "notFlag": "thong_met" }, "node": "intro" },
+        { "if": { "notFlag": "thong_asked" }, "node": "ask" },
+        { "if": { "flag": "thong_asked", "notFlag": "thong_ore_done", "hasItem": "copper_bar", "count": 2 }, "node": "deliver" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "thong.intro1", "next": "intro2", "do": { "set": ["thong_met"] } },
+        "intro2": { "text": "thong.intro2" },
+        "ask": {
+            "text": "thong.ask",
+            "choices": [
+                { "text": "thong.ask_yes", "to": "asked", "do": { "set": ["thong_asked"] } },
+                { "text": "thong.ask_no", "to": "daily" }
+            ]
+        },
+        "asked": { "text": "thong.asked" },
+        "deliver": {
+            "text": "thong.deliver",
+            "choices": [
+                {
+                    "text": "thong.deliver_yes",
+                    "to": "thanks",
+                    "if": { "hasItem": "copper_bar", "count": 2 },
+                    "do": { "take": { "item": "copper_bar", "count": 2 }, "money": 320, "friendship": 2, "set": ["thong_ore_done"] }
+                },
+                { "text": "thong.deliver_no" }
+            ]
+        },
+        "thanks": { "text": "thong.thanks" },
+        "daily": { "text": ["thong.daily1", "thong.daily2", "thong.daily3"], "gift": true }
+    }
+}

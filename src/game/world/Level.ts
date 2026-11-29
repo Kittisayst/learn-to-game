@@ -235,6 +235,19 @@ export class Level implements Grid
                 this.fixedLights.push(campfireLight(x, y));
                 return;
             }
+            if (name === 'cauldron')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x + 1, foot - 2, 20, 6, 0x000000, 0.28).setDepth(SHADOW_DEPTH);
+                const sprite = scene.add.image(center.x, foot, TextureKey.Cauldron)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.props.set(`${x},${y}`, { sprite, shadow });
+                this.fixedLights.push(campfireLight(x, y));
+                return;
+            }
             if (name === 'mine_entrance')
             {
                 this.objectLayer.getTileAt(x, y).setAlpha(0);
@@ -633,6 +646,19 @@ export class Level implements Grid
             if (tx >= b.x && tx < b.x + w && ty >= b.y && ty < b.y + h) { return { ...b, w, h }; }
         }
         return undefined;
+    }
+
+    /** True if a bookshelf piece covers tile (tx, ty) so the player can read the Town Library almanacs. */
+    bookshelfAt (tx: number, ty: number): boolean
+    {
+        for (const f of this.data.furniture)
+        {
+            if (f.type !== 'bookshelf') { continue; }
+            const def = getFurniture(f.type);
+            if (!def) { continue; }
+            if (tx >= f.x && tx < f.x + def.w && ty >= f.y && ty < f.y + def.h) { return true; }
+        }
+        return false;
     }
 
     /** If x,y shows the upper part of a shop stall, the stall tile below it. */

@@ -1,0 +1,34 @@
+{
+    "entry": [
+        { "if": { "notFlag": "kaeo_met" }, "node": "intro" },
+        { "if": { "notFlag": "kaeo_asked" }, "node": "ask" },
+        { "if": { "flag": "kaeo_asked", "notFlag": "kaeo_hunt_done", "hasItem": "fang", "count": 2 }, "node": "deliver" },
+        { "node": "daily" }
+    ],
+    "nodes": {
+        "intro": { "text": "kaeo.intro1", "next": "intro2", "do": { "set": ["kaeo_met"] } },
+        "intro2": { "text": "kaeo.intro2" },
+        "ask": {
+            "text": "kaeo.ask",
+            "choices": [
+                { "text": "kaeo.ask_yes", "to": "asked", "do": { "set": ["kaeo_asked"] } },
+                { "text": "kaeo.ask_no", "to": "daily" }
+            ]
+        },
+        "asked": { "text": "kaeo.asked" },
+        "deliver": {
+            "text": "kaeo.deliver",
+            "choices": [
+                {
+                    "text": "kaeo.deliver_yes",
+                    "to": "thanks",
+                    "if": { "hasItem": "fang", "count": 2 },
+                    "do": { "take": { "item": "fang", "count": 2 }, "money": 300, "friendship": 2, "set": ["kaeo_hunt_done"] }
+                },
+                { "text": "kaeo.deliver_no" }
+            ]
+        },
+        "thanks": { "text": "kaeo.thanks" },
+        "daily": { "text": ["kaeo.daily1", "kaeo.daily2", "kaeo.daily3"], "gift": true }
+    }
+}

@@ -1,0 +1,60 @@
+{
+  "layers": {
+    "ground": [
+      "eeeeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeeeee",
+      "eeeeeeeeeeeeeeeeee",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "ewwwwwwwwwwwwwwwwe",
+      "eeeeeeeeeeeeeeeeee"
+    ],
+    "objects": [
+      "777777777777777777",
+      "888888888888888888",
+      "999999999999999999",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "________D_________"
+    ]
+  },
+  "furniture": [
+    { "type": "window", "x": 4, "y": 0 },
+    { "type": "clock", "x": 8, "y": 1 },
+    { "type": "window", "x": 13, "y": 0 },
+    { "type": "bookshelf", "x": 1, "y": 3 },
+    { "type": "bookshelf", "x": 3, "y": 3 },
+    { "type": "fireplace", "x": 8, "y": 3 },
+    { "type": "bookshelf", "x": 13, "y": 3 },
+    { "type": "bookshelf", "x": 15, "y": 3 },
+    { "type": "bookshelf", "x": 1, "y": 6 },
+    { "type": "bookshelf", "x": 15, "y": 6 },
+    { "type": "counter", "x": 11, "y": 5 },
+    { "type": "table", "x": 4, "y": 7 },
+    { "type": "chair", "x": 3, "y": 7 },
+    { "type": "chair", "x": 6, "y": 7 },
+    { "type": "rug_blue", "x": 7, "y": 6 },
+    { "type": "rug_red", "x": 7, "y": 8 },
+    { "type": "plant_big", "x": 1, "y": 9 },
+    { "type": "plant_big", "x": 16, "y": 9 },
+    { "type": "mat", "x": 8, "y": 10 }
+  ],
+  "spawns": {
+    "default": { "x": 8, "y": 10 },
+    "door": { "x": 8, "y": 10 }
+  },
+  "warps": [
+    { "x": 8, "y": 11, "to": "village", "spawn": "from_library" }
+  ]
+}

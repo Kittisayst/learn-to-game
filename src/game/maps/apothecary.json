@@ -1,0 +1,56 @@
+{
+  "legend": {
+    "K": "cauldron"
+  },
+  "layers": {
+    "ground": [
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wzzzzzwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww"
+    ],
+    "objects": [
+      "4444444444444444",
+      "5555555555555555",
+      "6666666666666666",
+      "[..............]",
+      "[..............]",
+      "[...K..........]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "[..............]",
+      "_______D________"
+    ]
+  },
+  "furniture": [
+    { "type": "window", "x": 4, "y": 0 },
+    { "type": "window", "x": 11, "y": 0 },
+    { "type": "bookshelf", "x": 1, "y": 3 },
+    { "type": "counter", "x": 6, "y": 3 },
+    { "type": "pot", "x": 8, "y": 3 },
+    { "type": "flower_pot", "x": 10, "y": 3 },
+    { "type": "bed_flower", "x": 13, "y": 3 },
+    { "type": "table", "x": 11, "y": 6 },
+    { "type": "chair", "x": 10, "y": 6 },
+    { "type": "rug_green", "x": 6, "y": 6 },
+    { "type": "plant_big", "x": 1, "y": 8 },
+    { "type": "flower_pot", "x": 2, "y": 9 },
+    { "type": "plant_big", "x": 14, "y": 8 },
+    { "type": "mat", "x": 7, "y": 9 }
+  ],
+  "spawns": {
+    "default": { "x": 7, "y": 9 },
+    "door": { "x": 7, "y": 9 }
+  },
+  "warps": [
+    { "x": 7, "y": 10, "to": "village", "spawn": "from_apothecary" }
+  ]
+}

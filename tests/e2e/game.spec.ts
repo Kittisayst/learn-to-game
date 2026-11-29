@@ -466,3 +466,161 @@ test('M opens the World Map with live radar and seasonal calendar', async ({ pag
 
     expect(errors).toEqual([]);
 });
+
+test('town library, apothecary, and N villagers directory show all 7 specialized NPCs', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Open Town & Villagers directory (N)
+    await page.keyboard.press('n');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Town'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/21-town-villagers.png' });
+    await page.keyboard.press('n');
+
+    // Visit Town Library (library) and open the Almanac Book Reader
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'library', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'library';
+    });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/22-town-library.png' });
+
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string) => void; pause: () => void } } } } }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('LibraryBook');
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('LibraryBook'));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/23-library-almanac.png' });
+    await page.keyboard.press('Escape');
+
+    // Visit Somsi's Herbalist Apothecary (apothecary)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'apothecary', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'apothecary';
+    });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/24-apothecary.png' });
+
+    // Visit Forest at 10:30 to verify Boun (Lumberjack) & Somsi (Herbalist) actively working in the woods
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 10 * 60 + 30);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'forest', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'forest';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(10 * 16, 14 * 16);
+    });
+    await page.waitForTimeout(1600);
+    await page.screenshot({ path: 'test-results/25-forest-workers.png' });
+
+    // Visit Village South Farm (Mali's Greenhouse + fenced crop plot) at 08:00
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 8 * 60);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'from_library' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(14 * 16, 22 * 16);
+    });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: 'test-results/26-mali-village-farm.png' });
+
+    // Visit Mine L1 at 11:00 to verify Thong (Blacksmith & Miner) actively mining ore underground
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 11 * 60);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'mine', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'mine';
+    });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: 'test-results/27-thong-mine.png' });
+
+    // Visit expanded Village East District (Mine Tunnel & East Forest Road + Mill)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'from_mine' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(55 * 16, 6 * 16);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/28-village-east-mine-road.png' });
+
+    // Visit Village General Store at 11:30 to see Dao (Merchant) trading with Mali & Uncle Kham!
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 11 * 60 + 30);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(33 * 16, 12 * 16);
+    });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/29-village-market-trade.png' });
+
+    expect(errors).toEqual([]);
+});

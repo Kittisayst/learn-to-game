@@ -40,7 +40,7 @@
       "cccccccccccccccccccccccccccccccc"
     ],
     "objects": [
-      "###############E################",
+      "###############E#########E######",
       "#####......L.......U.k.....#####",
       "###...C..K...........C..Q....###",
       "##..K....r..............r...K.##",
@@ -64,9 +64,10 @@
       "################################"
     ]
   },
-  "spawns": { "default": { "x": 15, "y": 1 }, "from_deep": { "x": 15, "y": 19 } },
+  "spawns": { "default": { "x": 15, "y": 1 }, "from_village": { "x": 25, "y": 1 }, "from_deep": { "x": 15, "y": 19 } },
   "warps": [
     { "x": 15, "y": 0, "to": "forest", "spawn": "from_mine" },
+    { "x": 25, "y": 0, "to": "village", "spawn": "from_mine" },
     { "x": 15, "y": 20, "to": "mine_deep", "spawn": "default" }
   ]
 }

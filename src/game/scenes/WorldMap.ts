@@ -22,19 +22,24 @@ interface RegionNode
 }
 
 const REGIONS: RegionNode[] = [
-    { id: 'house',     label: 'Home',      sub: 'Bed & Storage',        x: 34,  y: 66,  w: 112, h: 52, fill: 0x5c4033, border: 0xc99668 },
-    { id: 'farm',      label: 'Farm',      sub: 'Crops, Coop, Dummies', x: 34,  y: 146, w: 148, h: 86, fill: 0x3b6e3c, border: 0x8cd47e },
-    { id: 'village',   label: 'Village',   sub: 'Shops & Quest Board',  x: 214, y: 80,  w: 152, h: 82, fill: 0x6b5a36, border: 0xf2c94c },
-    { id: 'forest',    label: 'Forest',    sub: 'Herbs, Beasts, Pond',  x: 214, y: 196, w: 152, h: 82, fill: 0x24543c, border: 0x5cb88a },
-    { id: 'mine',      label: 'Mine L1',   sub: 'Ores & Furnace',       x: 60,  y: 280, w: 124, h: 64, fill: 0x383a4d, border: 0x9aa4b2 },
-    { id: 'mine_deep', label: 'Deep Mine', sub: 'Slime King Boss',      x: 214, y: 298, w: 152, h: 56, fill: 0x2c223d, border: 0xb565f5 },
+    { id: 'house',      label: 'Home',       sub: 'Bed & Storage',        x: 30,  y: 62,  w: 108, h: 48, fill: 0x5c4033, border: 0xc99668 },
+    { id: 'farm',       label: 'Farm',       sub: 'Crops, Coop, Dummies', x: 30,  y: 134, w: 144, h: 78, fill: 0x3b6e3c, border: 0x8cd47e },
+    { id: 'village',    label: 'Village',    sub: 'Shops, Ranch, Smith',  x: 204, y: 66,  w: 162, h: 74, fill: 0x6b5a36, border: 0xf2c94c },
+    { id: 'library',    label: 'Library',    sub: 'Lore Books (Noy)',     x: 204, y: 152, w: 78,  h: 48, fill: 0x3b4e73, border: 0x89b4fa },
+    { id: 'apothecary', label: 'Herbalist',  sub: 'Potions (Somsi)',      x: 288, y: 152, w: 78,  h: 48, fill: 0x2f5e4e, border: 0x64d9a6 },
+    { id: 'forest',     label: 'Forest',     sub: 'Herbs, Hunter, Pond',  x: 204, y: 214, w: 162, h: 66, fill: 0x24543c, border: 0x5cb88a },
+    { id: 'mine',       label: 'Mine L1',    sub: 'Ores & Furnace',       x: 42,  y: 284, w: 132, h: 58, fill: 0x383a4d, border: 0x9aa4b2 },
+    { id: 'mine_deep',  label: 'Deep Mine',  sub: 'Slime King Boss',      x: 204, y: 294, w: 162, h: 52, fill: 0x2c223d, border: 0xb565f5 },
 ];
 
 const LINKS: readonly [string, string][] = [
     ['house', 'farm'],
     ['farm', 'village'],
     ['farm', 'forest'],
+    ['village', 'library'],
+    ['village', 'apothecary'],
     ['village', 'forest'],
+    ['village', 'mine'],
     ['forest', 'mine'],
     ['mine', 'mine_deep'],
 ];
