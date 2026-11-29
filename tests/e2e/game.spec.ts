@@ -62,9 +62,9 @@ test('backpack trash slot, drop outside, and workbench with linked chest', async
         (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
     await page.waitForTimeout(150);
 
-    // Panel layout for backpack-only mode: width=636, height=276 -> left=162, top=112
+    // Panel layout for Stardew backpack mode: width=636, height=384 -> left=162, top=64
     const left = (GAME_W - 636) / 2;
-    const top = Math.max(12, (GAME_H - 276) / 2 - 20);
+    const top = Math.max(42, (GAME_H - 384) / 2 - 14);
     const slotX = (col: number) => left + 20 + col * 50 + 23;
     const slotY = top + 56 + 23;
     const trashX = left + 636 + 12 + 27;
@@ -102,7 +102,7 @@ test('backpack trash slot, drop outside, and workbench with linked chest', async
     expect(afterDropHint).toBe('Dropped Tomato Seeds x5');
 
     // Close Backpack via the panel's × button
-    await clickGame(page, left + 636 - 28, top + 28);
+    await clickGame(page, left + 636 - 28, top + 26);
     await page.waitForFunction(() =>
         !(window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
     await page.waitForTimeout(450);

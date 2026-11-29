@@ -1,11 +1,18 @@
 import { GameObjects, Input } from 'phaser';
 import { sfx } from '../audio/sfx';
-import { CHEST_SIZE, HOTBAR_SIZE, INVENTORY_SIZE, SceneKey, TextureKey } from '../config';
+import { CHEST_SIZE, HOTBAR_KEYS, HOTBAR_SIZE, INVENTORY_SIZE, SceneKey, TextureKey } from '../config';
+import { standFrame } from '../entities/playerSprite';
 import { getItem } from '../items/items';
+import { clock } from '../state/clock';
 import { canDiscard, slotFor, takeStack, type Container, type Slot } from '../state/containers';
+import { energy } from '../state/energy';
+import { health } from '../state/health';
 import { hotbar } from '../state/hotbar';
 import { placed } from '../state/placed';
+import { progress } from '../state/progress';
+import { seasonFor } from '../state/seasons';
 import { storage } from '../state/storage';
+import { wallet } from '../state/wallet';
 import type { Game } from './Game';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
@@ -77,7 +84,7 @@ export class Inventory extends Overlay
     create ()
     {
         const width = GRID_WIDTH + 40;
-        const height = this.chest ? 2 * GRID_HEIGHT + 150 : GRID_HEIGHT + 130;
+        const height = this.chest ? 2 * GRID_HEIGHT + 150 : GRID_HEIGHT + 238;
         const { left, top } = this.panel(this.chest ? this.title : 'BACKPACK', width, height, { tabs: !this.chest });
         this.panelRect = { left, top, width, height };
 
@@ -90,9 +97,14 @@ export class Inventory extends Overlay
         {
             this.grid('chest', CHEST_SIZE, x0, y);
             y += GRID_HEIGHT + 30;
-            this.add.text(x0, y - 22, 'Backpack (top row is the hotbar)', { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' });
+            this.add.text(x0, y - 22, 'Backpack (top row is the hotbar)', { ...OVERLAY_TEXT, fontSize: 13, color: '#e6c59c' });
         }
         this.grid('bag', INVENTORY_SIZE, x0, y);
+
+        if (!this.chest)
+        {
+            this.drawFarmerCard(x0, y + GRID_HEIGHT + 18, GRID_WIDTH);
+        }
 
         this.buildTrashSlot(left + width + 12, y + GRID_HEIGHT - TRASH_SIZE);
 
@@ -101,7 +113,7 @@ export class Inventory extends Overlay
             ...OVERLAY_TEXT, fontSize: 13, stroke: '#000000', strokeThickness: 3
         }).setOrigin(1, 1).setDepth(51).setVisible(false);
 
-        this.hint = this.add.text(left + width / 2, top + height - 22, '', { ...OVERLAY_TEXT, fontSize: 13 })
+        this.hint = this.add.text(left + width / 2, top + height - 18, '', { ...OVERLAY_TEXT, fontSize: 12, color: '#e6d2b8' })
             .setOrigin(0.5);
 
         this.input.on('pointermove', (pointer: Input.Pointer) => this.positionCursor(pointer.x, pointer.y));
@@ -117,6 +129,51 @@ export class Inventory extends Overlay
         this.closeOnKey(this.chest ? 'e' : 'i');
         this.describe(null);
         this.refresh();
+    }
+
+    /** Stardew-style lower farmer summary card: wooden divider, sky/meadow portrait, funds, level & season date. */
+    private drawFarmerCard (x: number, y: number, w: number)
+    {
+        const h = 122;
+        const g = this.add.graphics();
+
+        // Warm wooden divider & parchment card
+        g.fillStyle(0xc9823c, 1).fillRect(x - 16, y - 8, w + 32, 4);
+        g.fillStyle(0x5a2f12, 1).fillRoundedRect(x - 2, y, w + 4, h + 4, 7);
+        g.fillStyle(0xb97b42, 1).fillRoundedRect(x, y + 2, w, h, 6);
+        g.fillStyle(0xf6d49b, 1).fillRoundedRect(x + 2, y + 4, w - 4, h - 4, 4);
+
+        // Portrait frame with sunny sky & grass meadow behind the player sprite
+        const px = x + 22;
+        const py = y + 14;
+        const pw = 76;
+        const ph = 84;
+        g.fillStyle(0x5a2f12, 1).fillRoundedRect(px - 3, py - 3, pw + 6, ph + 6, 5);
+        g.fillStyle(0xd68c45, 1).fillRoundedRect(px - 1, py - 1, pw + 2, ph + 2, 4);
+        g.fillStyle(0x7ac5f4, 1).fillRect(px, py, pw, 52);
+        g.fillStyle(0x59a84a, 1).fillRect(px, py + 52, pw, ph - 52);
+        g.fillStyle(0x74c25e, 1).fillRect(px, py + 52, pw, 6);
+
+        this.add.image(px + pw / 2, py + ph / 2 + 4, TextureKey.Player, standFrame('down')).setScale(2.8);
+        this.add.text(px + pw / 2, py + ph + 10, `Farmer  Lv ${progress.level}`, {
+            fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: '#4a220c',
+        }).setOrigin(0.5);
+
+        // Right-hand Stardew-style farm ledger
+        const tx = x + 132;
+        const season = seasonFor(clock.day);
+        this.add.text(tx, y + 16, 'Meadow Farm', {
+            fontFamily: 'Arial', fontSize: 19, fontStyle: 'bold', color: '#4a220c',
+        });
+        this.add.text(tx, y + 44, `Current Funds:  ${wallet.money}g`, {
+            fontFamily: 'Arial', fontSize: 15, fontStyle: 'bold', color: '#7a1f16',
+        });
+        this.add.text(tx, y + 68, `Health: ${health.value}/${health.max}    •    Energy: ${energy.value}/${energy.max}`, {
+            fontFamily: 'Arial', fontSize: 13, color: '#5c3317',
+        });
+        this.add.text(tx, y + 92, `Day ${season.dayOfSeason} of ${season.name}, Year ${season.year}`, {
+            fontFamily: 'Arial', fontSize: 14, fontStyle: 'bold', color: '#5c3317',
+        });
     }
 
     private grid (side: Side, size: number, x0: number, y0: number)
@@ -136,6 +193,12 @@ export class Inventory extends Overlay
             zone.on('pointerout', () => { if (!this.trashHover) { this.describe(null); } });
 
             const icon = this.add.image(x + SIZE / 2, y + SIZE / 2, TextureKey.Items).setScale(2).setVisible(false);
+            if (side === 'bag' && index < HOTBAR_SIZE)
+            {
+                this.add.text(x + 3, y + 1, HOTBAR_KEYS[index], {
+                    fontFamily: 'Arial', fontSize: 9, fontStyle: 'bold', color: '#7a451c',
+                });
+            }
             const count = this.add.text(x + SIZE - 3, y + SIZE - 1, '', {
                 ...OVERLAY_TEXT, fontSize: 13, stroke: '#000000', strokeThickness: 3
             }).setOrigin(1, 1);
@@ -177,15 +240,16 @@ export class Inventory extends Overlay
         const hot = this.trashHover && armed;
 
         this.trashGfx.clear();
-        this.trashGfx.fillStyle(hot ? 0x3b1d24 : 0x14161f, 0.97);
-        this.trashGfx.fillRoundedRect(x, y, w, h, 8);
-        this.trashGfx.lineStyle(hot ? 2 : 2, hot ? 0xff6b6b : armed ? 0xc0504d : blocked && this.trashHover ? 0x6b6f85 : 0x4b516b, 1);
-        this.trashGfx.strokeRoundedRect(x, y, w, h, 8);
+        this.trashGfx.fillStyle(0x5a2f12, 1).fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 9);
+        this.trashGfx.fillStyle(hot ? 0x6e2424 : 0xd68c45, 1).fillRoundedRect(x, y, w, h, 7);
+        this.trashGfx.fillStyle(hot ? 0x4d191d : 0xf6d49b, 1).fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 5);
+        this.trashGfx.lineStyle(2, hot ? 0xff6b6b : armed ? 0xc0504d : blocked && this.trashHover ? 0x7c451c : 0xb97b42, 1);
+        this.trashGfx.strokeRoundedRect(x + 3, y + 3, w - 6, h - 6, 5);
 
         // Simple trash can silhouette: lid lifts slightly when hovering with a discardable stack.
         const cx = x + w / 2;
         const cy = y + h / 2 + 2;
-        const ink = hot ? 0xff8585 : armed ? 0xe08a8a : 0x9aa0b8;
+        const ink = hot ? 0xff9494 : armed ? 0xa82a2a : 0x5c3317;
         const lift = hot ? 4 : 0;
 
         this.trashGfx.fillStyle(ink, 1);
@@ -378,10 +442,10 @@ export class Inventory extends Overlay
             const held = this.held?.side === cell.side && this.held.index === cell.index;
             const selected = cell.side === 'bag' && cell.index === hotbar.selected;
 
-            this.frames.fillStyle(cell.side === 'bag' && cell.index < HOTBAR_SIZE ? 0x2c3147 : 0x232738, 1);
-            this.frames.fillRoundedRect(cell.x, cell.y, SIZE, SIZE, 6);
-            this.frames.lineStyle(held ? 3 : 1, held ? 0x4dd0ff : selected ? 0xffe066 : 0x3a4058, 1);
-            this.frames.strokeRoundedRect(cell.x, cell.y, SIZE, SIZE, 6);
+            this.frames.fillStyle(cell.side === 'bag' && cell.index < HOTBAR_SIZE ? 0xf6d49b : 0xebc28b, 1);
+            this.frames.fillRoundedRect(cell.x, cell.y, SIZE, SIZE, 5);
+            this.frames.lineStyle(held ? 3 : selected ? 3 : 1.5, held ? 0x2d8cff : selected ? 0xd93829 : 0xb97b42, 1);
+            this.frames.strokeRoundedRect(cell.x, cell.y, SIZE, SIZE, 5);
 
             cell.icon.setVisible(!!slot).setAlpha(held ? 0.35 : 1);
             if (slot) { cell.icon.setFrame(slot.id); }
