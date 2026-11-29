@@ -6,6 +6,7 @@ import { EventBus } from '../EventBus';
 import { GameEvent, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { clock } from '../state/clock';
+import { equipment } from '../state/equipment';
 import { hotbar } from '../state/hotbar';
 import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
@@ -131,16 +132,18 @@ export class Lighting
         this.overlay.setPosition(left, top).setVisible(true);
     }
 
-    /** What the player carries with them: a lantern or torch if one is in hand. */
+    /** What the player carries with them: a lantern, torch, or equipped glow ring. */
     private ownLight (): Light
     {
         const id = hotbar.selectedItem()?.id;
         const lantern = id === 'lantern';
         const torch = id === 'torch';
+        const base = lantern ? CARRIED_LANTERN : torch ? CARRIED_TORCH : this.level.dark ? CAVE_OWN_GLOW : OWN_GLOW;
+        const ringGlow = equipment.glowRadius;
         return {
             x: this.player.x, y: this.player.y - 8, kind: 'always',
-            radius: lantern ? CARRIED_LANTERN : torch ? CARRIED_TORCH : this.level.dark ? CAVE_OWN_GLOW : OWN_GLOW,
-            flicker: lantern || torch,
+            radius: Math.max(base, ringGlow),
+            flicker: lantern || torch || ringGlow > 0,
             phase: 0,
         };
     }

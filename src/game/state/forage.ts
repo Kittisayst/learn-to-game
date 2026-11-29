@@ -61,6 +61,21 @@ export const FORAGE_BIOMES: Record<string, BiomeTable> = {
             { item: 'glow_mushroom', weight: 1 },
         ],
     },
+    mine_abyss: {
+        count: 4,
+        entries: [
+            { item: 'glow_mushroom', weight: 1 },
+        ],
+    },
+    beach: {
+        count: 6,
+        rainExtra: 2,
+        entries: [
+            { item: 'seashell', weight: 5 },
+            { item: 'coral',    weight: 3, rainBonus: 2 },
+            { item: 'pearl',    weight: 1, rainBonus: 1 },
+        ],
+    },
 };
 
 function flagKey (map: string, day: number, x: number, y: number): string

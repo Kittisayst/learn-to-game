@@ -252,7 +252,11 @@ export class Beasts
 
     private createActor (id: string, def: BeastDef, at: Point): Actor
     {
-        const texture = def.id === 'slime_king' ? TextureKey.SlimeKing : TextureKey.Beasts;
+        const texture = def.id === 'slime_king'
+            ? TextureKey.SlimeKing
+            : def.id === 'obsidian_golem'
+            ? TextureKey.ObsidianGolem
+            : TextureKey.Beasts;
         const shadow = this.scene.add.image(at.x, at.y, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
         if (def.boss) { shadow.setScale(1.8, 1.4); }
         return {

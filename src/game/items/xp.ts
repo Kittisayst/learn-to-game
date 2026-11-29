@@ -13,7 +13,7 @@ export const XP = {
         geode_node: 12, quartz_node: 10, gem_node: 24, diamond_node: 40,
     } as Record<string, number>,
     /** By fish; an old boot teaches nothing. */
-    fish: { carp: 8, perch: 14, catfish: 22 } as Record<string, number>,
+    fish: { carp: 8, perch: 14, catfish: 22, snapper: 18, tuna: 26, lobster: 34 } as Record<string, number>,
     /** Per creature netted. */
     catch: 10,
     /** Per dish cooked. */

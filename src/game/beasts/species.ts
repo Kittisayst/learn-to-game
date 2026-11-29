@@ -2,7 +2,7 @@
 // "<id>_a" and "<id>_b" in art/beasts.px.js, and a count in a map's "beasts"; it needs new code only if it
 // attacks in a way these don't.
 
-export type BeastId = 'snake' | 'boar' | 'dhole' | 'slime' | 'cave_bat' | 'slime_king';
+export type BeastId = 'snake' | 'boar' | 'dhole' | 'slime' | 'cave_bat' | 'slime_king' | 'obsidian_golem';
 
 export interface Drop
 {
@@ -73,6 +73,15 @@ export const BEASTS: Record<BeastId, BeastDef> = {
             { item: 'diamond', min: 1, max: 2, chance: 1 },
             { item: 'iridium_ore', min: 2, max: 4, chance: 1 },
             { item: 'slime_gel', min: 4, max: 6, chance: 1 },
+        ],
+    },
+    obsidian_golem: {
+        id: 'obsidian_golem', name: 'Obsidian Golem', health: 360, damage: 28, xp: 260, attack: 'charge',
+        roamSpeed: 15, rushSpeed: 125, notice: 8, giveUp: 14, boss: true,
+        drops: [
+            { item: 'iridium_ore', min: 3, max: 5, chance: 1 },
+            { item: 'diamond', min: 2, max: 3, chance: 1 },
+            { item: 'iridium_band', min: 1, max: 1, chance: 0.35 },
         ],
     },
 };

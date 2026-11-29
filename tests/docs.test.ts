@@ -15,6 +15,7 @@ import { XP } from '../src/game/items/xp.ts';
 import forest from '../src/game/maps/forest.json' with { type: 'json' };
 import mine from '../src/game/maps/mine.json' with { type: 'json' };
 import mineDeep from '../src/game/maps/mine_deep.json' with { type: 'json' };
+import mineAbyss from '../src/game/maps/mine_abyss.json' with { type: 'json' };
 import { TOOL_COST } from '../src/game/state/energy.ts';
 import { LEVELS, UPGRADABLE } from '../src/game/state/upgrades.ts';
 import { COMBO } from '../src/game/systems/Combo.ts';
@@ -144,7 +145,8 @@ describe('docs/game stays true to the code', () =>
         const counts = (id: BeastId) =>
             ((forest.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
             + ((mine.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
-            + ((mineDeep.beasts as Partial<Record<BeastId, number>>)[id] ?? 0);
+            + ((mineDeep.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
+            + ((mineAbyss.beasts as Partial<Record<BeastId, number>>)[id] ?? 0);
         for (const row of rows)
         {
             const beast = BEASTS[row.id as BeastId];

@@ -7,7 +7,9 @@ import { SHOPS, type ShopId } from '../items/shops';
 import { animals, MAX_HENS } from '../state/animals';
 import { clock } from '../state/clock';
 import { buyPriceFor, dailyHotItem, economy, sellPriceFor, type ShopListing } from '../state/economy';
+import { getGear } from '../state/equipment';
 import { hotbar } from '../state/hotbar';
+import { livestock, MAX_BARN_ANIMALS } from '../state/livestock';
 import { seasonFor } from '../state/seasons';
 import { wallet } from '../state/wallet';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
@@ -301,7 +303,24 @@ export class Shop extends Overlay
 
             if (item.kind === 'animal')
             {
+                if (item.id === 'cow')
+                {
+                    detail.setText(`produces fresh milk daily when fed hay  ·  barn ${livestock.animals.length}/${MAX_BARN_ANIMALS}`);
+                    continue;
+                }
+                if (item.id === 'sheep')
+                {
+                    detail.setText(`grows soft wool every 2 days when fed hay  ·  barn ${livestock.animals.length}/${MAX_BARN_ANIMALS}`);
+                    continue;
+                }
                 detail.setText(`lays an egg a day when fed  ·  you have ${animals.hens.length}/${MAX_HENS}`);
+                continue;
+            }
+
+            const gear = getGear(item.id);
+            if (gear)
+            {
+                detail.setText(`${gear.summary}  ·  ${have}`);
                 continue;
             }
 

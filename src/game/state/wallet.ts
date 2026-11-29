@@ -3,6 +3,7 @@ import { START_MONEY } from '../config.ts';
 import { getItem } from '../items/items.ts';
 import { animals } from './animals.ts';
 import { hotbar } from './hotbar.ts';
+import { livestock } from './livestock.ts';
 
 export interface Sales
 {
@@ -57,6 +58,12 @@ export const wallet = {
 
         if (item.kind === 'animal')
         {
+            if (itemId === 'cow' || itemId === 'sheep')
+            {
+                if (count !== 1 || !livestock.add(itemId)) { return { ok: false, message: 'The barn is full' }; }
+                money -= cost;
+                return { ok: true, message: `A ${item.name.toLowerCase()} is waiting at your barn` };
+            }
             if (count !== 1 || !animals.addHen()) { return { ok: false, message: 'The coop is full' }; }
             money -= cost;
             return { ok: true, message: `A ${item.name.toLowerCase()} is waiting at your coop` };

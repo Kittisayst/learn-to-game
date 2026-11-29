@@ -1,0 +1,52 @@
+{
+ "frames": {
+  "obsidian_golem_a": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   }
+  },
+  "obsidian_golem_b": {
+   "frame": {
+    "x": 44,
+    "y": 0,
+    "w": 44,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   }
+  }
+ },
+ "meta": {
+  "image": "obsidian_golem.png",
+  "size": {
+   "w": 88,
+   "h": 40
+  },
+  "scale": "1"
+ }
+}

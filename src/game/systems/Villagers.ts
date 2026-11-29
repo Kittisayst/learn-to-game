@@ -16,7 +16,7 @@ import { clock } from '../state/clock';
 import { economy } from '../state/economy';
 import type { Level } from '../world/Level';
 import type { Beasts } from './Beasts';
-import { burst, butcherWork, drawBow, IMPACT_AT, popItem, pourWater, sawWood, swingTool, tossSeeds } from './Effects';
+import { burst, butcherWork, drawBow, forgeAnvil, IMPACT_AT, popItem, pourWater, sawWood, swingTool, tossSeeds } from './Effects';
 import type { Forage } from './Forage';
 import { findPath, type TilePoint } from './Pathfinder';
 import { FACING_VECTORS, facingFromVector, type Facing } from './Targeting';
@@ -175,7 +175,7 @@ export class Villagers
         this.scene.physics.add.existing(block, true);
         this.scene.physics.add.collider(this.player, block);
 
-        const eagerStart = stop.activity === 'saw' || stop.activity === 'butcher' || stop.activity === 'farm' || stop.activity === 'forage';
+        const eagerStart = stop.activity === 'saw' || stop.activity === 'butcher' || stop.activity === 'forge' || stop.activity === 'farm' || stop.activity === 'forage';
         const actor: Actor = {
             def, sprite, shadow, block, stop, path: [], goal: tile, waited: 0,
             leaving: false, facing: stop.facing, walked: 0,
@@ -325,8 +325,8 @@ export class Villagers
             (x === player.x && y === player.y)
             || this.level.warps.some(w => Math.abs(w.x - x) + Math.abs(w.y - y) <= 1);
 
-        // Stay stationed at Sawhorse (Boun) or Butcher/Tanning Rack (Kaeo) once positioned in front of it!
-        if ((activity === 'saw' || activity === 'butcher') && actor.workSpot?.prop)
+        // Stay stationed at Sawhorse (Boun), Butcher/Tanning Rack (Kaeo), or Anvil (Thong) once positioned in front of it!
+        if ((activity === 'saw' || activity === 'butcher' || activity === 'forge') && actor.workSpot?.prop)
         {
             return;
         }
@@ -674,13 +674,19 @@ export class Villagers
 
             case 'ranch':
             {
-                // Rancher tosses golden Chicken Feed with floating hearts!
+                // Rancher tends the village barn herd: tosses golden hay/feed and gathers fresh milk, wool & eggs!
                 tossSeeds(this.scene, { x: sprite.x, y: sprite.y }, front, 0xf2c94c);
                 this.scene.time.delayedCall(220, () =>
                 {
                     if (!sprite.active) { return; }
-                    burst(this.scene, front.x, front.y - 4, [0xff9eb5, 0xf2c94c, 0xffffff], 5);
-                    if (actor.workCycle % 3 === 0) { popItem(this.scene, sprite.x, sprite.y - 14, 'chicken_feed'); }
+                    burst(this.scene, front.x, front.y - 4, [0xff9eb5, 0xf2c94c, 0xffffff], 6);
+                    if (actor.workCycle % 2 === 0)
+                    {
+                        const goods = ['milk', 'wool', 'egg'];
+                        const item = goods[Math.floor(actor.workCycle / 2) % goods.length];
+                        popItem(this.scene, sprite.x, sprite.y - 14, item);
+                        economy.supply('ranch', item, 1);
+                    }
                 });
                 break;
             }
@@ -778,14 +784,20 @@ export class Villagers
 
             case 'forge':
             {
-                // Blacksmith swings a smithing hammer/pickaxe in a crisp strike with bright anvil sparks!
-                const duration = 360;
-                swingTool(this.scene, { x: sprite.x, y: sprite.y, facing, itemId: 'pickaxe', duration });
-                this.scene.time.delayedCall(duration * IMPACT_AT, () =>
+                // Blacksmith hammers red-hot metal on his Anvil with molten spark showers & freshly forged ingot pops!
+                forgeAnvil(this.scene, sprite, front, facing);
+                this.scene.tweens.add({ targets: sprite, scaleY: 0.92, duration: 130, yoyo: true, repeat: 1, ease: 'Sine.easeInOut' });
+                if (actor.workCycle % 2 === 0)
                 {
-                    if (!sprite.active) { return; }
-                    burst(this.scene, front.x, front.y - 6, [0xff9a3c, 0xffe066, 0xffffff, 0xd9432f], 9);
-                });
+                    const bars = ['copper_bar', 'iron_bar', 'gold_bar'];
+                    const bar = bars[Math.floor(actor.workCycle / 2) % bars.length];
+                    this.scene.time.delayedCall(520, () =>
+                    {
+                        if (!sprite.active) { return; }
+                        popItem(this.scene, front.x, front.y - 12, bar);
+                        if (bar === 'copper_bar') { economy.supply('general', 'copper_bar', 1); }
+                    });
+                }
                 break;
             }
 

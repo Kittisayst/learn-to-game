@@ -667,7 +667,7 @@ test('living NPC ecosystem: Boun saws at sawhorse, Somsi competes for village fo
 
     await startFreshFarm(page);
 
-    // 1. Watch Boun walk up to his Carpenter Sawhorse (31, 18) and saw timber at 06:30!
+    // 1. Watch Boun walk up to his Carpenter Sawhorse (29, 16) in his side yard and saw timber at 06:30!
     await page.evaluate(async () =>
     {
         const { clock } = await import('/src/game/state/clock.ts');
@@ -684,9 +684,9 @@ test('living NPC ecosystem: Boun saws at sawhorse, Somsi competes for village fo
     {
         const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
         // Stand 4 tiles south-east of the Carpenter yard so we observe Boun sawing without interrupting him
-        g.scene.getScene('Game').player?.setPosition(35.5 * 16, 22.5 * 16);
+        g.scene.getScene('Game').player?.setPosition(34.5 * 16, 21.5 * 16);
     });
-    await page.waitForTimeout(2600);
+    await page.waitForTimeout(3400);
     await page.screenshot({ path: 'test-results/32-boun-sawhorse.png' });
 
     const bounNearSawhorse = await page.evaluate(() =>
@@ -696,7 +696,7 @@ test('living NPC ecosystem: Boun saws at sawhorse, Somsi competes for village fo
         if (!boun) { return false; }
         const tx = Math.floor(boun.x / 16);
         const ty = Math.floor(boun.y / 16);
-        return Math.abs(tx - 31) + Math.abs(ty - 18) <= 2;
+        return Math.abs(tx - 29) + Math.abs(ty - 16) <= 2;
     });
     expect(bounNearSawhorse).toBe(true);
 
@@ -881,6 +881,238 @@ test('NPC specialty shops & dynamic village economy: dialogue [S] opens Apotheca
         (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Shop'));
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'test-results/38-kaeo-hunter-shop.png' });
+
+    expect(errors).toEqual([]);
+});
+
+test('barn livestock & artisan goods: village pasture herd, Kham Ranch shop, farm barn cows/sheep & Cheese Press', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Visit Village Barn Pasture to see Uncle Kham's grazing Cows & Sheep!
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 9 * 60);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(51.5 * 16, 17.5 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/39-kham-barn-pasture.png' });
+
+    // 2. Open Uncle Kham's Ranch Shop & verify UI
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Shop', { shop: 'ranch' });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Shop'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/40-kham-ranch-shop.png' });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // 3. Return to Farm, buy a Cow & Sheep, place Cheese Press & Loom beside the Farm Barn, and craft Artisan Cheese!
+    await page.evaluate(async () =>
+    {
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        const { placed } = await import('/src/game/state/placed.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        wallet.earn(3000);
+        wallet.buy('cow', 1);
+        wallet.buy('sheep', 1);
+        placed.add('farm', 26, 23, 'cheese_press');
+        placed.add('farm', 27, 23, 'loom');
+        hotbar.add('milk', 1);
+        hotbar.add('wool', 1);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'farm', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'farm';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(30 * 16, 25.5 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/41-farm-barn-livestock.png' });
+
+    // Open Cheese Press UI and craft Milk -> Artisan Cheese
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Crafting', { cheesePress: true });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Crafting'));
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: 'test-results/42-cheese-press-ui.png' });
+    await page.keyboard.press('1');
+    await page.waitForTimeout(150);
+
+    const cheeseCount = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        return hotbar.count('cheese');
+    });
+    expect(cheeseCount).toBe(1);
+
+    expect(errors).toEqual([]);
+});
+
+test('equipment slots, beach pier trader, world map, and mine abyss obsidian golem boss', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Equip Ocean Striders + Glow Ring, give Iridium Sword, open Inventory & inspect Equipment UI
+    const equipState = await page.evaluate(async () =>
+    {
+        const { equipment } = await import('/src/game/state/equipment.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const { stats } = await import('/src/game/state/stats.ts');
+        equipment.equip('ocean_striders');
+        equipment.equip('glow_ring');
+        hotbar.add('iridium_sword', 1);
+        hotbar.add('iridium_band', 1);
+        hotbar.add('seafood_platter', 2);
+        return {
+            boots: equipment.boots,
+            ring: equipment.ring,
+            glow: equipment.glowRadius,
+            walkFactor: stats.walkFactor,
+        };
+    });
+    expect(equipState.boots).toBe('ocean_striders');
+    expect(equipState.ring).toBe('glow_ring');
+    expect(equipState.glow).toBeGreaterThanOrEqual(80);
+    expect(equipState.walkFactor).toBeGreaterThan(1.15);
+
+    await page.keyboard.press('i');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
+    await page.waitForTimeout(220);
+    await page.screenshot({ path: 'test-results/43-inventory-equipment.png' });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // 2. Travel to Beach & Pier, verify map + sand forageables + open Pier Trader shop
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(1, 10 * 60);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'beach', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'beach';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(19.5 * 16, 10.5 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/44-beach-pier.png' });
+
+    const beachForageCount = await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { forageSpots: () => unknown[] } } } }).__game;
+        return g.scene.getScene('Game').forageSpots().length;
+    });
+    expect(beachForageCount).toBeGreaterThanOrEqual(4);
+
+    // Open Pier Trader shop UI
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Shop', { shop: 'pier' });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Shop'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/45-pier-trader-shop.png' });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // 3. Descend to Mine L3 Abyss wearing Glow Ring and inspect Obsidian Golem Boss + Iridium/Diamond chamber
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'mine_abyss', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'mine_abyss';
+    });
+    await page.waitForTimeout(350);
+
+    // Move near the Obsidian Golem boss so both the player's Glow Ring illumination and the boss are clearly visible!
+    const bossFound = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        player?: { setPosition: (x: number, y: number) => void };
+                        beasts?: { living: () => { def: { id: string }; mind: { x: number; y: number } }[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const golem = s.beasts?.living().find(b => b.def.id === 'obsidian_golem');
+        if (!golem) { return false; }
+        s.player?.setPosition(golem.mind.x - 42, golem.mind.y + 8);
+        return true;
+    });
+    expect(bossFound).toBe(true);
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/46-mine-abyss-boss.png' });
+
+    // Open World Map to inspect all 10 regions cleanly laid out
+    await page.keyboard.press('m');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Map'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/47-world-map-10-regions.png' });
 
     expect(errors).toEqual([]);
 });

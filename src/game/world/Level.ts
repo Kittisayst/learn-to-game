@@ -105,6 +105,8 @@ export class Level implements Grid
     private readonly furnaces = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> the placed alchemy cauldron sprite and its ground shadow. */
     private readonly cauldrons = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
+    /** "x,y" -> placed artisan machine sprites (cheese_press, loom) and their shadows. */
+    private readonly machines = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> large rock / large bush sprite and its ground shadow. */
     private readonly props = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> persistent wild berry bush sprite (ripe or bare) and its shadow. */
@@ -306,6 +308,18 @@ export class Level implements Grid
                 const foot = (y + 1) * TILE_SIZE;
                 const shadow = scene.add.ellipse(center.x, foot - 1, 24, 7, 0x000000, 0.26).setDepth(SHADOW_DEPTH);
                 const sprite = scene.add.image(center.x, foot, TextureKey.TanningRack)
+                    .setOrigin(0.5, 1)
+                    .setDepth(actorDepth(center.y));
+                this.props.set(`${x},${y}`, { sprite, shadow });
+                return;
+            }
+            if (name === 'anvil')
+            {
+                this.objectLayer.getTileAt(x, y).setAlpha(0);
+                const center = this.tileCenter(x, y);
+                const foot = (y + 1) * TILE_SIZE;
+                const shadow = scene.add.ellipse(center.x, foot - 1, 20, 6, 0x000000, 0.28).setDepth(SHADOW_DEPTH);
+                const sprite = scene.add.image(center.x, foot, TextureKey.Anvil)
                     .setOrigin(0.5, 1)
                     .setDepth(actorDepth(center.y));
                 this.props.set(`${x},${y}`, { sprite, shadow });
@@ -882,6 +896,7 @@ export class Level implements Grid
         this.showWorkbench(tx, ty, tileName === 'workbench');
         this.showFurnace(tx, ty, tileName === 'furnace');
         this.showCauldron(tx, ty, tileName === 'cauldron');
+        this.showMachine(tx, ty, tileName === 'cheese_press' ? TextureKey.CheesePress : tileName === 'loom' ? TextureKey.Loom : null);
     }
 
     /** Light or put out the campfire standing on a tile. */
@@ -967,6 +982,26 @@ export class Level implements Grid
             .setOrigin(0.5, 1)
             .setDepth(actorDepth(y));
         this.cauldrons.set(key, { sprite, shadow });
+    }
+
+    /** Wooden Cheese Press / Spinning Loom artisan machine sprite with soft ground shadow. */
+    private showMachine (tx: number, ty: number, texture: string | null)
+    {
+        const key = `${tx},${ty}`;
+        const existing = this.machines.get(key);
+        existing?.sprite.destroy();
+        existing?.shadow.destroy();
+        this.machines.delete(key);
+        if (!texture) { return; }
+
+        const { x, y } = this.tileCenter(tx, ty);
+        const foot = (ty + 1) * TILE_SIZE;
+        const shadow = this.objectLayer.scene.add.ellipse(x + 1, foot - 2, 18, 6, 0x000000, 0.26)
+            .setDepth(SHADOW_DEPTH);
+        const sprite = this.objectLayer.scene.add.image(x, foot, texture)
+            .setOrigin(0.5, 1)
+            .setDepth(actorDepth(y));
+        this.machines.set(key, { sprite, shadow });
     }
 
     /** A torch is a sprite sorted with the characters, so one can walk behind it. */

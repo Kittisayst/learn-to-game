@@ -13,4 +13,6 @@ export const COOKING: Recipe[] = [
     { item: 'pumpkin_custard', makes: 1, needs: { pumpkin: 1, large_egg: 1 } },
     { item: 'grilled_boar', makes: 1, needs: { boar_meat: 1 } },
     { item: 'boar_stew', makes: 1, needs: { boar_meat: 1, potato: 1, tomato: 1 } },
+    { item: 'seafood_platter', makes: 1, needs: { snapper: 1, tuna: 1 } },
+    { item: 'lobster_bisque', makes: 1, needs: { lobster: 1, milk: 1 } },
 ];

@@ -6,6 +6,7 @@ import { getItem } from '../items/items';
 import { clock } from '../state/clock';
 import { canDiscard, slotFor, takeStack, type Container, type Slot } from '../state/containers';
 import { energy } from '../state/energy';
+import { equipment, getGear, type EquipSlot } from '../state/equipment';
 import { health } from '../state/health';
 import { hotbar } from '../state/hotbar';
 import { placed } from '../state/placed';
@@ -61,6 +62,9 @@ export class Inventory extends Overlay
     private panelRect: Rect = { left: 0, top: 0, width: 0, height: 0 };
     private trashRect: Rect = { left: 0, top: 0, width: 0, height: 0 };
     private cells: (SlotRef & { x: number; y: number; icon: GameObjects.Image; count: GameObjects.Text })[] = [];
+    private equipGfx: GameObjects.Graphics | null = null;
+    private equipSlots: { slot: EquipSlot; x: number; y: number; icon: GameObjects.Image; emptyMark: GameObjects.Text }[] = [];
+    private equipSummary: GameObjects.Text | null = null;
     private cursorIcon: GameObjects.Image;
     private cursorCount: GameObjects.Text;
     private hint: GameObjects.Text;
@@ -79,6 +83,9 @@ export class Inventory extends Overlay
         this.held = null;
         this.trashHover = false;
         this.cells = [];
+        this.equipGfx = null;
+        this.equipSlots = [];
+        this.equipSummary = null;
     }
 
     create ()
@@ -144,23 +151,56 @@ export class Inventory extends Overlay
         g.fillStyle(0xf6d49b, 1).fillRoundedRect(x + 2, y + 4, w - 4, h - 4, 4);
 
         // Portrait frame with sunny sky & grass meadow behind the player sprite
-        const px = x + 22;
+        const px = x + 16;
         const py = y + 14;
-        const pw = 76;
-        const ph = 84;
+        const pw = 74;
+        const ph = 82;
         g.fillStyle(0x5a2f12, 1).fillRoundedRect(px - 3, py - 3, pw + 6, ph + 6, 5);
         g.fillStyle(0xd68c45, 1).fillRoundedRect(px - 1, py - 1, pw + 2, ph + 2, 4);
-        g.fillStyle(0x7ac5f4, 1).fillRect(px, py, pw, 52);
-        g.fillStyle(0x59a84a, 1).fillRect(px, py + 52, pw, ph - 52);
-        g.fillStyle(0x74c25e, 1).fillRect(px, py + 52, pw, 6);
+        g.fillStyle(0x7ac5f4, 1).fillRect(px, py, pw, 50);
+        g.fillStyle(0x59a84a, 1).fillRect(px, py + 50, pw, ph - 50);
+        g.fillStyle(0x74c25e, 1).fillRect(px, py + 50, pw, 6);
 
-        this.add.image(px + pw / 2, py + ph / 2 + 4, TextureKey.Player, standFrame('down')).setScale(2.8);
+        this.add.image(px + pw / 2, py + ph / 2 + 4, TextureKey.Player, standFrame('down')).setScale(2.7);
         this.add.text(px + pw / 2, py + ph + 10, `Farmer  Lv ${progress.level}`, {
             fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: '#4a220c',
         }).setOrigin(0.5);
 
+        // Equipment slots (Boots & Ring) beside the portrait
+        this.equipGfx = this.add.graphics();
+        const defs: { slot: EquipSlot; label: string; glyph: string; sx: number }[] = [
+            { slot: 'boots', label: 'BOOTS', glyph: 'B', sx: x + 108 },
+            { slot: 'ring',  label: 'RING',  glyph: 'R', sx: x + 168 },
+        ];
+        const sy = y + 16;
+        for (const def of defs)
+        {
+            const zone = this.add.zone(def.sx, sy, 48, 48).setOrigin(0).setInteractive({ useHandCursor: true });
+            zone.on('pointerdown', () => this.clickEquip(def.slot));
+            zone.on('pointerover', () => this.describeEquip(def.slot));
+            zone.on('pointerout', () => { if (!this.trashHover) { this.describe(null); } });
+
+            const emptyMark = this.add.text(def.sx + 24, sy + 24, def.glyph, {
+                fontFamily: 'Arial', fontSize: 18, fontStyle: 'bold', color: '#c49a6c',
+            }).setOrigin(0.5);
+            const icon = this.add.image(def.sx + 24, sy + 24, TextureKey.Items).setScale(2).setVisible(false);
+            this.add.text(def.sx + 24, sy + 52, def.label, {
+                fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#5c3317',
+            }).setOrigin(0.5, 0);
+
+            this.equipSlots.push({ slot: def.slot, x: def.sx, y: sy, icon, emptyMark });
+        }
+
+        this.equipSummary = this.add.text(x + 108, y + 84, '', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#3b5c22',
+            wordWrap: { width: 130 }, lineSpacing: 2,
+        });
+
+        // Subtle divider before farm ledger
+        g.fillStyle(0xd6a76c, 1).fillRect(x + 240, y + 14, 2, h - 24);
+
         // Right-hand Stardew-style farm ledger
-        const tx = x + 132;
+        const tx = x + 254;
         const season = seasonFor(clock.day);
         this.add.text(tx, y + 16, 'Meadow Farm', {
             fontFamily: 'Arial', fontSize: 19, fontStyle: 'bold', color: '#4a220c',
@@ -282,6 +322,12 @@ export class Inventory extends Overlay
         if (quick)
         {
             this.held = null;
+            const slot = this.slot(ref);
+            if (!this.chest && ref.side === 'bag' && slot && getGear(slot.id))
+            {
+                this.equipFromBag(ref.index);
+                return;
+            }
             this.sendAcross(ref);
         }
         else if (!this.held)
@@ -297,6 +343,122 @@ export class Inventory extends Overlay
         sfx.play('select');
         this.refresh();
         this.describe(ref);
+    }
+
+    /** Equip a gear item from a bag slot, swapping any previously worn gear back into the backpack. */
+    private equipFromBag (index: number)
+    {
+        const slot = hotbar.slots[index];
+        if (!slot) { return; }
+        const gear = getGear(slot.id);
+        if (!gear) { return; }
+
+        const previous = equipment.get(gear.slot);
+        if (slot.count > 1 && previous && !hotbar.canAdd(previous))
+        {
+            sfx.play('deny');
+            this.hint.setText('Backpack full');
+            return;
+        }
+
+        if (slot.count === 1) { hotbar.takeAt(index); }
+        else { hotbar.remove(slot.id, 1); }
+
+        equipment.equip(slot.id);
+        if (previous) { hotbar.add(previous, 1); }
+
+        sfx.play('select');
+        this.refresh();
+        const item = getItem(slot.id);
+        this.hint.setText(`Equipped ${item?.name ?? slot.id}  —  ${gear.summary}`);
+    }
+
+    /** Clicking the Boots or Ring slot: equip a held piece, or unequip the worn piece back to bag. */
+    private clickEquip (slot: EquipSlot)
+    {
+        if (this.held)
+        {
+            const heldSlot = this.slot(this.held);
+            const gear = heldSlot ? getGear(heldSlot.id) : undefined;
+            if (this.held.side === 'bag' && heldSlot && gear?.slot === slot)
+            {
+                const index = this.held.index;
+                this.held = null;
+                this.equipFromBag(index);
+                return;
+            }
+            sfx.play('deny');
+            this.hint.setText(`Only ${slot === 'boots' ? 'Boots' : 'Rings'} can be worn here`);
+            return;
+        }
+
+        const worn = equipment.get(slot);
+        if (!worn)
+        {
+            this.describeEquip(slot);
+            return;
+        }
+        if (!hotbar.canAdd(worn))
+        {
+            sfx.play('deny');
+            this.hint.setText('Backpack full');
+            return;
+        }
+
+        equipment.unequip(slot);
+        hotbar.add(worn, 1);
+        sfx.play('select');
+        this.refresh();
+        const item = getItem(worn);
+        this.hint.setText(`Unequipped ${item?.name ?? worn}`);
+    }
+
+    private describeEquip (slot: EquipSlot)
+    {
+        const worn = equipment.get(slot);
+        if (!worn)
+        {
+            this.hint.setText(`Empty ${slot === 'boots' ? 'Boots' : 'Ring'} slot  —  right-click gear in bag or drag it here`);
+            return;
+        }
+        const item = getItem(worn);
+        const gear = getGear(worn);
+        this.hint.setText(`${item?.name ?? worn}  —  ${gear?.summary ?? ''}  (Click to unequip)`);
+    }
+
+    private drawEquipSlots ()
+    {
+        if (!this.equipGfx) { return; }
+        const heldSlot = this.held?.side === 'bag' ? this.slot(this.held) : null;
+        const heldGear = heldSlot ? getGear(heldSlot.id) : undefined;
+
+        this.equipGfx.clear();
+        for (const view of this.equipSlots)
+        {
+            const worn = equipment.get(view.slot);
+            const accepts = heldGear?.slot === view.slot;
+            this.equipGfx.fillStyle(worn ? 0xffe4aa : 0xebc28b, 1);
+            this.equipGfx.fillRoundedRect(view.x, view.y, 48, 48, 6);
+            this.equipGfx.lineStyle(accepts ? 3 : worn ? 2.5 : 1.5, accepts ? 0x2d8cff : worn ? 0x9c5a18 : 0xb97b42, 1);
+            this.equipGfx.strokeRoundedRect(view.x, view.y, 48, 48, 6);
+
+            view.icon.setVisible(!!worn);
+            view.emptyMark.setVisible(!worn);
+            if (worn) { view.icon.setFrame(worn); }
+        }
+
+        if (this.equipSummary)
+        {
+            const parts: string[] = [];
+            if (equipment.defenseBonus > 0) { parts.push(`+${equipment.defenseBonus} DEF`); }
+            if (equipment.speedFactor > 1) { parts.push(`+${Math.round((equipment.speedFactor - 1) * 100)}% SPD`); }
+            if (equipment.attackFactor > 1) { parts.push(`+${Math.round((equipment.attackFactor - 1) * 100)}% ATK`); }
+            if (equipment.luckBonus > 0) { parts.push(`+${Math.round(equipment.luckBonus * 100)}% LUCK`); }
+            if (equipment.glowRadius > 0) { parts.push('Glow'); }
+            this.equipSummary
+                .setText(parts.length > 0 ? parts.join(' · ') : 'No gear equipped')
+                .setColor(parts.length > 0 ? '#2e5e1e' : '#8a623c');
+        }
     }
 
     private trashHeld ()
@@ -399,11 +561,16 @@ export class Inventory extends Overlay
     {
         const slot = ref ? this.slot(ref) : null;
         const item = slot ? getItem(slot.id) : undefined;
-        const worth = item?.sellPrice ? `  —  sells for ${item.sellPrice}g` : '';
+        const gear = item ? getGear(item.id) : undefined;
+        const worth = gear
+            ? `  —  ${gear.summary}  (Right-click to equip)`
+            : item?.sellPrice
+            ? `  —  sells for ${item.sellPrice}g`
+            : '';
 
         this.hint.setText(item
             ? `${item.name}${worth}`
-            : 'Click: move  •  Right-click: send across  •  Trash: delete  •  Click outside: drop');
+            : 'Click: move  •  Right-click: send across / equip gear  •  Trash: delete  •  Click outside: drop');
     }
 
     private describeTrash ()
@@ -466,6 +633,7 @@ export class Inventory extends Overlay
             this.cursorCount.setVisible(false);
         }
 
+        this.drawEquipSlots();
         this.drawTrash();
     }
 }

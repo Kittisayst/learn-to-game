@@ -9,12 +9,14 @@ import { animals, MAX_AFFECTION, MAX_EGGS, MAX_FEED, MAX_HENS, type Coop, type H
 import { clock } from './clock.ts';
 import { collection, type Book, type Entry } from './collection.ts';
 import { economy } from './economy.ts';
+import { equipment } from './equipment.ts';
 import { energy } from './energy.ts';
 import { gates } from './gates.ts';
 import { health } from './health.ts';
 import { hives, type HiveMoves } from './hives.ts';
 import { hunting, type Hunt } from './hunt.ts';
 import { hotbar, type Slot } from './hotbar.ts';
+import { livestock } from './livestock.ts';
 import { nature, type Spot } from './nature.ts';
 import { placed, type Placed } from './placed.ts';
 import { levelFor, MAX_XP, progress, STAT_CAP, STATS, type Points } from './progress.ts';
@@ -195,7 +197,9 @@ export const saveGame = {
         placed.reset();
         storage.reset();
         animals.reset();
+        livestock.reset();
         economy.reset();
+        equipment.reset();
         upgrades.reset();
         collection.reset();
         progress.reset();

@@ -42,6 +42,7 @@ import { Wilds } from '../systems/Wilds';
 import { HeldItem } from '../systems/HeldItem';
 import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
+import { Livestock } from '../systems/Livestock';
 import { NetCatching } from '../systems/NetCatching';
 import { Rain } from '../systems/Rain';
 import { Seasons } from '../systems/Seasons';
@@ -83,6 +84,7 @@ export class Game extends Scene
     private fishing: Fishing;
     private forage: Forage;
     private hens: Hens;
+    private livestock: Livestock;
     private lighting: Lighting;
     private critters: Critters;
     private net: NetCatching;
@@ -208,6 +210,7 @@ export class Game extends Scene
             onToast: msg => EventBus.emit(GameEvent.Toast, msg),
         });
         this.hens = new Hens(this, this.level);
+        this.livestock = new Livestock(this, this.level);
         // Before Fishing: both answer Space, and a press that reels the line in must not also roll.
         this.dodging = new Dodging(this, this.player, {
             direction: () =>
@@ -300,11 +303,14 @@ export class Game extends Scene
             openWorkbench: (x, y) => this.openMenu(SceneKey.Crafting, { workbench: { map: this.mapName, x, y } }),
             openFurnace: () => this.openMenu(SceneKey.Crafting, { furnace: true }),
             openCauldron: () => this.openMenu(SceneKey.Crafting, { cauldron: true }),
+            openCheesePress: () => this.openMenu(SceneKey.Crafting, { cheesePress: true }),
+            openLoom: () => this.openMenu(SceneKey.Crafting, { loom: true }),
             openQuests: () => this.openMenu(SceneKey.Quests),
             openLibrary: () => this.openMenu(SceneKey.LibraryBook),
             forage: this.forage,
             fishing: this.fishing,
             hens: this.hens,
+            livestock: this.livestock,
             net: this.net,
             combat: this.combat,
         });
@@ -696,6 +702,7 @@ export class Game extends Scene
         this.tendHives();
         this.villagers.update(delta);
         this.hens.update(delta);
+        this.livestock.update(delta);
         this.fishing.update(delta);
         this.lighting.update(time);
         this.seasons.update(delta);

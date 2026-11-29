@@ -1,7 +1,11 @@
 {
   "border": false,
   "dark": true,
-  "beasts": { "slime": 2, "cave_bat": 3, "slime_king": 1 },
+  "beasts": {
+    "slime": 2,
+    "cave_bat": 3,
+    "slime_king": 1
+  },
   "legend": {
     "U": "furnace",
     "C": "copper_node",
@@ -60,10 +64,32 @@
       "##..Z......V...........Z......##",
       "##.V...O.......Z..........X...##",
       "###...Z.....V.....V...Z.....V.##",
-      "#####....A.......A.........#####",
+      "#####....A.....>.A.........#####",
       "################################"
     ]
   },
-  "spawns": { "default": { "x": 15, "y": 2 } },
-  "warps": [{ "x": 15, "y": 1, "to": "mine", "spawn": "from_deep" }]
+  "spawns": {
+    "default": {
+      "x": 15,
+      "y": 2
+    },
+    "from_abyss": {
+      "x": 15,
+      "y": 19
+    }
+  },
+  "warps": [
+    {
+      "x": 15,
+      "y": 1,
+      "to": "mine",
+      "spawn": "from_deep"
+    },
+    {
+      "x": 15,
+      "y": 20,
+      "to": "mine_abyss",
+      "spawn": "default"
+    }
+  ]
 }

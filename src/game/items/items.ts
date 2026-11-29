@@ -36,6 +36,7 @@ export const ITEMS = {
     spear:        { id: 'spear',        name: 'Wooden Spear', kind: 'tool', color: 0xc5935f, useMs: 620 },
     sword:        { id: 'sword',        name: 'Sword',        kind: 'tool', color: 0xdcdce4, useMs: 400, buyPrice: 600 }, // at the smithy
     iron_sword:   { id: 'iron_sword',   name: 'Iron Sword',   kind: 'tool', color: 0xbec7d4, useMs: 360 },
+    iridium_sword:{ id: 'iridium_sword',name: 'Iridium Sword',kind: 'tool', color: 0xb565f5, useMs: 320 },
     bow:          { id: 'bow',          name: 'Bow',          kind: 'tool', color: 0xb07d4d, useMs: 420, buyPrice: 450 },
     fishing_rod:  { id: 'fishing_rod',  name: 'Fishing Rod',  kind: 'tool', color: 0x74b2e0, useMs: 300 },
 
@@ -58,6 +59,13 @@ export const ITEMS = {
     hen:          { id: 'hen',          name: 'Hen',          kind: 'animal',  color: 0xf6f2ea, useMs: 150, buyPrice: 400 },
     egg:          { id: 'egg',          name: 'Egg',          kind: 'produce', color: 0xf4ead2, useMs: 200, buyPrice: 95, sellPrice: 50, energy: 20 },
     large_egg:    { id: 'large_egg',    name: 'Large Egg',    kind: 'produce', color: 0xf4ead2, useMs: 200, sellPrice: 95, energy: 35 },
+    hay:          { id: 'hay',          name: 'Hay',          kind: 'produce', color: 0xe3b84c, useMs: 150, buyPrice: 25, sellPrice: 10 },
+    cow:          { id: 'cow',          name: 'Dairy Cow',    kind: 'animal',  color: 0xf6f2ea, useMs: 150, buyPrice: 800 },
+    sheep:        { id: 'sheep',        name: 'Woolly Sheep', kind: 'animal',  color: 0xf8f4e8, useMs: 150, buyPrice: 700 },
+    milk:         { id: 'milk',         name: 'Fresh Milk',   kind: 'produce', color: 0xf8fbff, useMs: 200, buyPrice: 145, sellPrice: 80, energy: 30 },
+    wool:         { id: 'wool',         name: 'Soft Wool',    kind: 'produce', color: 0xf5efe2, useMs: 200, buyPrice: 180, sellPrice: 100 },
+    cheese:       { id: 'cheese',       name: 'Artisan Cheese', kind: 'produce', color: 0xf4c430, useMs: 200, sellPrice: 240, energy: 65 },
+    cloth:        { id: 'cloth',        name: 'Fine Cloth',   kind: 'produce', color: 0x9ad1ff, useMs: 200, sellPrice: 320 },
 
     butterfly:    { id: 'butterfly',    name: 'Butterfly',    kind: 'produce', color: 0xe8823a, useMs: 200, sellPrice: 60 },
     firefly:      { id: 'firefly',      name: 'Firefly',      kind: 'produce', color: 0xf6ff9a, useMs: 200, sellPrice: 25 },
@@ -66,6 +74,9 @@ export const ITEMS = {
     carp:         { id: 'carp',         name: 'Carp',         kind: 'produce', color: 0xb98a4a, useMs: 200, sellPrice: 35, energy: 20 },
     perch:        { id: 'perch',        name: 'Perch',        kind: 'produce', color: 0x6aa84f, useMs: 200, sellPrice: 65, energy: 30 },
     catfish:      { id: 'catfish',      name: 'Catfish',      kind: 'produce', color: 0x6a6a7c, useMs: 200, sellPrice: 140, energy: 45 },
+    snapper:      { id: 'snapper',      name: 'Red Snapper',  kind: 'produce', color: 0xe65c4f, useMs: 200, sellPrice: 95,  energy: 35 },
+    tuna:         { id: 'tuna',         name: 'Ocean Tuna',   kind: 'produce', color: 0x4b89c8, useMs: 200, sellPrice: 160, energy: 45 },
+    lobster:      { id: 'lobster',      name: 'Spiny Lobster',kind: 'produce', color: 0xd93829, useMs: 200, sellPrice: 210, energy: 50 },
     old_boot:     { id: 'old_boot',     name: 'Old Boot',     kind: 'produce', color: 0x7a4c2a, useMs: 200, sellPrice: 2 },
 
     torch:        { id: 'torch',        name: 'Torch',        kind: 'placeable', color: 0xf58a2a, useMs: 150, tile: 'torch', buyPrice: 20 },
@@ -79,6 +90,8 @@ export const ITEMS = {
     grilled_catfish: { id: 'grilled_catfish', name: 'Grilled Catfish', kind: 'produce', color: 0x74737f, useMs: 200, sellPrice: 260, energy: 80 },
     vegetable_stew:  { id: 'vegetable_stew',  name: 'Vegetable Stew',  kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 430, energy: 90 },
     pumpkin_custard: { id: 'pumpkin_custard', name: 'Pumpkin Custard', kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 590, energy: 100 },
+    seafood_platter: { id: 'seafood_platter', name: 'Seafood Platter', kind: 'produce', color: 0xf4a261, useMs: 200, sellPrice: 340, energy: 95 },
+    lobster_bisque:  { id: 'lobster_bisque',  name: 'Lobster Bisque',  kind: 'produce', color: 0xe76f51, useMs: 200, sellPrice: 380, energy: 100 },
 
     // from beasts (beasts/species.ts); the meat is cooked first
     snake_skin:   { id: 'snake_skin',   name: 'Snake Skin',   kind: 'produce', color: 0x93c764, useMs: 200, buyPrice: 75, sellPrice: 40 },
@@ -105,6 +118,8 @@ export const ITEMS = {
     stone_path:   { id: 'stone_path',   name: 'Stone Path',   kind: 'placeable', color: 0xaaaab4, useMs: 150, tile: 'stone_path', buyPrice: 12 },
     furnace:      { id: 'furnace',      name: 'Furnace',      kind: 'placeable', color: 0xf58a2a, useMs: 150, tile: 'furnace', buyPrice: 350 },
     cauldron:     { id: 'cauldron',     name: 'Alchemy Cauldron', kind: 'placeable', color: 0x4ad66d, useMs: 150, tile: 'cauldron', buyPrice: 450 },
+    cheese_press: { id: 'cheese_press', name: 'Cheese Press', kind: 'placeable', color: 0xf4c430, useMs: 150, tile: 'cheese_press', buyPrice: 420 },
+    loom:         { id: 'loom',         name: 'Spinning Loom', kind: 'placeable', color: 0x9ad1ff, useMs: 150, tile: 'loom', buyPrice: 480 },
 
     // mined ores, fuel, gems and smelted bars
     copper_ore:   { id: 'copper_ore',   name: 'Copper Ore',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 15 },
@@ -114,6 +129,7 @@ export const ITEMS = {
     iron_bar:     { id: 'iron_bar',     name: 'Iron Bar',     kind: 'produce', color: 0xbec7d4, useMs: 200, sellPrice: 200 },
     gold_bar:     { id: 'gold_bar',     name: 'Gold Bar',     kind: 'produce', color: 0xffe066, useMs: 200, sellPrice: 400 },
     iridium_ore:  { id: 'iridium_ore',  name: 'Iridium Ore',  kind: 'produce', color: 0x9a5bb0, useMs: 200, sellPrice: 150 },
+    iridium_bar:  { id: 'iridium_bar',  name: 'Iridium Bar',  kind: 'produce', color: 0xb565f5, useMs: 200, sellPrice: 900 },
     coal:         { id: 'coal',         name: 'Coal',         kind: 'produce', color: 0x3a3845, useMs: 200, sellPrice: 20 },
     diamond:      { id: 'diamond',      name: 'Diamond',      kind: 'produce', color: 0x7ce6ff, useMs: 200, sellPrice: 450 },
     slime_gel:    { id: 'slime_gel',    name: 'Slime Gel',    kind: 'produce', color: 0x4ad66d, useMs: 200, sellPrice: 35 },
@@ -135,6 +151,19 @@ export const ITEMS = {
     swiftness_elixir: { id: 'swiftness_elixir', name: 'Swiftness Elixir', kind: 'produce', color: 0x4cc9f0, useMs: 200, buyPrice: 275, sellPrice: 150 },
     ironbark_draught: { id: 'ironbark_draught', name: 'Ironbark Draught', kind: 'produce', color: 0xd9822b, useMs: 200, sellPrice: 240 },
     greater_elixir:   { id: 'greater_elixir',   name: 'Greater Elixir',   kind: 'produce', color: 0xb565f5, useMs: 200, sellPrice: 360 },
+
+    // beach forageables (state/forage.ts)
+    seashell:         { id: 'seashell',         name: 'Seashell',         kind: 'produce', color: 0xf7b2bd, useMs: 200, buyPrice: 65,  sellPrice: 35 },
+    coral:            { id: 'coral',            name: 'Sea Coral',        kind: 'produce', color: 0xf27d65, useMs: 200, buyPrice: 120, sellPrice: 65 },
+    pearl:            { id: 'pearl',            name: 'Ocean Pearl',      kind: 'produce', color: 0xf4f8ff, useMs: 200, buyPrice: 340, sellPrice: 190 },
+
+    // equippable boots & rings (state/equipment.ts)
+    leather_boots:    { id: 'leather_boots',    name: 'Leather Boots',    kind: 'produce', color: 0x9a6b3f, useMs: 150, buyPrice: 320,  sellPrice: 140 },
+    iron_greaves:     { id: 'iron_greaves',     name: 'Iron Greaves',     kind: 'produce', color: 0x9aa4b2, useMs: 150, buyPrice: 750,  sellPrice: 320 },
+    ocean_striders:   { id: 'ocean_striders',   name: 'Ocean Striders',   kind: 'produce', color: 0x2ec4b6, useMs: 150, buyPrice: 1100, sellPrice: 480 },
+    glow_ring:        { id: 'glow_ring',        name: 'Glow Ring',        kind: 'produce', color: 0xffe066, useMs: 150, buyPrice: 450,  sellPrice: 200 },
+    lucky_pearl_ring: { id: 'lucky_pearl_ring', name: 'Pearl Luck Ring',  kind: 'produce', color: 0xe6f2ff, useMs: 150, buyPrice: 900,  sellPrice: 400 },
+    iridium_band:     { id: 'iridium_band',     name: 'Iridium Band',     kind: 'produce', color: 0xb565f5, useMs: 150, sellPrice: 950 },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

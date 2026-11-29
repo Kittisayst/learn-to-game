@@ -15,6 +15,7 @@ export const TOOL_COST: Record<string, number> = {
     spear: 1,
     sword: 1,
     iron_sword: 1,
+    iridium_sword: 1,
     bow: 1,
 };
 

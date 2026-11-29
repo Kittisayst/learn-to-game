@@ -82,7 +82,7 @@ export class Combat
     get onlyFights (): boolean
     {
         const id = hotbar.selectedItem()?.id;
-        return id === 'spear' || id === 'sword' || id === 'iron_sword' || id === 'bow';
+        return id === 'spear' || id === 'sword' || id === 'iron_sword' || id === 'iridium_sword' || id === 'bow';
     }
 
     private get weapon (): WeaponDef | undefined
@@ -347,7 +347,7 @@ export class Combat
     private land (prey: Prey, weapon: WeaponDef, step: number)
     {
         const counter = consumeCounter(this.combo, this.scene.time.now);
-        const base = attackDamage(weapon, progress.stat('strength'));
+        const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
         const { damage, crit, finisher } = strikeDamage(base, step, counter);
         this.applyHit(prey, damage, crit, finisher);
     }
@@ -390,7 +390,7 @@ export class Combat
         energy.spend('bow');
 
         const counter = consumeCounter(this.combo, this.scene.time.now);
-        const base = attackDamage(weapon, progress.stat('strength'));
+        const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
         const { damage, crit } = strikeDamage(base, 1, counter);
 
         drawBow(this.scene, { x: this.player.x, y: this.player.y, angle, duration: lockMs, crit }, () =>

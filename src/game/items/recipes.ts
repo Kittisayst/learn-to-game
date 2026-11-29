@@ -15,6 +15,7 @@ export interface Recipe
 
 export const RECIPES: Recipe[] = [
     { item: 'chicken_feed', makes: 1, needs: { fiber: 2 }, about: 'One hen, one day.' },
+    { item: 'hay', makes: 1, needs: { fiber: 3 }, about: 'Feeds one cow or sheep for a day.' },
     { item: 'spear', makes: 1, needs: { wood: 5, stone: 2 }, about: 'Keeps wild animals at a distance.' },
     { item: 'bow', makes: 1, needs: { wood: 8, fiber: 6 }, about: 'Shoots arrows from afar.' },
     { item: 'arrow', makes: 10, needs: { wood: 2, stone: 1, fiber: 1 }, about: 'Ammo for the bow.' },
@@ -25,8 +26,14 @@ export const RECIPES: Recipe[] = [
     { item: 'workbench', makes: 1, needs: { wood: 15, stone: 5 }, about: 'Crafts using nearby chests too.' },
     { item: 'furnace', makes: 1, needs: { stone: 20, copper_ore: 5 }, about: 'Smelts ores and coal into metal bars.' },
     { item: 'cauldron', makes: 1, needs: { iron_bar: 2, stone: 10, coal: 3 }, about: 'Brews herbs, mushrooms & berries into potions.' },
+    { item: 'cheese_press', makes: 1, needs: { wood: 15, stone: 10, copper_bar: 1 }, about: 'Turns fresh milk into artisan cheese.' },
+    { item: 'loom', makes: 1, needs: { wood: 20, fiber: 10, iron_bar: 1 }, about: 'Weaves soft wool into fine cloth.' },
     { item: 'lantern', makes: 1, needs: { copper_bar: 2, coal: 2 }, about: 'Bright light to carry in mines or place down.' },
     { item: 'iron_sword', makes: 1, needs: { iron_bar: 3, copper_bar: 2, wood: 2 }, about: 'Forged steel blade: fast and deadly.' },
+    { item: 'iridium_sword', makes: 1, needs: { iridium_bar: 4, diamond: 1, wood: 2 }, about: 'Legendary abyssal blade (52 DMG).' },
+    { item: 'iron_greaves', makes: 1, needs: { iron_bar: 3, hide: 2 }, about: 'Equippable boots: +7 DEF, +5% Speed.' },
+    { item: 'lucky_pearl_ring', makes: 1, needs: { pearl: 1, gold_bar: 1 }, about: 'Equippable ring: +12% Luck.' },
+    { item: 'iridium_band', makes: 1, needs: { iridium_bar: 2, diamond: 1, glow_mushroom: 2 }, about: 'Equippable ring: +20% ATK, +10% Luck, Glow.' },
     { item: 'sprinkler', makes: 1, needs: { stone: 4, wood: 2, fiber: 4 }, about: 'Waters the 4 tiles around it every morning.' },
     { item: 'quality_sprinkler', makes: 1, needs: { iron_bar: 1, gold_bar: 1 }, about: 'Waters all 8 tiles around it every morning.' },
     { item: 'fence', makes: 2, needs: { wood: 2 }, about: 'Keeps things tidy.' },

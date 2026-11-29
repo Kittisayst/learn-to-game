@@ -48,8 +48,8 @@ describe('Living NPC Ecosystem', () =>
     it('pickWorkSpot positions Boun at sawhorse and Kaeo at tanning_rack', () =>
     {
         const makeView = (propX: number, propY: number, propName: string): WorkMapView => ({
-            cols: 40,
-            rows: 30,
+            cols: 64,
+            rows: 34,
             isBlocked: (x, y) => x === propX && y === propY,
             objectAt: (x, y) => (x === propX && y === propY ? propName : null),
             bookshelfAt: () => false,
@@ -73,6 +73,15 @@ describe('Living NPC Ecosystem', () =>
             () => 0
         );
         assert.deepEqual(butcherSpot, { x: 18, y: 10, facing: 'right', prop: { x: 19, y: 10 } });
+
+        const forgeSpot = pickWorkSpot(
+            'forge',
+            { from: 360, map: 'village', x: 44, y: 7, facing: 'up', roam: 1, activity: 'forge' },
+            { x: 44, y: 7 },
+            makeView(45, 6, 'anvil'),
+            () => 0
+        );
+        assert.deepEqual(forgeSpot, { x: 45, y: 7, facing: 'up', prop: { x: 45, y: 6 } });
     });
 
     it('schedules place Somsi foraging in village, Boun sawing at Carpenter yard, and Kaeo hunting & butchering', () =>

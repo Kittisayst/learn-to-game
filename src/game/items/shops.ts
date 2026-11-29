@@ -12,17 +12,17 @@ export interface ShopDef
     npcGoods?: string[];
 }
 
-export const SHOPS: Record<'farm' | 'general' | 'apothecary' | 'carpenter' | 'hunter', ShopDef> = {
+export const SHOPS: Record<'farm' | 'general' | 'apothecary' | 'carpenter' | 'hunter' | 'ranch' | 'pier', ShopDef> = {
     // the stall on the farm: the basics, any time of day
-    farm: { title: 'FARM SHOP', stock: ['turnip_seeds', 'tomato_seeds', 'chicken_feed', 'hen'] },
+    farm: { title: 'FARM SHOP', stock: ['turnip_seeds', 'tomato_seeds', 'chicken_feed', 'hen', 'hay', 'cow', 'sheep'] },
     general: {
         title: "DAO'S GENERAL STORE",
         owner: 'dao',
         stock: [
-            'turnip_seeds', 'tomato_seeds', 'potato_seeds', 'pumpkin_seeds', 'chicken_feed',
-            'net', 'arrow', 'torch', 'campfire', 'lamp', 'chest', 'workbench', 'cauldron', 'sprinkler', 'fence', 'stone_fence', 'hard_fence', 'iron_fence', 'gate', 'stone_path',
+            'turnip_seeds', 'tomato_seeds', 'potato_seeds', 'pumpkin_seeds', 'chicken_feed', 'hay',
+            'net', 'arrow', 'torch', 'campfire', 'lamp', 'chest', 'workbench', 'cauldron', 'cheese_press', 'loom', 'sprinkler', 'fence', 'stone_fence', 'hard_fence', 'iron_fence', 'gate', 'stone_path',
         ],
-        npcGoods: ['turnip', 'egg', 'wood', 'health_potion', 'boar_meat', 'copper_bar'],
+        npcGoods: ['turnip', 'egg', 'milk', 'wool', 'wood', 'health_potion', 'boar_meat', 'copper_bar'],
     },
     apothecary: {
         title: "SOMSI'S APOTHECARY",
@@ -42,6 +42,17 @@ export const SHOPS: Record<'farm' | 'general' | 'apothecary' | 'carpenter' | 'hu
         stock: ['bow', 'arrow', 'campfire', 'torch'],
         npcGoods: ['boar_meat', 'hide', 'snake_skin', 'fang', 'grilled_boar'],
     },
+    ranch: {
+        title: "KHAM'S RANCH SHOP",
+        owner: 'kham',
+        stock: ['cow', 'sheep', 'hen', 'hay', 'chicken_feed', 'cheese_press', 'loom'],
+        npcGoods: ['milk', 'wool', 'egg'],
+    },
+    pier: {
+        title: 'PIER TRADER',
+        stock: ['leather_boots', 'iron_greaves', 'ocean_striders', 'glow_ring', 'lucky_pearl_ring', 'torch', 'lantern'],
+        npcGoods: ['seashell', 'coral', 'pearl'],
+    },
 };
 
 export type ShopId = keyof typeof SHOPS;
@@ -52,6 +63,7 @@ export const NPC_SHOP: Partial<Record<string, ShopId>> = {
     somsi: 'apothecary',
     boun: 'carpenter',
     kaeo: 'hunter',
+    kham: 'ranch',
 };
 
 /** The village shops keep these hours (minutes since midnight). */

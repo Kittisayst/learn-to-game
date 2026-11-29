@@ -15,6 +15,7 @@ import { seasonFor } from '../state/seasons';
 import { energy } from '../state/energy';
 import { gates } from '../state/gates';
 import { hotbar } from '../state/hotbar';
+import { livestock, MAX_BARN_ANIMALS, MAX_HAY } from '../state/livestock';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
 import { soil } from '../state/soil';
@@ -37,6 +38,7 @@ import type { Fishing } from './Fishing';
 import type { Forage } from './Forage';
 import type { Combat } from './Combat';
 import type { Hens } from './Hens';
+import type { Livestock } from './Livestock';
 import type { NetCatching } from './NetCatching';
 import { AREA_EFFECT, toolArea } from './ToolArea';
 import { facingFromVector, pickTarget, type Target } from './Targeting';
@@ -49,10 +51,10 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'forage', 'berry', 'quests', 'library']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'livestock', 'barn_feed', 'barn_info', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'cheese_press', 'loom', 'forage', 'berry', 'quests', 'library']);
 
 /** Buildings used by clicking them: any part means the door. */
-const CLICKABLE = ['coop', 'general_store', 'blacksmith', 'carpenter', 'cabin'];
+const CLICKABLE = ['coop', 'barn', 'general_store', 'blacksmith', 'carpenter', 'cabin'];
 
 /** Tool effects: applied when the swing lands, with this sound and these flying bits. */
 const IMPACTS: Partial<Record<Effect, { sound: SoundName; bits: number[] }>> = {
@@ -100,11 +102,14 @@ export interface ActionHooks
     openWorkbench: (tx: number, ty: number) => void;
     openFurnace: () => void;
     openCauldron: () => void;
+    openCheesePress: () => void;
+    openLoom: () => void;
     openQuests: () => void;
     openLibrary: () => void;
     forage: Forage;
     fishing: Fishing;
     hens: Hens;
+    livestock: Livestock;
     net: NetCatching;
 }
 
@@ -197,6 +202,8 @@ export class ActionSystem
         if (villager) { ({ x: tx, y: ty } = this.hooks.hail(villager.id) ?? { x: tx, y: ty }); }
         const hen = !villager && this.hooks.hens.at(tx, ty);
         if (hen) { ({ x: tx, y: ty } = this.hooks.hens.hail(hen.id) ?? { x: tx, y: ty }); }
+        const animal = !villager && !hen && this.hooks.livestock.at(tx, ty);
+        if (animal) { ({ x: tx, y: ty } = this.hooks.livestock.hail(animal.id) ?? { x: tx, y: ty }); }
 
         this.cancel();
         const start = this.playerTile();
@@ -291,19 +298,24 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'quests' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'barn' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'quests' | null
     {
         const thing = placed.at(this.level.name, tx, ty)?.item;
         if (thing === 'campfire') { return 'campfire'; }
         if (thing === 'workbench') { return 'workbench'; }
         if (thing === 'furnace') { return 'furnace'; }
+        if (thing === 'cauldron') { return 'cauldron'; }
+        if (thing === 'cheese_press') { return 'cheese_press'; }
+        if (thing === 'loom') { return 'loom'; }
         const standing = this.level.tileInfo(tx, ty)?.objects;
         if (standing === 'furnace') { return 'furnace'; }
+        if (standing === 'cauldron') { return 'cauldron'; }
         if (standing === 'quest_board') { return 'quests'; }
         if (standing === 'gate' || standing === 'gate_open') { return 'gate'; }
         const building = this.level.buildingAt(tx, ty)?.type;
         if (building === 'coop') { return 'coop'; }
-        if (building === 'general_store') { return 'shop'; }
+        if (building === 'barn') { return this.level.name === 'village' ? 'shop' : 'barn'; }
+        if (building === 'general_store' || building === 'carpenter' || building === 'cabin') { return 'shop'; }
         if (building === 'blacksmith') { return 'smith'; }
         const objects = this.level.tileInfo(tx, ty)?.objects;
         if (objects === 'shop_stall') { return 'shop'; }
@@ -320,6 +332,11 @@ export class ActionSystem
         if (kind === 'coop')
         {
             this.toast(this.collectEggs());
+            return;
+        }
+        if (kind === 'barn')
+        {
+            this.toast(this.barnSummary());
             return;
         }
         if (kind === 'gate')
@@ -343,6 +360,24 @@ export class ActionSystem
         {
             sfx.play('select');
             this.hooks.openFurnace();
+            return;
+        }
+        if (kind === 'cauldron')
+        {
+            sfx.play('select');
+            this.hooks.openCauldron();
+            return;
+        }
+        if (kind === 'cheese_press')
+        {
+            sfx.play('select');
+            this.hooks.openCheesePress();
+            return;
+        }
+        if (kind === 'loom')
+        {
+            sfx.play('select');
+            this.hooks.openLoom();
             return;
         }
         if (kind === 'quests')
@@ -375,7 +410,8 @@ export class ActionSystem
         if (kind === 'smith') { this.hooks.openSmith(); }
         else if (building?.type === 'carpenter') { this.hooks.openShop('carpenter'); }
         else if (building?.type === 'cabin') { this.hooks.openShop('hunter'); }
-        else { this.hooks.openShop(building ? 'general' : 'farm'); }
+        else if (building?.type === 'barn') { this.hooks.openShop('ranch'); }
+        else { this.hooks.openShop(building ? 'general' : this.level.name === 'beach' ? 'pier' : 'farm'); }
         return undefined;
     }
 
@@ -650,7 +686,7 @@ export class ActionSystem
     {
         if (!this.level.npcAt(x, y) && this.level.npcAt(x, y + 1)) { return { x, y: y + 1 }; }
 
-        if (this.hooks.hens.at(x, y)) { return { x, y }; }
+        if (this.hooks.hens.at(x, y) || this.hooks.livestock.at(x, y)) { return { x, y }; }
 
         // Pointing at a hive up in its tree means the tree.
         const hung = [1, 2].find(up => this.level.hiveAt(x, y + up));
@@ -736,6 +772,8 @@ export class ActionSystem
             case 'workbench': this.hooks.openWorkbench(tx, ty); break;
             case 'furnace': this.hooks.openFurnace(); break;
             case 'cauldron': this.hooks.openCauldron(); break;
+            case 'cheese_press': this.hooks.openCheesePress(); break;
+            case 'loom': this.hooks.openLoom(); break;
             case 'quests': this.hooks.openQuests(); break;
             case 'library': this.hooks.openLibrary(); break;
             case 'berry':
@@ -795,6 +833,59 @@ export class ActionSystem
                 hotbar.remove('chicken_feed', added);
                 sfx.play('plant');
                 return `Trough: ${animals.feed}/${MAX_FEED} feed`;
+            }
+
+            case 'barn_feed':
+            {
+                const added = livestock.addHay(hotbar.count('hay'));
+                if (added === 0) { return `The hay trough is full (${MAX_HAY})`; }
+
+                hotbar.remove('hay', added);
+                sfx.play('plant');
+                return `Barn hay: ${livestock.hay}/${MAX_HAY}`;
+            }
+
+            case 'barn_info': return this.barnSummary();
+
+            case 'livestock':
+            {
+                const animal = this.hooks.livestock.at(tx, ty);
+                if (!animal) { break; }
+
+                const { x, y } = this.level.tileCenter(tx, ty);
+                if (!animal.owned)
+                {
+                    sfx.play('cluck');
+                    this.hooks.livestock.love(animal.id);
+                    return animal.kind === 'cow' ? "Moo! (Uncle Kham's cow)" : "Baa! (Uncle Kham's sheep)";
+                }
+
+                // Harvest milk or wool first if ready!
+                if (animal.ready)
+                {
+                    const drop = animal.kind === 'cow' ? 'milk' : 'wool';
+                    if (!hotbar.canAdd(drop)) { return 'Inventory full'; }
+                    const got = livestock.harvest(animal.id);
+                    if (got)
+                    {
+                        hotbar.add(got, 1);
+                        livestock.pet(animal.id, clock.day);
+                        this.hooks.livestock.love(animal.id);
+                        sfx.play('harvest');
+                        popItem(this.scene, x, y - 14, got);
+                        burst(this.scene, x, y - 8, got === 'milk' ? [0xffffff, 0xdff1ff, 0xffe066] : [0xf8f4e8, 0xe8dec8, 0xffffff], 8);
+                        growth.gain(8);
+                        return got === 'milk' ? '+1 Fresh Milk' : '+1 Soft Wool';
+                    }
+                }
+
+                sfx.play('cluck');
+                if (!livestock.pet(animal.id, clock.day))
+                {
+                    return animal.kind === 'cow' ? 'Moo. (Already cared for today)' : 'Baa. (Wool regrows after 2 fed days)';
+                }
+                this.hooks.livestock.love(animal.id);
+                return animal.kind === 'cow' ? 'Your cow is happy!' : 'Your sheep is happy!';
             }
 
 
@@ -933,6 +1024,15 @@ export class ActionSystem
         return `${hens} hen${hens > 1 ? 's' : ''}, ${animals.feed} feed in the trough. No eggs yet`;
     }
 
+    private barnSummary (): string
+    {
+        const list = livestock.animals;
+        if (list.length === 0) { return 'No barn animals yet: buy a Cow or Sheep from Uncle Kham!'; }
+        const cows = list.filter(a => a.kind === 'cow').length;
+        const sheep = list.filter(a => a.kind === 'sheep').length;
+        return `Barn (${list.length}/${MAX_BARN_ANIMALS}): ${cows} cow${cows === 1 ? '' : 's'}, ${sheep} sheep · ${livestock.hay}/${MAX_HAY} hay`;
+    }
+
     /** One more of what was just gathered, now and then. */
     private lucky (): number
     {
@@ -993,7 +1093,9 @@ export class ActionSystem
             fire: thing?.item === 'campfire' ? { lit: isBurning(thing.fuelUntil), hasRoom: canStoke(thing.fuelUntil) } : null,
             npc: npc ? { name: getNpc(npc.id)?.name ?? npc.id } : null,
             hen: !!this.hooks.hens.at(tx, ty),
+            livestock: this.hooks.livestock.at(tx, ty) ?? null,
             coop: this.level.buildingAt(tx, ty)?.type === 'coop',
+            barn: this.level.name !== 'village' && this.level.buildingAt(tx, ty)?.type === 'barn',
             service: this.serviceAt(tx, ty),
             forage: this.hooks.forage.at(tx, ty),
             bookshelf: this.level.bookshelfAt(tx, ty),
@@ -1012,13 +1114,14 @@ export class ActionSystem
         });
     }
 
-    private serviceAt (tx: number, ty: number): 'general' | 'smith' | 'carpenter' | 'hunter' | null
+    private serviceAt (tx: number, ty: number): 'general' | 'smith' | 'carpenter' | 'hunter' | 'ranch' | null
     {
         const type = this.level.buildingAt(tx, ty)?.type;
         if (type === 'general_store') { return 'general'; }
         if (type === 'blacksmith') { return 'smith'; }
         if (type === 'carpenter') { return 'carpenter'; }
         if (type === 'cabin') { return 'hunter'; }
+        if (type === 'barn' && this.level.name === 'village') { return 'ranch'; }
         return null;
     }
 

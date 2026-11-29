@@ -1,0 +1,85 @@
+{
+  "border": false,
+  "dark": true,
+  "beasts": {
+    "slime": 2,
+    "cave_bat": 3,
+    "obsidian_golem": 1
+  },
+  "legend": {
+    "U": "furnace",
+    "C": "copper_node",
+    "K": "coal_node",
+    "Q": "quartz_node",
+    "N": "iron_node",
+    "J": "geode_node",
+    "A": "gold_node",
+    "X": "gem_node",
+    "V": "iridium_node",
+    "Z": "diamond_node"
+  },
+  "layers": {
+    "ground": [
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc",
+      "cccccccccccccccccccccccccccccccc"
+    ],
+    "objects": [
+      "################################",
+      "#####......L...<...L.......#####",
+      "###..V...A...........V...Z...###",
+      "##..X......V......Z.....A...K.##",
+      "##...V....r..........r....V...##",
+      "##..Z..........X.........V....##",
+      "####...######.....######....####",
+      "######..####.......####...######",
+      "###..V.................V.....###",
+      "##..Z....V.......V....X..Z....##",
+      "##....V.....L.........V.......##",
+      "##.O.....Z........O.....Z..V..##",
+      "##....V......r.......K....V...##",
+      "####....#####.....#####.....####",
+      "#######..####.....######.#######",
+      "###..Z....V...........V..Z...###",
+      "##......V.....L....V.....Z....##",
+      "##..V......Z...........V......##",
+      "##.Z...O.......V..........Z...##",
+      "###...V.....Z.....Z...V.....Z.##",
+      "#####....V.......V.........#####",
+      "################################"
+    ]
+  },
+  "spawns": {
+    "default": {
+      "x": 15,
+      "y": 2
+    }
+  },
+  "warps": [
+    {
+      "x": 15,
+      "y": 1,
+      "to": "mine_deep",
+      "spawn": "from_abyss"
+    }
+  ]
+}

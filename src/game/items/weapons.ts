@@ -19,6 +19,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     spear: { damage: 12, reach: 28, cooldown: 620, style: 'thrust' },
     sword: { damage: 22, reach: 21, cooldown: 400, style: 'swing' },
     iron_sword: { damage: 34, reach: 23, cooldown: 360, style: 'swing' },
+    iridium_sword: { damage: 52, reach: 26, cooldown: 320, style: 'swing' },
     bow: { damage: 16, reach: 160, cooldown: 420, style: 'ranged' },
 };
 

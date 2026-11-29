@@ -23,9 +23,11 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Border, 'assets/border.png', 'assets/border.json');
         this.load.atlas(TextureKey.Buildings, 'assets/buildings.png', 'assets/buildings.json');
         this.load.atlas(TextureKey.Chicken, 'assets/chicken.png', 'assets/chicken.json');
+        this.load.atlas(TextureKey.Livestock, 'assets/livestock.png', 'assets/livestock.json');
         this.load.atlas(TextureKey.Critters, 'assets/critters.png', 'assets/critters.json');
         this.load.atlas(TextureKey.Beasts, 'assets/beasts.png', 'assets/beasts.json');
         this.load.atlas(TextureKey.SlimeKing, 'assets/slime_king.png', 'assets/slime_king.json');
+        this.load.atlas(TextureKey.ObsidianGolem, 'assets/obsidian_golem.png', 'assets/obsidian_golem.json');
         this.load.image(TextureKey.Dummy, 'assets/dummy.png');
         this.load.atlas(TextureKey.Furniture, 'assets/furniture.png', 'assets/furniture.json');
         this.load.atlas(TextureKey.Fences, 'assets/fences.png', 'assets/fences.json');
@@ -36,6 +38,9 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.BerryBush, 'assets/berry_bush.png', 'assets/berry_bush.json');
         this.load.image(TextureKey.Sawhorse, 'assets/sawhorse.png');
         this.load.image(TextureKey.TanningRack, 'assets/tanning_rack.png');
+        this.load.image(TextureKey.Anvil, 'assets/anvil.png');
+        this.load.image(TextureKey.CheesePress, 'assets/cheese_press.png');
+        this.load.image(TextureKey.Loom, 'assets/loom.png');
         this.load.image(TextureKey.MineEntrance, 'assets/mine_entrance.png');
         this.load.image(TextureKey.QuestBoard, 'assets/quest_board.png');
         this.load.atlas(TextureKey.Props, 'assets/props.png', 'assets/props.json');

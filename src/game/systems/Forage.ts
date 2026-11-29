@@ -67,8 +67,13 @@ export class Forage
                 if (placed.at(this.level.name, x, y)) { continue; }
                 if (soil.at(this.level.name, x, y)) { continue; }
                 const ground = info?.ground ?? null;
-                // Outdoor maps spawn on grass; underground mines spawn on cave_floor.
-                if (this.level.dark ? ground !== 'cave_floor' : ground !== 'grass') { continue; }
+                // Outdoor maps spawn on grass; beach spawns on sand; underground mines spawn on cave_floor.
+                const okGround = this.level.dark
+                    ? ground === 'cave_floor'
+                    : this.level.name === 'beach'
+                    ? ground === 'sand'
+                    : ground === 'grass';
+                if (!okGround) { continue; }
                 candidates.push({ x, y });
             }
         }

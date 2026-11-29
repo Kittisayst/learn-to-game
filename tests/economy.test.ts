@@ -89,8 +89,8 @@ describe('NPC specialty shops & dynamic village economy', () =>
         assert.equal(hotSell.tag, 'daily_hot');
         assert.equal(hotSell.price, Math.round(hotSell.base * 1.35));
 
-        // Ensure all 5 shop ids produce non-empty catalogs
-        (['farm', 'general', 'apothecary', 'carpenter', 'hunter'] as ShopId[]).forEach(shop =>
+        // Ensure all 7 shop ids produce non-empty catalogs
+        (['farm', 'general', 'apothecary', 'carpenter', 'hunter', 'ranch', 'pier'] as ShopId[]).forEach(shop =>
         {
             assert.ok(economy.catalogFor(shop).length > 0);
         });

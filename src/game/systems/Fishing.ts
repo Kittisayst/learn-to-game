@@ -5,7 +5,7 @@ import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GameEvent, TextureKey } from '../config';
 import type { Player } from '../entities/Player';
-import { FISH, pickFish, type FishDef } from '../items/fish';
+import { FISH, OCEAN_FISH, pickFish, type FishDef } from '../items/fish';
 import { getItem } from '../items/items';
 import { XP } from '../items/xp';
 import { growth } from '../state/growth';
@@ -82,7 +82,8 @@ export class Fishing
     {
         if (this.active) { return; }
 
-        if (!FISH.every(fish => hotbar.canAdd(fish.item)))
+        const pool = this.level.name === 'beach' ? OCEAN_FISH : FISH;
+        if (!pool.every(fish => hotbar.canAdd(fish.item)))
         {
             sfx.play('deny');
             this.toast('Inventory full');
@@ -125,7 +126,7 @@ export class Fishing
         }
         else if (this.phase === 'bite')
         {
-            this.fish = pickFish(clock.minutes);
+            this.fish = pickFish(clock.minutes, Math.random, this.level.name);
             this.phase = 'reeling';
             this.reel = createReel(this.fish.difficulty, 0.05 * upgrades.level('fishing_rod'));
             this.fishIcon = this.scene.add.image(0, 0, TextureKey.Items, 'carp').setScale(0.55).setDepth(41);

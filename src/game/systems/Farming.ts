@@ -27,10 +27,14 @@ export interface FarmTile
     hangable?: boolean;
     /** A hen standing here. */
     hen: boolean;
+    /** A cow or sheep standing here. */
+    livestock?: { kind: 'cow' | 'sheep'; ready: boolean; owned: boolean } | null;
     /** This tile is part of the chicken coop. */
     coop: boolean;
+    /** This tile is part of the player's farm barn. */
+    barn?: boolean;
     /** This tile is part of a village or forest specialty shop. */
-    service: 'general' | 'smith' | 'carpenter' | 'hunter' | null;
+    service: 'general' | 'smith' | 'carpenter' | 'hunter' | 'ranch' | null;
     /** A wild forageable (herb, mushroom, berry, bird egg, moonflower) lying on this tile. */
     forage?: { id: string; name: string } | null;
     /** A bookshelf the player can read (in the Town Library). */
@@ -41,7 +45,9 @@ export interface FarmTile
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
-    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang' | 'workbench' | 'furnace' | 'cauldron' | 'forage' | 'berry' | 'quests' | 'library';
+    | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'livestock' | 'barn_feed' | 'barn_info'
+    | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang'
+    | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'forage' | 'berry' | 'quests' | 'library';
 
 export interface Outcome
 {
@@ -66,6 +72,13 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
 {
     if (tile.npc) { return does('talk', tile.npc.name); }
     if (tile.hen) { return does('pet', 'Cluck!'); }
+    if (tile.livestock)
+    {
+        const label = tile.livestock.owned && tile.livestock.ready
+            ? (tile.livestock.kind === 'cow' ? 'Milked the cow' : 'Sheared the sheep')
+            : (tile.livestock.kind === 'cow' ? 'Moo!' : 'Baa!');
+        return does('livestock', label);
+    }
     // The axe fells a hive tree like any other (and brings the hive home); anything else is after the honey,
     // which comes out safely only through smoke: a torch in hand, or smoke close by.
     if (tile.hive && item?.id !== 'axe')
@@ -80,11 +93,15 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     }
     if (tile.objects === 'sign') { return does('read', 'Beware: wild animals ahead. Take a weapon!'); }
     if (tile.objects === 'quest_board') { return does('quests', 'Notice Board'); }
-    if (tile.service === 'general' || tile.service === 'carpenter' || tile.service === 'hunter') { return does('shop', 'Welcome!'); }
+    if (tile.service === 'general' || tile.service === 'carpenter' || tile.service === 'hunter' || tile.service === 'ranch') { return does('shop', 'Welcome!'); }
     if (tile.service === 'smith') { return does('smith', 'Welcome!'); }
     if (tile.coop)
     {
         return item?.id === 'chicken_feed' ? does('feed', 'Filled the trough') : does('collect', 'Coop');
+    }
+    if (tile.barn)
+    {
+        return item?.id === 'hay' ? does('barn_feed', 'Filled the hay trough') : does('barn_info', 'Barn');
     }
     if (tile.objects === 'bed') { return tile.ownBed ? does('sleep', 'Good night') : nothing("That's not your bed"); }
     if (tile.objects === 'shop_stall') { return does('shop', 'Welcome!'); }
@@ -126,6 +143,8 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         if (thing.item === 'workbench') { return does('workbench', 'Workbench'); }
         if (thing.item === 'furnace') { return does('furnace', 'Furnace'); }
         if (thing.item === 'cauldron') { return does('cauldron', 'Alchemy Cauldron'); }
+        if (thing.item === 'cheese_press') { return does('cheese_press', 'Cheese Press'); }
+        if (thing.item === 'loom') { return does('loom', 'Spinning Loom'); }
         if (tile.fire)
         {
             // Wood in hand feeds the fire; anything else means cooking (or being told it is out).

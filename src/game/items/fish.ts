@@ -19,10 +19,21 @@ export const FISH: FishDef[] = [
     { item: 'old_boot', weight: 1, difficulty: 0 },
 ];
 
-/** Which one bites at this time. */
-export function pickFish (minutes: number, random: () => number = Math.random): FishDef
+export const OCEAN_FISH: FishDef[] = [
+    { item: 'snapper', weight: 5, difficulty: 0.35 },
+    { item: 'tuna', weight: 3, difficulty: 0.6 },
+    { item: 'lobster', weight: 2, difficulty: 0.72 },
+    { item: 'old_boot', weight: 1, difficulty: 0 },
+];
+
+/** All fish species across ponds and the ocean pier. */
+export const ALL_FISH: FishDef[] = [...FISH, ...OCEAN_FISH.filter(f => f.item !== 'old_boot')];
+
+/** Which one bites at this time (ocean pier maps draw from OCEAN_FISH). */
+export function pickFish (minutes: number, random: () => number = Math.random, map?: string): FishDef
 {
-    const biting = FISH.filter(fish => minutes >= (fish.from ?? 0));
+    const pool = map === 'beach' ? OCEAN_FISH : FISH;
+    const biting = pool.filter(fish => minutes >= (fish.from ?? 0));
     let roll = random() * biting.reduce((sum, fish) => sum + fish.weight, 0);
 
     return biting.find(fish => (roll -= fish.weight) < 0) ?? biting[biting.length - 1];

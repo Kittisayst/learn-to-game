@@ -121,10 +121,10 @@ export const NPCS: Record<string, NpcDef> = {
         loves: ['wood', 'hard_fence', 'stamina_tonic'],
         trades: { sells: 'wood', buys: 'stamina_tonic' },
         schedule: [
-            at(6,  'village', 33, 18, 1, 'up', 'saw'),       // morning log-sawing at the Carpenter sawhorse
+            at(6,  'village', 30, 18, 1, 'up', 'saw'),       // morning log-sawing at the Carpenter side-yard sawhorse
             at(9,  'forest', 8, 15, 3, 'right', 'chop'),     // logging in the forest
             at(13, 'village', 34, 9, 1, 'up', 'trade'),      // sells timber & buys tonic at Dao's store
-            at(15, 'village', 33, 18, 1, 'up', 'saw'),       // afternoon sawing timber into planks
+            at(15, 'village', 30, 18, 1, 'up', 'saw'),       // afternoon sawing timber into planks
             at(19, 'village', 31, 19, 1, 'down', 'idle'),    // resting by the shop
         ],
     },
@@ -153,11 +153,11 @@ export const NPCS: Record<string, NpcDef> = {
         loves: ['iron_bar', 'gold_bar', 'coal'],
         trades: { sells: 'copper_bar', buys: 'coal' },
         schedule: [
-            at(6,  'village', 41, 7, 1, 'up', 'forge'),      // lights the village forge
+            at(6,  'village', 44, 7, 1, 'up', 'forge'),      // lights the village forge & hammers at the anvil
             at(9,  'village', 56, 4, 1, 'up', 'idle'),       // walks up the Village East Mine Road
             at(10, 'mine', 18, 3, 4, 'right', 'mine'),       // mines copper & coal veins in Mine L1
             at(14, 'village', 34, 9, 1, 'up', 'trade'),      // sells ingots & buys coal at Dao's store
-            at(16, 'village', 41, 7, 1, 'up', 'forge'),      // afternoon smithing & smelting
+            at(16, 'village', 44, 7, 1, 'up', 'forge'),      // afternoon smithing & anvil forging
             at(20, 'village', 39, 9, 1, 'down', 'idle'),     // closes forge for the night
         ],
     },

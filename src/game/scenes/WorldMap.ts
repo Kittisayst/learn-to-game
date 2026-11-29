@@ -22,14 +22,16 @@ interface RegionNode
 }
 
 const REGIONS: RegionNode[] = [
-    { id: 'house',      label: 'Home',       sub: 'Bed & Storage',        x: 30,  y: 62,  w: 108, h: 48, fill: 0x5c4033, border: 0xc99668 },
-    { id: 'farm',       label: 'Farm',       sub: 'Crops, Coop, Dummies', x: 30,  y: 134, w: 144, h: 78, fill: 0x3b6e3c, border: 0x8cd47e },
-    { id: 'village',    label: 'Village',    sub: 'Shops, Ranch, Smith',  x: 204, y: 66,  w: 162, h: 74, fill: 0x6b5a36, border: 0xf2c94c },
-    { id: 'library',    label: 'Library',    sub: 'Lore Books (Noy)',     x: 204, y: 152, w: 78,  h: 48, fill: 0x3b4e73, border: 0x89b4fa },
-    { id: 'apothecary', label: 'Herbalist',  sub: 'Potions (Somsi)',      x: 288, y: 152, w: 78,  h: 48, fill: 0x2f5e4e, border: 0x64d9a6 },
-    { id: 'forest',     label: 'Forest',     sub: 'Herbs, Hunter, Pond',  x: 204, y: 214, w: 162, h: 66, fill: 0x24543c, border: 0x5cb88a },
-    { id: 'mine',       label: 'Mine L1',    sub: 'Ores & Furnace',       x: 42,  y: 284, w: 132, h: 58, fill: 0x383a4d, border: 0x9aa4b2 },
-    { id: 'mine_deep',  label: 'Deep Mine',  sub: 'Slime King Boss',      x: 204, y: 294, w: 162, h: 52, fill: 0x2c223d, border: 0xb565f5 },
+    { id: 'house',      label: 'Home',          sub: 'Bed & Storage',        x: 26,  y: 62,  w: 110, h: 46, fill: 0x5c4033, border: 0xc99668 },
+    { id: 'farm',       label: 'Farm',          sub: 'Crops, Coop, Barn',    x: 26,  y: 124, w: 148, h: 70, fill: 0x3b6e3c, border: 0x8cd47e },
+    { id: 'mine',       label: 'Mine L1',       sub: 'Ores & Furnace',       x: 26,  y: 212, w: 148, h: 52, fill: 0x383a4d, border: 0x9aa4b2 },
+    { id: 'mine_deep',  label: 'Deep Mine L2',  sub: 'Slime King Boss',      x: 26,  y: 278, w: 148, h: 50, fill: 0x2c223d, border: 0xb565f5 },
+    { id: 'mine_abyss', label: 'Abyss Mine L3', sub: 'Obsidian Golem Boss',  x: 26,  y: 342, w: 148, h: 50, fill: 0x1c142e, border: 0xc77dff },
+    { id: 'village',    label: 'Village',       sub: 'Shops, Ranch, Smith',  x: 196, y: 62,  w: 174, h: 66, fill: 0x6b5a36, border: 0xf2c94c },
+    { id: 'library',    label: 'Library',       sub: 'Lore Books (Noy)',     x: 196, y: 142, w: 84,  h: 46, fill: 0x3b4e73, border: 0x89b4fa },
+    { id: 'apothecary', label: 'Herbalist',     sub: 'Potions (Somsi)',      x: 286, y: 142, w: 84,  h: 46, fill: 0x2f5e4e, border: 0x64d9a6 },
+    { id: 'forest',     label: 'Forest',        sub: 'Herbs, Hunter, Pond',  x: 196, y: 204, w: 174, h: 62, fill: 0x24543c, border: 0x5cb88a },
+    { id: 'beach',      label: 'Beach & Pier',  sub: 'Ocean Fish & Trader',  x: 196, y: 284, w: 174, h: 62, fill: 0x226880, border: 0x68d8e8 },
 ];
 
 const LINKS: readonly [string, string][] = [
@@ -39,9 +41,11 @@ const LINKS: readonly [string, string][] = [
     ['village', 'library'],
     ['village', 'apothecary'],
     ['village', 'forest'],
+    ['village', 'beach'],
     ['village', 'mine'],
     ['forest', 'mine'],
     ['mine', 'mine_deep'],
+    ['mine_deep', 'mine_abyss'],
 ];
 
 /** World Map & live current-map radar overlay (M). */
@@ -102,12 +106,13 @@ export class WorldMap extends Overlay
             g.lineStyle(active ? 3 : 1.5, active ? 0xffe066 : region.border, 1)
                 .strokeRoundedRect(rx, ry, region.w, region.h, 8);
 
-            this.add.text(rx + region.w / 2, ry + 14, region.label, {
-                ...OVERLAY_TEXT, fontSize: 15, color: active ? '#ffe066' : '#ffffff',
+            const labelY = ry + Math.max(7, Math.floor((region.h - 30) / 2));
+            this.add.text(rx + region.w / 2, labelY, region.label, {
+                ...OVERLAY_TEXT, fontSize: 14, color: active ? '#ffe066' : '#ffffff',
             }).setOrigin(0.5, 0);
 
-            this.add.text(rx + region.w / 2, ry + 34, region.sub, {
-                ...OVERLAY_TEXT, fontSize: 11, color: '#d0d6e8',
+            this.add.text(rx + region.w / 2, labelY + 18, region.sub, {
+                ...OVERLAY_TEXT, fontSize: 10, color: '#d0d6e8',
             }).setOrigin(0.5, 0);
 
             if (active)

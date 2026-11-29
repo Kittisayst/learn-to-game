@@ -92,6 +92,8 @@ export const TextureKey = {
     Buildings: 'buildings',
     /** Atlas of hen frames, facing left. */
     Chicken: 'chicken',
+    /** Atlas of barn livestock (cow & sheep frames, facing left). */
+    Livestock: 'livestock',
     /** Torch frames: held (0, 1) and standing (2, 3). */
     Torch: 'torch',
     /** Campfire frames: out (0), burning (1 to 3). */
@@ -108,6 +110,12 @@ export const TextureKey = {
     Sawhorse: 'sawhorse',
     /** Hunter's hide-tanning rack and butcher block with cleaver (28x22, anchored at foot). */
     TanningRack: 'tanning-rack',
+    /** Blacksmith's heavy iron anvil on oak stump with glowing ingot (22x22, anchored at foot). */
+    Anvil: 'anvil',
+    /** Wooden cheese press artisan machine (18x24, anchored at foot). */
+    CheesePress: 'cheese-press',
+    /** Wooden spinning loom artisan machine (22x24, anchored at foot). */
+    Loom: 'loom',
     /** Timber-framed mine cave entrance archway (40x32, anchored at foot). */
     MineEntrance: 'mine-entrance',
     /** Village wooden quest notice board with roof and pinned flyers (36x36, anchored at foot). */
@@ -122,6 +130,8 @@ export const TextureKey = {
     Beasts: 'beasts',
     /** Atlas of Giant Slime King boss (40x34 frames, facing left). */
     SlimeKing: 'slime-king',
+    /** Atlas of Obsidian Golem boss (44x40 frames, facing left). */
+    ObsidianGolem: 'obsidian-golem',
     /** Straw combat training dummy (22x26, anchored at foot). */
     Dummy: 'dummy',
     /** Atlas of indoor furniture, and the sleeper's head. */

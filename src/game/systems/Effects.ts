@@ -537,6 +537,92 @@ export function butcherWork (
     });
 }
 
+/** Blacksmith hammering red-hot metal on an anvil: raised forging hammer, crisp impacts & molten sparks. */
+export function forgeAnvil (
+    scene: Scene,
+    actor: { x: number; y: number },
+    anvil: { x: number; y: number },
+    facing: Facing
+)
+{
+    const depth = facing === 'up' ? FX_DEPTH + 0.15 : FX_DEPTH + 0.25;
+    const pivotX = (actor.x + anvil.x) / 2 + (facing === 'left' ? -2 : 3);
+    const pivotY = (actor.y - 4 + anvil.y - 6) / 2;
+
+    // Glowing molten bar pulsing on the anvil face during forging
+    const glow = scene.add.ellipse(anvil.x, anvil.y - 9, 9, 4, 0xff7b29, 0.78)
+        .setDepth(depth - 0.05);
+
+    // Blacksmith forging hammer: wooden grip + heavy forged-iron head (pivoted at bottom of handle)
+    const hammer = scene.add.graphics({ x: pivotX, y: pivotY }).setDepth(depth);
+    hammer.fillStyle(0x7a4c2a, 1);
+    hammer.fillRect(-1, -11, 2, 11);
+    hammer.fillStyle(0xb07d4d, 1);
+    hammer.fillRect(0, -10, 1, 9);
+    // Heavy dark iron head with steel glint
+    hammer.fillStyle(0x3a3f4a, 1);
+    hammer.fillRect(-5, -14, 10, 5);
+    hammer.fillStyle(0x6e7887, 1);
+    hammer.fillRect(-4, -13, 8, 2);
+    hammer.fillStyle(0xdbe4f0, 1);
+    hammer.fillRect(-4, -14, 7, 1);
+
+    const dir = facing === 'left' ? -1 : 1;
+    const raised = dir * -0.95;
+    const strike = dir * 0.45;
+    hammer.setRotation(raised);
+
+    // 2 rhythmic hammer strikes per cycle
+    let hits = 0;
+    const doStrike = () =>
+    {
+        if (!hammer.active) { return; }
+        scene.tweens.chain({
+            targets: hammer,
+            tweens: [
+                { rotation: raised, duration: 150, ease: 'Sine.easeOut' },
+                {
+                    rotation: strike,
+                    duration: 95,
+                    ease: 'Quad.easeIn',
+                    onComplete: () =>
+                    {
+                        if (!glow.active) { return; }
+                        // Bright molten flash + hot spark shower from the anvil face!
+                        glow.setFillStyle(0xfff1a8, 0.98).setScale(1.35);
+                        scene.tweens.add({
+                            targets: glow,
+                            scale: 1,
+                            alpha: 0.72,
+                            duration: 180,
+                            onComplete: () => glow.active && glow.setFillStyle(0xff7b29, 0.75),
+                        });
+                        burst(scene, anvil.x, anvil.y - 10, [0xffffff, 0xffe066, 0xff9a3c, 0xe63946], 10);
+                    },
+                },
+                { rotation: raised * 0.45, duration: 130, ease: 'Sine.easeOut' },
+            ],
+            onComplete: () =>
+            {
+                hits++;
+                if (hits < 2) { doStrike(); }
+                else
+                {
+                    hammer.destroy();
+                    scene.tweens.add({
+                        targets: glow,
+                        alpha: 0,
+                        duration: 240,
+                        onComplete: () => glow.destroy(),
+                    });
+                }
+            },
+        });
+    };
+
+    doStrike();
+}
+
 /** One square particle on a little arc from `from` to `to`. */
 function fling (
     scene: Scene,

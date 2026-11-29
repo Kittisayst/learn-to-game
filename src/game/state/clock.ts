@@ -4,6 +4,7 @@ import { DAY_END_MINUTES, DAY_START_MINUTES, MS_PER_TEN_MINUTES } from '../confi
 import { tendMaliFarmOvernight } from '../npcs/npcFarm.ts';
 import { animals } from './animals.ts';
 import { economy } from './economy.ts';
+import { livestock } from './livestock.ts';
 import { nature } from './nature.ts';
 import { placed } from './placed.ts';
 import { soil } from './soil.ts';
@@ -53,6 +54,7 @@ export const clock = {
         weather.advance();
         if (weather.isRaining) { soil.waterAll(); } // after drying, so the crops grow tonight
         animals.newDay();
+        livestock.newDay();
         economy.newDay();
         nature.newDay(day, (map, x, y) => soil.at(map, x, y) !== null || placed.at(map, x, y) !== null);
         placed.water(); // after drying, so the crops grow tonight

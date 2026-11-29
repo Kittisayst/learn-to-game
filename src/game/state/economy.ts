@@ -40,6 +40,8 @@ const MORNING_STOCK: Partial<Record<ShopId, Record<string, number>>> = {
     apothecary: { wild_herb: 3, wild_berry: 2, red_mushroom: 1 },
     carpenter:  { wood: 6, stone: 4 },
     hunter:     { boar_meat: 2, hide: 2, snake_skin: 2, fang: 1 },
+    ranch:      { milk: 3, wool: 2, egg: 3 },
+    pier:       { seashell: 4, coral: 2, pearl: 1 },
 };
 
 const MAX_NPC_STOCK = 25;
