@@ -28,6 +28,8 @@ export class Preloader extends Scene
         this.load.atlas(TextureKey.Beasts, 'assets/beasts.png', 'assets/beasts.json');
         this.load.atlas(TextureKey.SlimeKing, 'assets/slime_king.png', 'assets/slime_king.json');
         this.load.atlas(TextureKey.ObsidianGolem, 'assets/obsidian_golem.png', 'assets/obsidian_golem.json');
+        this.load.atlas(TextureKey.Guards, 'assets/guards.png', 'assets/guards.json');
+        this.load.atlas(TextureKey.Goblins, 'assets/goblins.png', 'assets/goblins.json');
         this.load.image(TextureKey.Dummy, 'assets/dummy.png');
         this.load.atlas(TextureKey.Furniture, 'assets/furniture.png', 'assets/furniture.json');
         this.load.atlas(TextureKey.Fences, 'assets/fences.png', 'assets/fences.json');

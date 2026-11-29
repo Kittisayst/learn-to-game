@@ -27,18 +27,24 @@ export interface Beast
     heading: Point;
     /** -1 facing left, 1 right. */
     facing: -1 | 1;
+    /** Optional invasion destination for raiding goblins when no defender is nearby. */
+    marchTarget?: Point;
 }
 
 export interface Ground
 {
     player: Point;
+    /** Optional list of defenders (player + standing village guards) for raid goblins to pick nearest target. */
+    targets?: readonly { id: string; x: number; y: number }[];
     /** Can a beast not stand here? */
     blocked: (x: number, y: number) => boolean;
 }
 
 export const AIM_MS = 700;
+export const RAIDER_AIM_MS = 950;
 export const CHARGE_MS = 850;
 export const WINDUP_MS = 280;
+export const RAIDER_WINDUP_MS = 680;
 const REST_MS = 1100;
 const STAGGER_MS = 160;
 /** Pixels between centres at which teeth or tusks reach. */
@@ -84,21 +90,54 @@ export function rouse (beast: Beast, def: BeastDef)
 {
     if (beast.mode !== 'idle') { return; }
     beast.mode = def.attack === 'charge' ? 'aim' : 'chase';
-    beast.timer = AIM_MS;
+    beast.timer = def.raider ? RAIDER_AIM_MS : AIM_MS;
 }
 
-/** Advance by `ms`. Returns true when its attack lands on the player this step. */
+/** Pick the nearest defender (player, or closest guard/player when `ground.targets` is provided). */
+function nearestTarget (beast: Beast, ground: Ground): { id: string; x: number; y: number }
+{
+    if (!ground.targets || ground.targets.length === 0)
+    {
+        return { id: 'player', x: ground.player.x, y: ground.player.y };
+    }
+    let best = ground.targets[0];
+    let bestD = distance(beast, best);
+    for (let i = 1; i < ground.targets.length; i++)
+    {
+        const d = distance(beast, ground.targets[i]);
+        if (d < bestD) { best = ground.targets[i]; bestD = d; }
+    }
+    return best;
+}
+
+/** Advance by `ms`. Returns true when its attack lands on the player (or any target) this step. */
 export function stepBeast (beast: Beast, def: BeastDef, ground: Ground, ms: number, random: () => number = Math.random): boolean
 {
-    const { player } = ground;
-    const away = distance(beast, player);
+    return stepBeastTarget(beast, def, ground, ms, random) !== null;
+}
+
+/** Advance by `ms`. Returns the id (`'player'` or a guard id) of who took a hit this step, or null. */
+export function stepBeastTarget (beast: Beast, def: BeastDef, ground: Ground, ms: number, random: () => number = Math.random): string | null
+{
+    const target = nearestTarget(beast, ground);
+    const away = distance(beast, target);
     beast.timer -= ms;
 
     switch (beast.mode)
     {
         case 'idle':
         {
-            if (away <= def.notice * TILE_SIZE) { rouse(beast, def); return false; }
+            if (away <= def.notice * TILE_SIZE) { rouse(beast, def); return null; }
+
+            // Raiding goblins march steadily toward the village center until they spot a defender.
+            if (def.raider && beast.marchTarget)
+            {
+                if (distance(beast, beast.marchTarget) > 12)
+                {
+                    move(beast, toward(beast, beast.marchTarget), def.roamSpeed, ms, ground);
+                }
+                return null;
+            }
 
             if (distance(beast, beast.goal) < 2 || !move(beast, toward(beast, beast.goal), def.roamSpeed, ms, ground))
             {
@@ -108,54 +147,54 @@ export function stepBeast (beast: Beast, def: BeastDef, ground: Ground, ms: numb
                     beast.timer = 800 + random() * 2500;
                 }
             }
-            return false;
+            return null;
         }
 
         case 'chase':
         {
-            if (away > def.giveUp * TILE_SIZE) { settle(beast); return false; }
+            if (away > def.giveUp * TILE_SIZE) { settle(beast); return null; }
             if (away <= BITE_START)
             {
-                beast.facing = player.x < beast.x ? -1 : 1;
+                beast.facing = target.x < beast.x ? -1 : 1;
                 beast.mode = 'windup';
-                beast.timer = WINDUP_MS;
-                return false;
+                beast.timer = def.raider ? RAIDER_WINDUP_MS : WINDUP_MS;
+                return null;
             }
 
-            move(beast, toward(beast, player), def.rushSpeed, ms, ground);
-            return false;
+            move(beast, toward(beast, target), def.rushSpeed, ms, ground);
+            return null;
         }
 
         case 'windup':
         {
-            beast.facing = player.x < beast.x ? -1 : 1;
+            beast.facing = target.x < beast.x ? -1 : 1;
             if (beast.timer <= 0)
             {
                 rest(beast);
-                return away <= BITE_REACH;
+                return away <= BITE_REACH ? target.id : null;
             }
-            return false;
+            return null;
         }
 
         case 'aim':
         {
-            if (away > def.giveUp * TILE_SIZE) { settle(beast); return false; }
-            beast.facing = player.x < beast.x ? -1 : 1;
+            if (away > def.giveUp * TILE_SIZE) { settle(beast); return null; }
+            beast.facing = target.x < beast.x ? -1 : 1;
             if (beast.timer <= 0)
             {
                 // The line is fixed now: step aside and it goes past.
-                beast.heading = toward(beast, player);
+                beast.heading = toward(beast, target);
                 beast.mode = 'charge';
                 beast.timer = CHARGE_MS;
             }
-            return false;
+            return null;
         }
 
         case 'charge':
         {
-            if (away <= TOUCH) { return rest(beast); }
+            if (away <= TOUCH) { rest(beast); return target.id; }
             if (!move(beast, beast.heading, def.rushSpeed, ms, ground) || beast.timer <= 0) { rest(beast); }
-            return false;
+            return null;
         }
 
         case 'rest':
@@ -165,7 +204,7 @@ export function stepBeast (beast: Beast, def: BeastDef, ground: Ground, ms: numb
                 if (away > def.giveUp * TILE_SIZE) { settle(beast); }
                 else { beast.mode = 'idle'; rouse(beast, def); }
             }
-            return false;
+            return null;
         }
 
         case 'stagger':
@@ -176,7 +215,7 @@ export function stepBeast (beast: Beast, def: BeastDef, ground: Ground, ms: numb
                 beast.mode = 'idle';
                 rouse(beast, def);
             }
-            return false;
+            return null;
         }
     }
 }

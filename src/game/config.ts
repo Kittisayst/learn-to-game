@@ -47,6 +47,7 @@ export const GameEvent = {
     Struck: 'game-struck', // Game -> UI: (world x, world y, damage, tag?: 'crit' | 'finisher')
     Dodged: 'game-dodged', // Game -> UI: a blow was rolled out of the way
     Boss: 'game-boss', // Game -> UI: ({ name, hp, max } | null) for the top boss health bar
+    Raid: 'game-raid', // Game -> UI: (RaidHudState | null) for Blood/Goblin Raid Night banner
 } as const;
 
 export const SceneKey = {
@@ -132,6 +133,10 @@ export const TextureKey = {
     SlimeKing: 'slime-king',
     /** Atlas of Obsidian Golem boss (44x40 frames, facing left). */
     ObsidianGolem: 'obsidian-golem',
+    /** Atlas of Village Guard soldiers (24x28 frames: 4 directions + kneel). */
+    Guards: 'guards',
+    /** Atlas of raiding Goblin Scouts, Raiders, and War Chief (facing left). */
+    Goblins: 'goblins',
     /** Straw combat training dummy (22x26, anchored at foot). */
     Dummy: 'dummy',
     /** Atlas of indoor furniture, and the sleeper's head. */

@@ -1,0 +1,132 @@
+{
+ "frames": {
+  "goblin_scout_a": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 24
+   }
+  },
+  "goblin_scout_b": {
+   "frame": {
+    "x": 24,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 24
+   }
+  },
+  "goblin_raider_a": {
+   "frame": {
+    "x": 0,
+    "y": 24,
+    "w": 28,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 26
+   }
+  },
+  "goblin_raider_b": {
+   "frame": {
+    "x": 28,
+    "y": 24,
+    "w": 28,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 26
+   }
+  },
+  "goblin_chief_a": {
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 42,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 38
+   }
+  },
+  "goblin_chief_b": {
+   "frame": {
+    "x": 42,
+    "y": 50,
+    "w": 42,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 38
+   }
+  }
+ },
+ "meta": {
+  "image": "goblins.png",
+  "size": {
+   "w": 84,
+   "h": 88
+  },
+  "scale": "1"
+ }
+}

@@ -5,8 +5,9 @@ import { GameObjects, Math as PMath, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GameEvent, SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
-import { createBeast, rouse, stepBeast, strike, type Beast, type Point } from '../beasts/brain';
+import { createBeast, RAIDER_AIM_MS, RAIDER_WINDUP_MS, rouse, stepBeastTarget, strike, type Beast, type Point } from '../beasts/brain';
 import { BEASTS, isOut, type BeastDef, type BeastId } from '../beasts/species';
+import type { RaidSpawnSpec } from '../guards/raid';
 import { actorDepth, type Player } from '../entities/Player';
 import { clock } from '../state/clock';
 import { hunting } from '../state/hunt';
@@ -36,6 +37,12 @@ interface Actor extends Prey
     shadow: GameObjects.Image;
     /** Drawn once it has been hurt. */
     bar: GameObjects.Graphics;
+    /** Ground-level attack telegraph indicator (red danger zone for raiding goblins). */
+    telegraphGfx?: GameObjects.Graphics;
+    /** Remaining forward lunge animation after a goblin swing lands (ms). */
+    lungeMs?: number;
+    /** Timestamp until which hurt-flash tint takes priority over telegraph tint. */
+    hurtTintUntil?: number;
     /** Training dummy: planted in place, wobbles on hit, resets HP instead of dying. */
     dummy?: boolean;
 }
@@ -46,6 +53,8 @@ export class Beasts
     /** Kinds that have already come out on this visit. */
     private readonly out = new Set<BeastId>();
     private lastBossKey = '';
+    private allyTargets: (() => { id: string; x: number; y: number }[]) | null = null;
+    private hurtAlly: ((id: string, damage: number, from: Point) => void) | null = null;
 
     constructor (
         private readonly scene: Scene,
@@ -70,6 +79,44 @@ export class Beasts
                 dummy: true,
             });
         });
+    }
+
+    /** Register village defenders (guards) so raiding goblins target and fight them too. */
+    setDefenders (
+        allyTargets: () => { id: string; x: number; y: number }[],
+        hurtAlly: (id: string, damage: number, from: Point) => void
+    )
+    {
+        this.allyTargets = allyTargets;
+        this.hurtAlly = hurtAlly;
+    }
+
+    /** Spawn a wave of raiding goblins at the village outer road gates. */
+    spawnRaidWave (day: number, wave: number, specs: readonly RaidSpawnSpec[])
+    {
+        specs.forEach((spec, idx) =>
+        {
+            const def = BEASTS[spec.id];
+            const at = this.level.tileCenter(spec.x, spec.y);
+            const actor = this.createActor(`raid:${day}:${wave}:${idx}`, def, at);
+            actor.mind.marchTarget = this.level.tileCenter(spec.marchX, spec.marchY);
+            this.actors.push(actor);
+        });
+    }
+
+    /** Living raid invaders currently on this map. */
+    livingRaiders (): readonly Prey[]
+    {
+        return this.actors.filter(a => a.def.raider);
+    }
+
+    /** A Village Guard strikes a raiding goblin by id. True if it died. */
+    strikeByGuard (id: string, damage: number, from: Point): boolean
+    {
+        const actor = this.actors.find(a => a.id === id);
+        if (!actor) { return false; }
+        burst(this.scene, actor.mind.x, actor.mind.y - 8, [0xffe066, 0xd8e2f0], 5);
+        return this.strike(actor, damage, from);
     }
 
     /** The living beast drawn at a world point. */
@@ -120,19 +167,24 @@ export class Beasts
             if (mind.health <= 0) { mind.health = actor.def.health; }
             return false;
         }
+        actor.hurtTintUntil = this.scene.time.now + 150;
         sprite.setTint(0xff8a7a);
-        this.scene.time.delayedCall(140, () => sprite.active && sprite.clearTint());
+        this.scene.time.delayedCall(150, () =>
+        {
+            if (sprite.active && (actor.hurtTintUntil ?? 0) <= this.scene.time.now) { sprite.clearTint(); }
+        });
         if (!strike(mind, actor.def, damage, origin))
         {
             this.call(actor);
             return false;
         }
 
-        hunting.kill(actor.id, clock.day);
+        if (!actor.def.raider) { hunting.kill(actor.id, clock.day); }
         burst(this.scene, mind.x, mind.y - 6, [0xf4ead2, 0xc9d2e6, 0x9a99a4], 14);
         actor.sprite.destroy();
         actor.shadow.destroy();
         actor.bar.destroy();
+        actor.telegraphGfx?.destroy();
         this.actors.splice(this.actors.indexOf(actor), 1);
         return true;
     }
@@ -141,8 +193,12 @@ export class Beasts
     {
         this.arrive();
         const ms = Math.min(delta, 50);
+        const defenders = this.allyTargets
+            ? [{ id: 'player', x: this.player.x, y: this.player.y }, ...this.allyTargets()]
+            : undefined;
         const ground = {
             player: { x: this.player.x, y: this.player.y },
+            targets: defenders,
             blocked: (x: number, y: number) =>
             {
                 const t = this.level.worldToTile(x, y);
@@ -154,14 +210,28 @@ export class Beasts
         {
             if (actor.dummy) { this.drawDummy(actor); continue; }
             const before = actor.mind.mode;
-            if (stepBeast(actor.mind, actor.def, ground, ms))
+            const hitId = stepBeastTarget(actor.mind, actor.def, ground, ms);
+            if (actor.def.raider && before === 'windup' && actor.mind.mode === 'rest')
+            {
+                // Distinct forward lunge + slash sparks at the moment the goblin's swing lands
+                actor.lungeMs = 220;
+                burst(this.scene, actor.mind.x + actor.mind.facing * 12, actor.mind.y - 8, [0xff7a6b, 0xffe066, 0xffffff], 6);
+            }
+            if (hitId)
             {
                 sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl');
-                this.hurt(actor.def.damage, { x: actor.mind.x, y: actor.mind.y });
+                if (hitId === 'player')
+                {
+                    this.hurt(actor.def.damage, { x: actor.mind.x, y: actor.mind.y });
+                }
+                else
+                {
+                    this.hurtAlly?.(hitId, actor.def.damage, { x: actor.mind.x, y: actor.mind.y });
+                }
             }
             else if (before !== 'windup' && actor.mind.mode === 'windup')
             {
-                // Quiet warning sound as a snake coils or a dhole crouches to bite.
+                // Quiet warning sound as a snake coils, a dhole crouches, or a goblin raises its weapon.
                 sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl', 0.75);
             }
             else if (before === 'idle' && actor.mind.mode !== 'idle')
@@ -169,7 +239,7 @@ export class Beasts
                 sfx.play(actor.def.id === 'snake' ? 'hiss' : 'growl', 0.6);
                 this.call(actor);
             }
-            this.draw(actor);
+            this.draw(actor, ms);
         }
         this.syncBossHud();
     }
@@ -256,6 +326,8 @@ export class Beasts
             ? TextureKey.SlimeKing
             : def.id === 'obsidian_golem'
             ? TextureKey.ObsidianGolem
+            : def.raider
+            ? TextureKey.Goblins
             : TextureKey.Beasts;
         const shadow = this.scene.add.image(at.x, at.y, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
         if (def.boss) { shadow.setScale(1.8, 1.4); }
@@ -266,6 +338,7 @@ export class Beasts
             sprite: this.scene.add.image(at.x, at.y, texture, `${def.id}_a`).setOrigin(0.5, def.boss ? 0.88 : 0.85),
             shadow,
             bar: this.scene.add.graphics(),
+            telegraphGfx: def.raider ? this.scene.add.graphics().setDepth(SHADOW_DEPTH + 0.15) : undefined,
         };
     }
 
@@ -280,9 +353,14 @@ export class Beasts
         }
     }
 
-    private draw (actor: Actor)
+    private draw (actor: Actor, ms = 16)
     {
         const { mind, def, sprite, shadow, bar } = actor;
+        if (def.raider)
+        {
+            this.drawRaider(actor, ms);
+            return;
+        }
         const moving = mind.mode !== 'rest' && mind.mode !== 'aim' && mind.mode !== 'windup';
         const pace = mind.mode === 'idle' ? 360 : 150;
         // A boar pawing the ground or a biter coiling/crouching shakes before it strikes.
@@ -309,6 +387,107 @@ export class Beasts
         {
             bar.fillStyle(0x2a1c26).fillRect(mind.x - 9, mind.y - 16, 18, 4);
             bar.fillStyle(0xd9432f).fillRect(mind.x - 8, mind.y - 15, 16 * Math.max(0, mind.health) / def.health, 2);
+        }
+    }
+
+    /**
+     * Deliberate, readable Goblin animation:
+     * - March / Chase: steady `_a` stance with natural walking bob (no frantic weapon-swing flickering).
+     * - Windup / Aim: holds `_b` raised-weapon pose, pulls back + stretches tall, pulses warm warning tint,
+     *   and fills a crimson ground danger ring in front of the goblin so players clearly see the incoming blow.
+     * - Follow-through: quick forward lunge right when the blow lands.
+     */
+    private drawRaider (actor: Actor, ms: number)
+    {
+        const { mind, def, sprite, shadow, bar, telegraphGfx } = actor;
+        const now = this.scene.time.now;
+        actor.lungeMs = Math.max(0, (actor.lungeMs ?? 0) - ms);
+
+        const telegraph = mind.mode === 'windup' || mind.mode === 'aim';
+        const charging = mind.mode === 'charge';
+        const lunging = actor.lungeMs > 0;
+        const walking = mind.mode === 'idle' || mind.mode === 'chase';
+
+        let frame = `${def.id}_a`;
+        let ox = 0;
+        let oy = 0;
+        let sx = 1;
+        let sy = 1;
+        let rot = 0;
+
+        telegraphGfx?.clear();
+
+        if (telegraph)
+        {
+            const total = mind.mode === 'aim' ? RAIDER_AIM_MS : RAIDER_WINDUP_MS;
+            const p = Math.max(0, Math.min(1, 1 - mind.timer / total));
+            frame = `${def.id}_b`; // raised weapon wind-up pose!
+            // Pull back away from target and stretch upward as the swing charges up
+            ox = -mind.facing * p * 3.5 + (p > 0.7 ? Math.sin(now / 28) * 1.1 : 0);
+            oy = -p * 1.5;
+            sx = 1 - p * 0.08;
+            sy = 1 + p * 0.14;
+            rot = -mind.facing * p * 0.14;
+
+            if ((actor.hurtTintUntil ?? 0) <= now)
+            {
+                sprite.setTint(p > 0.65 ? 0xffb38a : 0xffe49e);
+            }
+
+            // Red ground danger telegraph zone expanding in front of the goblin
+            if (telegraphGfx)
+            {
+                const hitX = mind.x + mind.facing * (def.boss ? 16 : 11);
+                const hitY = mind.y;
+                const radius = def.boss ? 18 : 13;
+                telegraphGfx.lineStyle(1.5, 0xff5a4e, 0.85);
+                telegraphGfx.strokeEllipse(hitX, hitY, radius * 2, radius * 1.15);
+                telegraphGfx.fillStyle(0xff4236, 0.18 + p * 0.32);
+                telegraphGfx.fillEllipse(hitX, hitY, radius * 2 * p, radius * 1.15 * p);
+            }
+        }
+        else if (lunging || charging)
+        {
+            const f = lunging ? actor.lungeMs / 220 : 1;
+            frame = `${def.id}_b`;
+            ox = mind.facing * f * 5.5;
+            sx = 1 + f * 0.1;
+            sy = 1 - f * 0.08;
+            rot = mind.facing * f * 0.16;
+            if ((actor.hurtTintUntil ?? 0) <= now) { sprite.clearTint(); }
+        }
+        else
+        {
+            if (walking)
+            {
+                oy = -Math.abs(Math.sin(now / 155)) * 1.6;
+                rot = Math.sin(now / 155) * 0.05;
+            }
+            if ((actor.hurtTintUntil ?? 0) <= now) { sprite.clearTint(); }
+        }
+
+        sprite.setFrame(frame)
+            .setPosition(mind.x + ox, mind.y + oy)
+            .setFlipX(mind.facing > 0)
+            .setScale(sx, sy)
+            .setRotation(rot)
+            .setDepth(actorDepth(mind.y));
+        shadow.setPosition(mind.x, mind.y + 1);
+
+        bar.clear().setDepth(actorDepth(mind.y) + 0.000001);
+        if (telegraph)
+        {
+            const markY = def.boss ? mind.y - 42 : mind.y - 30;
+            const pulse = Math.abs(Math.sin(now / 80)) * 2;
+            bar.fillStyle(0x2a1c26).fillRect(mind.x - 2.5, markY - pulse, 5, 11);
+            bar.fillStyle(mind.mode === 'windup' ? 0xff5a4e : 0xffe066)
+                .fillRect(mind.x - 1.5, markY + 1 - pulse, 3, 5)
+                .fillRect(mind.x - 1.5, markY + 7 - pulse, 3, 2.5);
+        }
+        if (!def.boss && mind.health < def.health)
+        {
+            bar.fillStyle(0x2a1c26).fillRect(mind.x - 9, mind.y - 24, 18, 4);
+            bar.fillStyle(0xd9432f).fillRect(mind.x - 8, mind.y - 23, 16 * Math.max(0, mind.health) / def.health, 2);
         }
     }
 

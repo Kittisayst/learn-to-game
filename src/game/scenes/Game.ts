@@ -35,6 +35,7 @@ import { Drops } from '../systems/Drops';
 import { Dodging } from '../systems/Dodging';
 import { Fishing } from '../systems/Fishing';
 import { Forage } from '../systems/Forage';
+import { Guards } from '../systems/Guards';
 import { Beasts } from '../systems/Beasts';
 import { Bed } from '../systems/Bed';
 import { Combat } from '../systems/Combat';
@@ -91,6 +92,7 @@ export class Game extends Scene
     private rain: Rain;
     private seasons: Seasons;
     private beasts: Beasts;
+    private guards: Guards;
     private combat: Combat;
     private wilds: Wilds;
     private bed: Bed;
@@ -237,6 +239,9 @@ export class Game extends Scene
         this.critters = new Critters(this, this.level);
         this.net = new NetCatching(this, this.level, this.player, this.critters);
         this.beasts = new Beasts(this, this.level, this.player, (damage, from) => this.hurt(damage, from));
+        this.guards = new Guards(this, this.level, this.player, this.beasts);
+        this.beasts.setDefenders(() => this.guards.defenders(), (id, dmg, from) => this.guards.hurtGuard(id, dmg, from));
+        this.lighting.setExtraLights(() => this.guards.lights());
         this.combat = new Combat(this, this.level, this.player, this.beasts);
         this.wilds = new Wilds(this, this.level, this.player, damage => this.hurt(damage), () => this.endDay('faint'));
         this.sneakKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SHIFT, false);
@@ -714,6 +719,7 @@ export class Game extends Scene
         if (!this.busy)
         {
             this.drops.update(delta, time);
+            this.guards.update(delta);
             this.beasts.update(delta);
             this.combat.update(delta);
             this.wilds.update(delta);

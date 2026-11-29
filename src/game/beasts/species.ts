@@ -2,7 +2,10 @@
 // "<id>_a" and "<id>_b" in art/beasts.px.js, and a count in a map's "beasts"; it needs new code only if it
 // attacks in a way these don't.
 
-export type BeastId = 'snake' | 'boar' | 'dhole' | 'slime' | 'cave_bat' | 'slime_king' | 'obsidian_golem';
+export type BeastId =
+    | 'snake' | 'boar' | 'dhole'
+    | 'slime' | 'cave_bat' | 'slime_king' | 'obsidian_golem'
+    | 'goblin_scout' | 'goblin_raider' | 'goblin_chief';
 
 export interface Drop
 {
@@ -37,6 +40,8 @@ export interface BeastDef
     lurks?: boolean;
     /** Boss monster: larger sprite, deep chamber spawn, top-of-screen boss HP bar. */
     boss?: boolean;
+    /** Night raid invader spawned in waves by guards/raid.ts (not statically in map.beasts). */
+    raider?: boolean;
     drops: Drop[];
 }
 
@@ -82,6 +87,31 @@ export const BEASTS: Record<BeastId, BeastDef> = {
             { item: 'iridium_ore', min: 3, max: 5, chance: 1 },
             { item: 'diamond', min: 2, max: 3, chance: 1 },
             { item: 'iridium_band', min: 1, max: 1, chance: 0.35 },
+        ],
+    },
+    goblin_scout: {
+        id: 'goblin_scout', name: 'Goblin Scout', health: 40, damage: 10, xp: 20, attack: 'bite',
+        roamSpeed: 42, rushSpeed: 74, notice: 8, giveUp: 13, from: 19 * 60, pack: true, raider: true,
+        drops: [
+            { item: 'goblin_tooth', min: 1, max: 1, chance: 1 },
+            { item: 'iron_ore', min: 1, max: 2, chance: 0.35 },
+        ],
+    },
+    goblin_raider: {
+        id: 'goblin_raider', name: 'Goblin Raider', health: 75, damage: 16, xp: 35, attack: 'bite',
+        roamSpeed: 36, rushSpeed: 64, notice: 8, giveUp: 13, from: 19 * 60, pack: true, raider: true,
+        drops: [
+            { item: 'goblin_tooth', min: 1, max: 2, chance: 1 },
+            { item: 'gold_ore', min: 1, max: 2, chance: 0.4 },
+        ],
+    },
+    goblin_chief: {
+        id: 'goblin_chief', name: 'Goblin War Chief', health: 260, damage: 24, xp: 180, attack: 'charge',
+        roamSpeed: 32, rushSpeed: 120, notice: 10, giveUp: 16, from: 19 * 60, boss: true, raider: true,
+        drops: [
+            { item: 'goblin_banner', min: 1, max: 1, chance: 1 },
+            { item: 'gold_ore', min: 2, max: 4, chance: 1 },
+            { item: 'diamond', min: 1, max: 1, chance: 0.4 },
         ],
     },
 };

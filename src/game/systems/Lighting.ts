@@ -51,6 +51,7 @@ export class Lighting
     private readonly overlay: GameObjects.Image;
     private readonly windows: Window[];
     private lastMinutes = clock.minutes;
+    private extraLights: (() => Light[]) | null = null;
 
     constructor (private readonly scene: Scene, private readonly level: Level, private readonly player: Player)
     {
@@ -58,6 +59,12 @@ export class Lighting
         this.windows = level.createWindowGlows();
 
         scene.events.once('shutdown', () => this.dispose());
+    }
+
+    /** Register dynamic moving light sources (such as nighttime Village Guard torches). */
+    setExtraLights (provider: () => Light[])
+    {
+        this.extraLights = provider;
     }
 
     update (time: number)
@@ -104,6 +111,7 @@ export class Lighting
         {
             const lights = [
                 ...this.level.lights().filter(light => isLit(light.kind, minutes)),
+                ...(this.extraLights ? this.extraLights() : []),
                 this.ownLight(),
             ].filter(l => l.x + l.radius > left && l.x - l.radius < left + width
                 && l.y + l.radius > top && l.y - l.radius < top + height);

@@ -1198,3 +1198,105 @@ test('expanded 96x54 Grand Village: full overview, Festival Plaza, Crystal Lake,
 
     expect(errors).toEqual([]);
 });
+
+test('village guards & goblin raid night: 2 day patrols with warning, 5 night torch guards fighting Wave 1 goblins', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Day 3 at 09:00 (Blood Night warning + 2 daytime Village Guards patrolling!)
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(3, 9 * 60);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+
+    const dayInfo = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        player?: { setPosition: (x: number, y: number) => void };
+                        guards?: { count: number; snapshot: () => { id: string; x: number; y: number }[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const snap = s.guards?.snapshot() ?? [];
+        if (snap[0]) { s.player?.setPosition(snap[0].x + 28, snap[0].y + 8); }
+        return { count: s.guards?.count ?? 0 };
+    });
+    expect(dayInfo.count).toBe(2);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/52-village-day-guards.png' });
+
+    // 2. Day 3 at 19:05 (Night Watch: 5 torch-bearing Guards + Wave 1 Goblin Raid!)
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(3, 19 * 60 + 5);
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        guards?: { count: number };
+                        beasts?: { livingRaiders: () => unknown[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        return (s.guards?.count ?? 0) === 5 && (s.beasts?.livingRaiders().length ?? 0) >= 4;
+    });
+
+    // Position player near East Forest Gate (89, 10) to witness Guard Phet with torch clashing with Wave 1 Goblins!
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } };
+        }).__game;
+        g.scene.getScene('Game').player?.setPosition(87.5 * 16, 11.5 * 16);
+    });
+    await page.waitForTimeout(650);
+    await page.screenshot({ path: 'test-results/53-village-night-goblin-raid.png' });
+
+    const nightCheck = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        guards?: { count: number; lights: () => unknown[] };
+                        beasts?: { livingRaiders: () => unknown[] };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        return {
+            guards: s.guards?.count ?? 0,
+            torches: s.guards?.lights().length ?? 0,
+            raiders: s.beasts?.livingRaiders().length ?? 0,
+        };
+    });
+    expect(nightCheck.guards).toBe(5);
+    expect(nightCheck.torches).toBeGreaterThanOrEqual(4);
+    expect(nightCheck.raiders).toBeGreaterThanOrEqual(1);
+
+    expect(errors).toEqual([]);
+});

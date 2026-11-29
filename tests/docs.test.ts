@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { BEASTS, type BeastId } from '../src/game/beasts/species.ts';
+import { RAID_WAVES } from '../src/game/guards/raid.ts';
 import { SPECIES } from '../src/game/critters/species.ts';
 import { CROPS } from '../src/game/items/crops.ts';
 import { FISH } from '../src/game/items/fish.ts';
@@ -146,7 +147,8 @@ describe('docs/game stays true to the code', () =>
             ((forest.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
             + ((mine.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
             + ((mineDeep.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
-            + ((mineAbyss.beasts as Partial<Record<BeastId, number>>)[id] ?? 0);
+            + ((mineAbyss.beasts as Partial<Record<BeastId, number>>)[id] ?? 0)
+            + RAID_WAVES.flat().filter(s => s.id === id).length;
         for (const row of rows)
         {
             const beast = BEASTS[row.id as BeastId];

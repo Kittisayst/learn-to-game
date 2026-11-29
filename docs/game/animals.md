@@ -81,6 +81,9 @@
 | `cave_bat` | ເຈຍຖ້ຳ | 44 | 13 | 26 | 7 | ທັງມື້ |
 | `slime_king` | ລາຊາສະໄລມ໌ (Boss) | 220 | 22 | 150 | 1 | ທັງມື້ |
 | `obsidian_golem` | ໂກເລັມອອບຊີດຽນ (Boss) | 360 | 28 | 260 | 1 | ທັງມື້ |
+| `goblin_scout` | ກອບບິນລາດຕະເວນ (Raid) | 40 | 10 | 20 | 9 | 19:00 |
+| `goblin_raider` | ກອບບິນນັກຮົບ (Raid) | 75 | 16 | 35 | 5 | 19:00 |
+| `goblin_chief` | ຫົວໜ້າກອບບິນ (Raid Boss) | 260 | 24 | 180 | 1 | 19:00 |
 
 ### ຂອງທີ່ໄດ້
 
@@ -101,6 +104,13 @@
 | `iridium_ore` | `obsidian_golem` | 100% | 3–5 | 150g |
 | `diamond` | `obsidian_golem` | 100% | 2–3 | 450g |
 | `iridium_band` | `obsidian_golem` | 35% | 1–1 | 950g |
+| `goblin_tooth` | `goblin_scout` | 100% | 1–1 | 55g |
+| `iron_ore` | `goblin_scout` | 35% | 1–2 | 30g |
+| `goblin_tooth` | `goblin_raider` | 100% | 1–2 | 55g |
+| `gold_ore` | `goblin_raider` | 40% | 1–2 | 60g |
+| `goblin_banner` | `goblin_chief` | 100% | 1–1 | 380g |
+| `gold_ore` | `goblin_chief` | 100% | 2–4 | 60g |
+| `diamond` | `goblin_chief` | 40% | 1–1 | 450g |
 
 ## ຫຍ້າພິດ (ໃນປ່າ)
 

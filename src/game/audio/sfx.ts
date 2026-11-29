@@ -56,6 +56,8 @@ export const SOUNDS = {
     thud: { vary: true, layers: [tone('triangle', 180, 0.1, 0.35, { to: 70 }), noise('lowpass', 1400, 0.08, 0.35)] },
     hiss: { vary: true, layers: [noise('highpass', 4000, 0.3, 0.16), noise('bandpass', 6000, 0.25, 0.12, { q: 2, at: 0.05 })] },
     growl: { vary: true, layers: [tone('sawtooth', 110, 0.35, 0.12, { to: 70 }), noise('lowpass', 500, 0.3, 0.25)] },
+    horn: { layers: [tone('sawtooth', 146, 0.55, 0.14, { to: 138 }), tone('triangle', 220, 0.55, 0.1, { to: 207 }), tone('sawtooth', 146, 0.7, 0.16, { at: 0.45, to: 110 })] },
+    clang: { vary: true, layers: [tone('square', 920, 0.06, 0.09, { to: 520 }), noise('highpass', 2600, 0.09, 0.22)] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

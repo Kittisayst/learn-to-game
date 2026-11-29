@@ -134,6 +134,8 @@ export const ITEMS = {
     diamond:      { id: 'diamond',      name: 'Diamond',      kind: 'produce', color: 0x7ce6ff, useMs: 200, sellPrice: 450 },
     slime_gel:    { id: 'slime_gel',    name: 'Slime Gel',    kind: 'produce', color: 0x4ad66d, useMs: 200, sellPrice: 35 },
     bat_wing:     { id: 'bat_wing',     name: 'Bat Wing',     kind: 'produce', color: 0x5c4f73, useMs: 200, sellPrice: 55 },
+    goblin_tooth: { id: 'goblin_tooth', name: 'Goblin Tooth', kind: 'produce', color: 0xe6dcc5, useMs: 200, sellPrice: 55 },
+    goblin_banner:{ id: 'goblin_banner',name: 'Goblin Banner',kind: 'produce', color: 0xc93b3b, useMs: 200, sellPrice: 380 },
     arrow:        { id: 'arrow',        name: 'Arrow',        kind: 'produce', color: 0xd08850, useMs: 150, buyPrice: 8, sellPrice: 4 },
 
     // wild forageables (state/forage.ts)

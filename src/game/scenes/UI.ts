@@ -3,6 +3,7 @@ import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { DAY_END_MINUTES, DAY_START_MINUTES, GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { debugStore } from '../debug/debugStore';
+import type { RaidHudState } from '../guards/raid';
 import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
@@ -48,6 +49,10 @@ export class UI extends Scene
     private bossBar: GameObjects.Graphics;
     private bossLabel: GameObjects.Text;
     private bossHpText: GameObjects.Text;
+    private raidBar: GameObjects.Graphics;
+    private raidText: GameObjects.Text;
+    private bossVisible = false;
+    private lastRaid: RaidHudState | null = null;
 
     constructor ()
     {
@@ -95,13 +100,63 @@ export class UI extends Scene
             .setOrigin(0.5, 0.5)
             .setVisible(false);
 
+        this.raidBar = this.add.graphics();
+        this.raidText = this.add.text(GAME_WIDTH / 2, 24, '', { ...TEXT_STYLE, fontSize: 13, color: '#ffe484' })
+            .setOrigin(0.5, 0.5)
+            .setVisible(false);
+
+        const drawRaid = () =>
+        {
+            this.raidBar.clear();
+            const info = this.lastRaid;
+            if (!info || info.status === 'idle')
+            {
+                this.raidText.setVisible(false);
+                return;
+            }
+            const y = this.bossVisible ? 68 : 24;
+            let text = '';
+            let fill = 0x5c1824;
+            let border = 0xff6b6b;
+            let color = '#ffd6d6';
+            if (info.status === 'warning')
+            {
+                text = '⚠  BLOOD NIGHT  ·  Goblin Raid Tonight at 19:00';
+                fill = 0x4d2a16;
+                border = 0xf2c94c;
+                color = '#ffe9a3';
+            }
+            else if (info.status === 'active')
+            {
+                text = `⚔  GOBLIN RAID  ·  Wave ${info.wave}/${info.totalWaves}  ·  ${info.remaining} Left`;
+                fill = 0x6b1420;
+                border = 0xff7a6b;
+                color = '#ffffff';
+            }
+            else
+            {
+                text = '🏆  VILLAGE DEFENDED!  Goblin Raid Repelled';
+                fill = 0x265934;
+                border = 0xffe066;
+                color = '#ffe9a3';
+            }
+            this.raidText.setText(text).setColor(color).setPosition(GAME_WIDTH / 2, y).setVisible(true);
+            const w = Math.max(260, this.raidText.width + 28);
+            const h = 24;
+            const x = (GAME_WIDTH - w) / 2;
+            this.raidBar.fillStyle(fill, 0.92).fillRoundedRect(x, y - h / 2, w, h, 6);
+            this.raidBar.lineStyle(2, border, 0.95).strokeRoundedRect(x, y - h / 2, w, h, 6);
+        };
+
         const onBoss = (info: { name: string; hp: number; max: number } | null) =>
         {
             this.bossBar.clear();
+            this.bossVisible = !!info;
             if (!info)
             {
                 this.bossLabel.setVisible(false);
                 this.bossHpText.setVisible(false);
+                drawRaid();
                 return;
             }
             const w = 360;
@@ -116,8 +171,15 @@ export class UI extends Scene
             this.bossBar.fillStyle(0xff8a7a, 0.45).fillRect(x, y, Math.round(w * pct), 4);
             this.bossLabel.setText(`★  ${info.name.toUpperCase()}  ★`).setVisible(true);
             this.bossHpText.setText(`${info.hp} / ${info.max}`).setVisible(true);
+            drawRaid();
+        };
+        const onRaid = (info: RaidHudState | null) =>
+        {
+            this.lastRaid = info;
+            drawRaid();
         };
         EventBus.on(GameEvent.Boss, onBoss);
+        EventBus.on(GameEvent.Raid, onRaid);
 
         const onToast = (text: string) =>
         {
@@ -168,6 +230,7 @@ export class UI extends Scene
             EventBus.off(GameEvent.Struck, onStruck);
             EventBus.off(GameEvent.Dodged, onDodged);
             EventBus.off(GameEvent.Boss, onBoss);
+            EventBus.off(GameEvent.Raid, onRaid);
             unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });
