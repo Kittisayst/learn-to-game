@@ -15,6 +15,7 @@ import { seasonFor } from '../state/seasons';
 import { energy } from '../state/energy';
 import { gates } from '../state/gates';
 import { hotbar } from '../state/hotbar';
+import { house } from '../state/house';
 import { livestock, MAX_BARN_ANIMALS, MAX_HAY } from '../state/livestock';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
@@ -51,7 +52,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'livestock', 'barn_feed', 'barn_info', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'cheese_press', 'loom', 'forage', 'berry', 'quests', 'library']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'livestock', 'barn_feed', 'barn_info', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'cheese_press', 'loom', 'forage', 'berry', 'quests', 'library', 'kitchen']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'barn', 'general_store', 'blacksmith', 'carpenter', 'cabin'];
@@ -298,8 +299,9 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'barn' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'quests' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'barn' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'quests' | 'kitchen' | null
     {
+        if (this.level.stoveAt(tx, ty)) { return 'kitchen'; }
         const thing = placed.at(this.level.name, tx, ty)?.item;
         if (thing === 'campfire') { return 'campfire'; }
         if (thing === 'workbench') { return 'workbench'; }
@@ -386,6 +388,12 @@ export class ActionSystem
             this.hooks.openQuests();
             return;
         }
+        if (kind === 'kitchen')
+        {
+            const msg = this.openKitchen();
+            if (msg) { this.toast(msg); }
+            return;
+        }
         if (kind === 'shop' || kind === 'smith')
         {
             const closed = this.visit(kind, tx, ty);
@@ -394,6 +402,19 @@ export class ActionSystem
         }
         sfx.play('ship');
         this.hooks.openChest(tx, ty);
+    }
+
+    /** Open the indoor kitchen stove (free cooking once Farmhouse Lv 2 is unlocked). */
+    private openKitchen (): string | undefined
+    {
+        if (!house.upgraded)
+        {
+            sfx.play('deny');
+            return 'Upgrade your house with Boun (Carpenter) to unlock the Indoor Kitchen!';
+        }
+        sfx.play('select');
+        this.hooks.openCooking();
+        return undefined;
     }
 
     /** Go into the shop or smithy at a tile. Returns why not, if the door is locked. */
@@ -776,6 +797,7 @@ export class ActionSystem
             case 'loom': this.hooks.openLoom(); break;
             case 'quests': this.hooks.openQuests(); break;
             case 'library': this.hooks.openLibrary(); break;
+            case 'kitchen': return this.openKitchen();
             case 'berry':
             {
                 const count = 1 + (Math.random() < 0.45 ? 1 : 0);
@@ -1081,7 +1103,7 @@ export class ActionSystem
         const held = hotbar.selectedItem();
 
         return resolveAction(held, {
-            ownBed: this.level.name === HOME_MAP,
+            ownBed: this.level.name === HOME_MAP || this.level.name === 'house_lv2',
             placed: thing
                 ? { item: thing.item, name: getItem(thing.item)!.name, empty: !thing.contents?.some(Boolean) }
                 : null,
@@ -1099,6 +1121,7 @@ export class ActionSystem
             service: this.serviceAt(tx, ty),
             forage: this.hooks.forage.at(tx, ty),
             bookshelf: this.level.bookshelfAt(tx, ty),
+            stove: this.level.stoveAt(tx, ty),
             berryBush: info?.objects === 'berry_bush'
                 ? { ripe: berries.isRipe(this.level.name, tx, ty, clock.day), daysLeft: berries.daysLeft(this.level.name, tx, ty, clock.day) }
                 : null,

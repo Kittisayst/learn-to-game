@@ -15,4 +15,6 @@ export const COOKING: Recipe[] = [
     { item: 'boar_stew', makes: 1, needs: { boar_meat: 1, potato: 1, tomato: 1 } },
     { item: 'seafood_platter', makes: 1, needs: { snapper: 1, tuna: 1 } },
     { item: 'lobster_bisque', makes: 1, needs: { lobster: 1, milk: 1 } },
+    { item: 'golden_cheese_tart', makes: 1, needs: { cheese: 1, egg: 1, honey: 1 } },
+    { item: 'royal_feast', makes: 1, needs: { boar_meat: 1, lobster: 1, cheese: 1 } },
 ];

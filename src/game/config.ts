@@ -117,6 +117,10 @@ export const TextureKey = {
     CheesePress: 'cheese-press',
     /** Wooden spinning loom artisan machine (22x24, anchored at foot). */
     Loom: 'loom',
+    /** Wooden village arrow watchtower (26x36, anchored at foot). */
+    Watchtower: 'watchtower',
+    /** Sharpened timber spike barricade (24x20, anchored at foot). */
+    SpikeBarricade: 'spike-barricade',
     /** Timber-framed mine cave entrance archway (40x32, anchored at foot). */
     MineEntrance: 'mine-entrance',
     /** Village wooden quest notice board with roof and pinned flyers (36x36, anchored at foot). */

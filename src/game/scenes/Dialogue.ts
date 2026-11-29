@@ -1,12 +1,15 @@
 import { GameObjects, Scene } from 'phaser';
+import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
+import { GameEvent, GAME_WIDTH, SceneKey, TextureKey } from '../config';
+import { claimHeartEvent, pendingHeartEvent, type HeartEventDef } from '../dialogue/heartEvents';
 import { dialogueFor, line } from '../dialogue/library';
 import { Conversation } from '../dialogue/runner';
 import { worldFor } from '../dialogue/world';
 import { isOpen, NPC_SHOP, OPENING, type ShopId } from '../items/shops';
 import { getNpc } from '../npcs/npcs';
 import { clock } from '../state/clock';
+import { house, HOUSE_UPGRADE_COST } from '../state/house';
 import { MAX_FRIENDSHIP, social } from '../state/social';
 import type { Game } from './Game';
 
@@ -32,6 +35,9 @@ export class Dialogue extends Scene
     private full = '';
     private shown = 0;
     private typing = 0;
+    private heartEvent: HeartEventDef | null = null;
+    private heartIndex = 0;
+    private houseBtn: GameObjects.Text | null = null;
 
     constructor ()
     {
@@ -42,6 +48,9 @@ export class Dialogue extends Scene
     {
         this.npc = data.npc;
         this.options = [];
+        this.heartEvent = null;
+        this.heartIndex = 0;
+        this.houseBtn = null;
     }
 
     create ()
@@ -49,14 +58,23 @@ export class Dialogue extends Scene
         const graph = dialogueFor(this.npc);
         if (!graph) { this.close(); return; }
 
+        this.heartEvent = pendingHeartEvent(this.npc);
+        const isHeart = !!this.heartEvent;
+
         const npcDef = getNpc(this.npc);
         const g = this.add.graphics();
-        g.fillStyle(0x522a11, 1).fillRoundedRect(BOX.x - 5, BOX.y - 5, BOX.width + 10, BOX.height + 10, 10);
-        g.fillStyle(0xc9823c, 1).fillRoundedRect(BOX.x - 3, BOX.y - 3, BOX.width + 6, BOX.height + 6, 8);
+        g.fillStyle(isHeart ? 0x6b3a12 : 0x522a11, 1).fillRoundedRect(BOX.x - 5, BOX.y - 5, BOX.width + 10, BOX.height + 10, 10);
+        g.fillStyle(isHeart ? 0xffe066 : 0xc9823c, 1).fillRoundedRect(BOX.x - 3, BOX.y - 3, BOX.width + 6, BOX.height + 6, 8);
         g.fillStyle(0x211916, 0.97).fillRoundedRect(BOX.x, BOX.y, BOX.width, BOX.height, 6);
         this.add.image(BOX.x + 72, BOX.y + 98, TextureKey.Npcs, `${this.npc}_down`).setScale(5);
         this.add.text(TEXT_X, BOX.y + 12, npcDef?.name ?? this.npc, { ...TEXT_STYLE, fontSize: 20, color: '#f6cb67' });
-        if (npcDef?.title)
+        if (this.heartEvent)
+        {
+            this.add.text(TEXT_X, BOX.y + 35, `♥ HEART EVENT (${this.heartEvent.hearts}♥)  ·  ${this.heartEvent.title}`, {
+                ...TEXT_STYLE, fontSize: 13, fontStyle: 'bold', color: '#ff9ec2',
+            });
+        }
+        else if (npcDef?.title)
         {
             this.add.text(TEXT_X, BOX.y + 35, npcDef.title, { ...TEXT_STYLE, fontSize: 12, color: '#c8b094' });
         }
@@ -65,7 +83,7 @@ export class Dialogue extends Scene
 
         // If this villager runs a specialty shop, offer a quick [S] Open Shop button right in dialogue!
         const shopId = NPC_SHOP[this.npc];
-        if (shopId)
+        if (shopId && !this.heartEvent)
         {
             const open = isOpen(clock.minutes);
             const label = open ? '[S] Open Shop' : `Closed (${OPENING.from / 60}:00-${OPENING.to / 60}:00)`;
@@ -86,7 +104,31 @@ export class Dialogue extends Scene
             }
         }
 
-        this.body = this.add.text(TEXT_X, BOX.y + 56, '', {
+        // Boun (Carpenter) also offers Farmhouse Lv 2 expansion (unlocks Indoor Kitchen!)
+        if (this.npc === 'boun' && !this.heartEvent)
+        {
+            const done = house.upgraded;
+            const label = done
+                ? '✓ House Lv 2'
+                : `[U] Upgrade House (${HOUSE_UPGRADE_COST.money}g, 40 Wood, 15 Stone)`;
+            this.houseBtn = this.add.text(BOX.x + BOX.width - 16, BOX.y + 44, label, {
+                ...TEXT_STYLE,
+                fontSize: 12,
+                fontStyle: 'bold',
+                color: done ? '#a8ff9e' : '#ffffff',
+                backgroundColor: done ? '#285936' : '#3c6e8f',
+                padding: { x: 9, y: 3 },
+            }).setOrigin(1, 0);
+            if (!done)
+            {
+                this.houseBtn.setInteractive({ useHandCursor: true })
+                    .on('pointerover', () => this.houseBtn?.setBackgroundColor('#528db5'))
+                    .on('pointerout', () => this.houseBtn?.setBackgroundColor('#3c6e8f'))
+                    .on('pointerdown', () => this.upgradeHouse());
+            }
+        }
+
+        this.body = this.add.text(TEXT_X, BOX.y + 68, '', {
             ...TEXT_STYLE, fontSize: 17, wordWrap: { width: BOX.width - 170 }
         });
         this.more = this.add.text(BOX.x + BOX.width - 16, BOX.y + BOX.height - 12, '▼', { ...TEXT_STYLE, fontSize: 14 })
@@ -101,15 +143,20 @@ export class Dialogue extends Scene
             if (event.repeat) { return; }
 
             if (event.key === 'Escape') { this.close(); return; }
-            if (event.key.toLowerCase() === 's')
+            if (event.key.toLowerCase() === 's' && !this.heartEvent)
             {
                 const shopId = NPC_SHOP[this.npc];
                 if (shopId && isOpen(clock.minutes)) { this.openNpcShop(shopId); return; }
             }
+            if (event.key.toLowerCase() === 'u' && this.npc === 'boun' && !this.heartEvent && !house.upgraded)
+            {
+                this.upgradeHouse();
+                return;
+            }
             if (event.key === ' ' || event.key === 'Enter' || event.key.toLowerCase() === 'e') { this.advance(); return; }
 
             const index = Number(event.key) - 1;
-            if (this.shown >= this.full.length && this.options[index]) { this.choose(index); }
+            if (!this.heartEvent && this.shown >= this.full.length && this.options[index]) { this.choose(index); }
         });
 
         this.talk = new Conversation(graph, worldFor(this.npc));
@@ -131,28 +178,51 @@ export class Dialogue extends Scene
         if (this.shown >= this.full.length) { this.finishLine(); }
     }
 
-    /** Show the conversation's current line, or leave if there isn't one. */
+    /** Show the conversation's current line (or active Heart Event line), or leave if done. */
     private present ()
     {
-        const view = this.talk.view;
-        if (!view) { this.close(); return; }
-
         this.options.forEach(o => o.destroy());
         this.options = [];
         this.more.setVisible(false);
+
+        const points = Math.round(social.friendship(this.npc) / 2);
+        this.hearts.setText('♥'.repeat(points) + '♡'.repeat(MAX_FRIENDSHIP / 2 - points));
+
+        if (this.heartEvent)
+        {
+            if (this.heartIndex >= this.heartEvent.lines.length)
+            {
+                const reward = claimHeartEvent(this.heartEvent);
+                sfx.play('levelup');
+                const who = getNpc(this.npc)?.name ?? this.npc;
+                EventBus.emit(GameEvent.Toast, `♥ ${who}: ${this.heartEvent.title}${reward ? ` (${reward})` : ''}`);
+                this.close();
+                return;
+            }
+            this.full = this.heartEvent.lines[this.heartIndex];
+            this.shown = 0;
+            this.typing = 0;
+            this.body.setText('');
+            return;
+        }
+
+        const view = this.talk.view;
+        if (!view) { this.close(); return; }
 
         this.full = line(view.textId);
         this.shown = 0;
         this.typing = 0;
         this.body.setText('');
-
-        const points = Math.round(social.friendship(this.npc) / 2);
-        this.hearts.setText('♥'.repeat(points) + '♡'.repeat(MAX_FRIENDSHIP / 2 - points));
     }
 
     /** The line is fully typed: offer the choices, or a "continue" mark. */
     private finishLine ()
     {
+        if (this.heartEvent)
+        {
+            this.more.setVisible(true);
+            return;
+        }
         const view = this.talk.view;
         if (!view) { return; }
 
@@ -183,10 +253,29 @@ export class Dialogue extends Scene
             return;
         }
 
+        if (this.heartEvent)
+        {
+            this.heartIndex += 1;
+            this.present();
+            return;
+        }
+
         if (this.talk.view?.options.length === 0)
         {
             this.talk.advance();
             this.present();
+        }
+    }
+
+    private upgradeHouse ()
+    {
+        const res = house.upgrade();
+        sfx.play(res.ok ? 'levelup' : 'deny');
+        if (res.ok) { sfx.play('chop', 0.6); }
+        EventBus.emit(GameEvent.Toast, res.message);
+        if (res.ok && this.houseBtn)
+        {
+            this.houseBtn.setText('✓ House Lv 2').setColor('#a8ff9e').setBackgroundColor('#285936').disableInteractive();
         }
     }
 

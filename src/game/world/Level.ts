@@ -716,6 +716,19 @@ export class Level implements Grid
         return false;
     }
 
+    /** True if an indoor kitchen stove covers tile (tx, ty). */
+    stoveAt (tx: number, ty: number): boolean
+    {
+        for (const f of this.data.furniture)
+        {
+            if (f.type !== 'stove') { continue; }
+            const def = getFurniture(f.type);
+            if (!def) { continue; }
+            if (tx >= f.x && tx < f.x + def.w && ty >= f.y && ty < f.y + def.h) { return true; }
+        }
+        return false;
+    }
+
     /** If x,y shows the upper part of a shop stall, the stall tile below it. */
     stallFor (tx: number, ty: number): TilePoint | null
     {
@@ -896,7 +909,19 @@ export class Level implements Grid
         this.showWorkbench(tx, ty, tileName === 'workbench');
         this.showFurnace(tx, ty, tileName === 'furnace');
         this.showCauldron(tx, ty, tileName === 'cauldron');
-        this.showMachine(tx, ty, tileName === 'cheese_press' ? TextureKey.CheesePress : tileName === 'loom' ? TextureKey.Loom : null);
+        this.showMachine(
+            tx,
+            ty,
+            tileName === 'cheese_press'
+                ? TextureKey.CheesePress
+                : tileName === 'loom'
+                ? TextureKey.Loom
+                : tileName === 'watchtower'
+                ? TextureKey.Watchtower
+                : tileName === 'spike_barricade'
+                ? TextureKey.SpikeBarricade
+                : null
+        );
     }
 
     /** Light or put out the campfire standing on a tile. */
@@ -996,7 +1021,9 @@ export class Level implements Grid
 
         const { x, y } = this.tileCenter(tx, ty);
         const foot = (ty + 1) * TILE_SIZE;
-        const shadow = this.objectLayer.scene.add.ellipse(x + 1, foot - 2, 18, 6, 0x000000, 0.26)
+        const sw = texture === TextureKey.Watchtower ? 36 : texture === TextureKey.SpikeBarricade ? 26 : 18;
+        const sh = texture === TextureKey.Watchtower ? 10 : texture === TextureKey.SpikeBarricade ? 7 : 6;
+        const shadow = this.objectLayer.scene.add.ellipse(x + 1, foot - 2, sw, sh, 0x000000, 0.28)
             .setDepth(SHADOW_DEPTH);
         const sprite = this.objectLayer.scene.add.image(x, foot, texture)
             .setOrigin(0.5, 1)

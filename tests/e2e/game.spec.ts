@@ -1300,3 +1300,127 @@ test('village guards & goblin raid night: 2 day patrols with warning, 5 night to
 
     expect(errors).toEqual([]);
 });
+
+test('village defenses, guard armory, house lv2 indoor kitchen & villager heart events', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Open Thong's Blacksmith UI and upgrade Village Guards to Tier 1 (Iron Guard)
+    await page.evaluate(async () =>
+    {
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        wallet.earn(3000);
+        hotbar.add('iron_bar', 5);
+        hotbar.add('goblin_tooth', 4);
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Smith');
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Smith'));
+    await page.waitForTimeout(200);
+    await page.keyboard.press('9'); // Upgrade Village Guards to Iron Guard!
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: 'test-results/54-smith-guard-armory.png' });
+
+    const guardTier = await page.evaluate(async () =>
+    {
+        const { guardUpgrades } = await import('/src/game/state/guardUpgrades.ts');
+        return guardUpgrades.tier;
+    });
+    expect(guardTier).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // 2. Place Arrow Watchtower & Spike Barricade at Village East Gate during Goblin Raid Night (Day 3, 19:05)
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        const { placed } = await import('/src/game/state/placed.ts');
+        clock.restore(3, 19 * 60 + 5);
+        placed.add('village', 86, 9, 'watchtower');
+        placed.add('village', 87, 10, 'spike_barricade');
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(85.5 * 16, 11.5 * 16);
+    });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: 'test-results/55-village-watchtower-barricade.png' });
+
+    // 3. Upgrade Farmhouse to Lv 2 via house state, enter spacious house_lv2 & inspect Indoor Kitchen!
+    const houseLvl = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const { house } = await import('/src/game/state/house.ts');
+        hotbar.add('wood', 40);
+        hotbar.add('stone', 15);
+        house.upgrade();
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: house.mapName, spawn: 'door' });
+        return house.level;
+    });
+    expect(houseLvl).toBe(2);
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'house_lv2';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(6.5 * 16, 6.5 * 16);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/56-house-lv2-kitchen.png' });
+
+    // 4. Trigger Mali's 2-Heart Event in Dialogue, capture golden Heart Event UI, and verify Pumpkin Seeds gift!
+    await page.evaluate(async () =>
+    {
+        const { social } = await import('/src/game/state/social.ts');
+        social.addFriendship('mali', 4);
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string, d?: object) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Dialogue', { npc: 'mali' });
+        s.scene.pause();
+    });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Dialogue'));
+    await page.keyboard.press('Space'); // finish typing line 1 cleanly
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: 'test-results/57-villager-heart-event.png' });
+
+    // Advance through remaining Heart Event lines to claim reward
+    for (let i = 0; i < 4; i++)
+    {
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(100);
+    }
+
+    const heartGift = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        return hotbar.count('pumpkin_seeds');
+    });
+    expect(heartGift).toBe(4);
+
+    expect(errors).toEqual([]);
+});

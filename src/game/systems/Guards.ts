@@ -30,6 +30,7 @@ import {
 } from '../guards/raid';
 import { clock } from '../state/clock';
 import { growth } from '../state/growth';
+import { guardUpgrades } from '../state/guardUpgrades';
 import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
 import type { Beasts } from './Beasts';
@@ -140,8 +141,15 @@ export class Guards
         if (!actor || actor.state.mode === 'recover') { return; }
 
         const downed = hurtGuard(actor.state, damage);
+        if (downed) { actor.state.recoverMs = guardUpgrades.current.recoverMs; }
         actor.sprite.setTint(0xff8a7a);
-        this.scene.time.delayedCall(150, () => actor.sprite.active && actor.sprite.clearTint());
+        this.scene.time.delayedCall(150, () =>
+        {
+            if (!actor.sprite.active) { return; }
+            const tierTint = guardUpgrades.current.tint;
+            if (tierTint) { actor.sprite.setTint(tierTint); }
+            else { actor.sprite.clearTint(); }
+        });
         burst(this.scene, actor.state.x, actor.state.y - 10, [0xffb347, 0xd8e2f0], 6);
         sfx.play('clang', 0.65);
 
@@ -171,6 +179,15 @@ export class Guards
 
         for (const actor of this.actors.values())
         {
+            // Keep guard stats synced with any Guard Armory upgrade purchased at Thong's Blacksmith
+            const tier = guardUpgrades.current;
+            if (actor.state.maxHp !== tier.maxHp)
+            {
+                const gained = Math.max(0, tier.maxHp - actor.state.maxHp);
+                actor.state.maxHp = tier.maxHp;
+                if (actor.state.mode !== 'recover') { actor.state.hp = Math.min(tier.maxHp, actor.state.hp + gained); }
+                if (tier.tint) { actor.sprite.setTint(tier.tint); }
+            }
             const res = stepGuard(actor.state, actor.def, ctx, ms);
             if (res.alerted)
             {
@@ -184,7 +201,7 @@ export class Guards
             if (res.struckId)
             {
                 sfx.play('clang', 0.8);
-                this.beasts.strikeByGuard(res.struckId, GUARD_DAMAGE, { x: actor.state.x, y: actor.state.y });
+                this.beasts.strikeByGuard(res.struckId, tier.damage ?? GUARD_DAMAGE, { x: actor.state.x, y: actor.state.y });
             }
             this.draw(actor, ms);
         }
@@ -214,10 +231,14 @@ export class Guards
         wanted.forEach((def, idx) =>
         {
             if (this.actors.has(def.id)) { return; }
+            const tier = guardUpgrades.current;
             const state = createGuard(def, idx);
+            state.maxHp = tier.maxHp;
+            state.hp = tier.maxHp;
             const sprite = this.scene.add.image(state.x, state.y, TextureKey.Guards, 'guard_down')
                 .setOrigin(0.5, 0.9)
                 .setDepth(actorDepth(state.y));
+            if (tier.tint) { sprite.setTint(tier.tint); }
             const shadow = this.scene.add.image(state.x, state.y + 1, TextureKey.ShadowActor)
                 .setDepth(SHADOW_DEPTH);
             const torch = this.scene.add.image(state.x + 8, state.y - 10, TextureKey.Torch, 0)
@@ -360,7 +381,7 @@ export class Guards
         bar.clear().setDepth(actorDepth(state.y) + 0.000003);
         if (state.mode === 'recover')
         {
-            const pct = 1 - Math.max(0, state.recoverMs / GUARD_RECOVER_MS);
+            const pct = 1 - Math.max(0, state.recoverMs / (guardUpgrades.current.recoverMs || GUARD_RECOVER_MS));
             bar.fillStyle(0x2a1c26).fillRect(state.x - 10, state.y - 25, 20, 4);
             bar.fillStyle(0xf2c94c).fillRect(state.x - 9, state.y - 24, 18 * pct, 2);
         }

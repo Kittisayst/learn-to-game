@@ -39,6 +39,8 @@ export interface FarmTile
     forage?: { id: string; name: string } | null;
     /** A bookshelf the player can read (in the Town Library). */
     bookshelf?: boolean;
+    /** An indoor kitchen stove the player can cook on (unlocked with House Lv 2). */
+    stove?: boolean;
     /** A persistent wild berry bush standing on this tile. */
     berryBush?: { ripe: boolean; daysLeft: number } | null;
     water: boolean;
@@ -47,7 +49,7 @@ export interface FarmTile
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
     | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'livestock' | 'barn_feed' | 'barn_info'
     | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang'
-    | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'forage' | 'berry' | 'quests' | 'library';
+    | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'forage' | 'berry' | 'quests' | 'library' | 'kitchen';
 
 export interface Outcome
 {
@@ -111,6 +113,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     if (tile.objects === 'furnace' && !tile.placed) { return does('furnace', 'Furnace'); }
     if (tile.objects === 'cauldron' && !tile.placed) { return does('cauldron', 'Alchemy Cauldron'); }
     if (tile.bookshelf) { return does('library', 'Library Books'); }
+    if (tile.stove) { return does('kitchen', 'Kitchen Stove'); }
     if (tile.berryBush)
     {
         return tile.berryBush.ripe
@@ -154,6 +157,8 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
         if (thing.item === 'gate') { return does('gate', 'Gate'); }
         if (thing.item === 'sprinkler') { return nothing('The sprinkler waters its neighbours each morning'); }
         if (thing.item === 'quality_sprinkler') { return nothing('Waters all 8 surrounding tiles each morning'); }
+        if (thing.item === 'watchtower') { return nothing('Watchtower: automatically shoots arrows at nearby raiders'); }
+        if (thing.item === 'spike_barricade') { return nothing('Spike Barricade: blocks and deals 12 thorn damage to raiders'); }
     }
 
     if (tile.forage) { return does('forage', `Foraged ${tile.forage.name}`); }

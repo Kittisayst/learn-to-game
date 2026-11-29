@@ -92,6 +92,8 @@ export const ITEMS = {
     pumpkin_custard: { id: 'pumpkin_custard', name: 'Pumpkin Custard', kind: 'produce', color: 0xffd23e, useMs: 200, sellPrice: 590, energy: 100 },
     seafood_platter: { id: 'seafood_platter', name: 'Seafood Platter', kind: 'produce', color: 0xf4a261, useMs: 200, sellPrice: 340, energy: 95 },
     lobster_bisque:  { id: 'lobster_bisque',  name: 'Lobster Bisque',  kind: 'produce', color: 0xe76f51, useMs: 200, sellPrice: 380, energy: 100 },
+    golden_cheese_tart: { id: 'golden_cheese_tart', name: 'Golden Cheese Tart', kind: 'produce', color: 0xf6c94c, useMs: 200, sellPrice: 420, energy: 120 },
+    royal_feast:        { id: 'royal_feast',        name: 'Royal Feast',        kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 620, energy: 150 },
 
     // from beasts (beasts/species.ts); the meat is cooked first
     snake_skin:   { id: 'snake_skin',   name: 'Snake Skin',   kind: 'produce', color: 0x93c764, useMs: 200, buyPrice: 75, sellPrice: 40 },
@@ -120,6 +122,8 @@ export const ITEMS = {
     cauldron:     { id: 'cauldron',     name: 'Alchemy Cauldron', kind: 'placeable', color: 0x4ad66d, useMs: 150, tile: 'cauldron', buyPrice: 450 },
     cheese_press: { id: 'cheese_press', name: 'Cheese Press', kind: 'placeable', color: 0xf4c430, useMs: 150, tile: 'cheese_press', buyPrice: 420 },
     loom:         { id: 'loom',         name: 'Spinning Loom', kind: 'placeable', color: 0x9ad1ff, useMs: 150, tile: 'loom', buyPrice: 480 },
+    watchtower:      { id: 'watchtower',      name: 'Arrow Watchtower', kind: 'placeable', color: 0x8d5f3a, useMs: 180, tile: 'watchtower', sellPrice: 220 },
+    spike_barricade: { id: 'spike_barricade', name: 'Spike Barricade',  kind: 'placeable', color: 0x7a4e2d, useMs: 160, tile: 'spike_barricade', sellPrice: 95 },
 
     // mined ores, fuel, gems and smelted bars
     copper_ore:   { id: 'copper_ore',   name: 'Copper Ore',   kind: 'produce', color: 0xd08850, useMs: 200, sellPrice: 15 },

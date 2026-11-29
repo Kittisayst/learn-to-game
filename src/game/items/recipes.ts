@@ -28,6 +28,8 @@ export const RECIPES: Recipe[] = [
     { item: 'cauldron', makes: 1, needs: { iron_bar: 2, stone: 10, coal: 3 }, about: 'Brews herbs, mushrooms & berries into potions.' },
     { item: 'cheese_press', makes: 1, needs: { wood: 15, stone: 10, copper_bar: 1 }, about: 'Turns fresh milk into artisan cheese.' },
     { item: 'loom', makes: 1, needs: { wood: 20, fiber: 10, iron_bar: 1 }, about: 'Weaves soft wool into fine cloth.' },
+    { item: 'watchtower', makes: 1, needs: { wood: 12, iron_bar: 2, goblin_tooth: 2 }, about: 'Auto-fires arrows at nearby goblins & beasts (7-tile range).' },
+    { item: 'spike_barricade', makes: 1, needs: { wood: 8, iron_bar: 1, goblin_tooth: 1 }, about: 'Blocks raiders and reflects 12 thorn damage on contact.' },
     { item: 'lantern', makes: 1, needs: { copper_bar: 2, coal: 2 }, about: 'Bright light to carry in mines or place down.' },
     { item: 'iron_sword', makes: 1, needs: { iron_bar: 3, copper_bar: 2, wood: 2 }, about: 'Forged steel blade: fast and deadly.' },
     { item: 'iridium_sword', makes: 1, needs: { iridium_bar: 4, diamond: 1, wood: 2 }, about: 'Legendary abyssal blade (52 DMG).' },

@@ -18,6 +18,7 @@ import { gates } from '../state/gates';
 import { faintFine, healFrom, health, type Waking } from '../state/health';
 import { hives } from '../state/hives';
 import { hotbar } from '../state/hotbar';
+import { house } from '../state/house';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
 import { getItem } from '../items/items';
@@ -31,6 +32,7 @@ import { wallet } from '../state/wallet';
 import { weather } from '../state/weather';
 import { ActionSystem } from '../systems/ActionSystem';
 import { Critters } from '../systems/Critters';
+import { Defenses } from '../systems/Defenses';
 import { Drops } from '../systems/Drops';
 import { Dodging } from '../systems/Dodging';
 import { Fishing } from '../systems/Fishing';
@@ -93,6 +95,7 @@ export class Game extends Scene
     private seasons: Seasons;
     private beasts: Beasts;
     private guards: Guards;
+    private defenses: Defenses;
     private combat: Combat;
     private wilds: Wilds;
     private bed: Bed;
@@ -240,6 +243,7 @@ export class Game extends Scene
         this.net = new NetCatching(this, this.level, this.player, this.critters);
         this.beasts = new Beasts(this, this.level, this.player, (damage, from) => this.hurt(damage, from));
         this.guards = new Guards(this, this.level, this.player, this.beasts);
+        this.defenses = new Defenses(this, this.level, this.beasts);
         this.beasts.setDefenders(() => this.guards.defenders(), (id, dmg, from) => this.guards.hurtGuard(id, dmg, from));
         this.lighting.setExtraLights(() => this.guards.lights());
         this.combat = new Combat(this, this.level, this.player, this.beasts);
@@ -720,6 +724,7 @@ export class Game extends Scene
         {
             this.drops.update(delta, time);
             this.guards.update(delta);
+            this.defenses.update(delta);
             this.beasts.update(delta);
             this.combat.update(delta);
             this.wilds.update(delta);
@@ -786,7 +791,8 @@ export class Game extends Scene
         const camera = this.cameras.main;
         camera.once('camerafadeoutcomplete', () =>
         {
-            this.scene.restart({ map: warp.to, spawn: warp.spawn } satisfies GameSceneData);
+            const dest = warp.to === HOME_MAP ? house.mapName : warp.to;
+            this.scene.restart({ map: dest, spawn: warp.spawn } satisfies GameSceneData);
         });
         camera.fade(FADE_MS, 0, 0, 0, true); // force: a fade-in may still be running
     }
@@ -838,7 +844,7 @@ export class Game extends Scene
             {
                 const what = how === 'faint' ? `You fainted and lost ${fine}g` : 'You passed out';
                 const toast = `${what}... Day ${clock.day}${earned}`;
-                this.scene.restart({ map: HOME_MAP, spawn: 'bed', toast, inBed: true } satisfies GameSceneData);
+                this.scene.restart({ map: house.mapName, spawn: 'bed', toast, inBed: true } satisfies GameSceneData);
                 return;
             }
 

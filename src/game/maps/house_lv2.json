@@ -1,0 +1,68 @@
+{
+  "layers": {
+    "ground": [
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwww"
+    ],
+    "objects": [
+      "111111111111111111111111",
+      "222222222222222222222222",
+      "333333333333333333333333",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "[......................]",
+      "___________D____________"
+    ]
+  },
+  "furniture": [
+    { "type": "window", "x": 4, "y": 0 },
+    { "type": "painting", "x": 7, "y": 1 },
+    { "type": "clock", "x": 12, "y": 1 },
+    { "type": "window", "x": 15, "y": 0 },
+    { "type": "window", "x": 20, "y": 0 },
+    { "type": "stove", "x": 1, "y": 3 },
+    { "type": "counter", "x": 2, "y": 3 },
+    { "type": "counter", "x": 4, "y": 3 },
+    { "type": "fireplace", "x": 10, "y": 3 },
+    { "type": "dresser", "x": 15, "y": 3 },
+    { "type": "bed_red", "x": 20, "y": 3 },
+    { "type": "chair", "x": 2, "y": 7 },
+    { "type": "table", "x": 3, "y": 7 },
+    { "type": "chair", "x": 5, "y": 7 },
+    { "type": "rug_red", "x": 9, "y": 7 },
+    { "type": "bookshelf", "x": 19, "y": 9 },
+    { "type": "bookshelf", "x": 21, "y": 9 },
+    { "type": "plant_big", "x": 1, "y": 12 },
+    { "type": "plant_big", "x": 22, "y": 12 },
+    { "type": "flower_pot", "x": 7, "y": 12 },
+    { "type": "flower_pot", "x": 15, "y": 12 },
+    { "type": "mat", "x": 11, "y": 13 }
+  ],
+  "spawns": {
+    "default": { "x": 11, "y": 13 },
+    "door": { "x": 11, "y": 13 },
+    "bed": { "x": 19, "y": 4 }
+  },
+  "warps": [{ "x": 11, "y": 14, "to": "farm", "spawn": "house_door" }]
+}
