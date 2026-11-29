@@ -2,6 +2,7 @@ import { AUTO, Game, Scale } from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from './config';
 import { Book } from './scenes/Book';
 import { Character } from './scenes/Character';
+import { Controls } from './scenes/Controls';
 import { Crafting } from './scenes/Crafting';
 import { Dialogue } from './scenes/Dialogue';
 import { Game as MainGame } from './scenes/Game';
@@ -13,6 +14,7 @@ import { Quests } from './scenes/Quests';
 import { Shop } from './scenes/Shop';
 import { Smith } from './scenes/Smith';
 import { UI } from './scenes/UI';
+import { WorldMap } from './scenes/WorldMap';
 
 //  Find out more information about the Game Config at:
 //  https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
@@ -44,6 +46,8 @@ const config: Phaser.Types.Core.GameConfig = {
         Shop,
         Smith,
         Quests,
+        WorldMap,
+        Controls,
         Book,
         Dialogue,
         Inventory,

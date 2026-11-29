@@ -42,6 +42,7 @@ import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
 import { NetCatching } from '../systems/NetCatching';
 import { Rain } from '../systems/Rain';
+import { Seasons } from '../systems/Seasons';
 import { InputController } from '../systems/InputController';
 import { findPath } from '../systems/Pathfinder';
 import { FACING_VECTORS, facingFromVector } from '../systems/Targeting';
@@ -84,6 +85,7 @@ export class Game extends Scene
     private critters: Critters;
     private net: NetCatching;
     private rain: Rain;
+    private seasons: Seasons;
     private beasts: Beasts;
     private combat: Combat;
     private wilds: Wilds;
@@ -217,6 +219,7 @@ export class Game extends Scene
         new HeldItem(this, this.player, () => this.busy || this.fishing.active || this.bed.occupied);
         this.lighting = new Lighting(this, this.level, this.player);
         this.rain = new Rain(this, this.level);
+        this.seasons = new Seasons(this, this.level);
         this.critters = new Critters(this, this.level);
         this.net = new NetCatching(this, this.level, this.player, this.critters);
         this.beasts = new Beasts(this, this.level, this.player, (damage, from) => this.hurt(damage, from));
@@ -237,8 +240,8 @@ export class Game extends Scene
             this.scene.pause();
         });
 
-        // I: backpack, C: crafting, J: collection book, P: the character's level and stats.
-        const menus = [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book], ['P', SceneKey.Character]] as const;
+        // I: backpack, C: crafting, J: collection book, P: stats, M: world map, H: controls.
+        const menus = [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book], ['P', SceneKey.Character], ['M', SceneKey.Map], ['H', SceneKey.Controls]] as const;
         for (const [key, menu] of menus)
         {
             this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) =>
@@ -328,6 +331,8 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Shop);
             this.scene.stop(SceneKey.Smith);
             this.scene.stop(SceneKey.Quests);
+            this.scene.stop(SceneKey.Map);
+            this.scene.stop(SceneKey.Controls);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Character);
             this.scene.stop(SceneKey.Dialogue);
@@ -384,6 +389,8 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Inventory);
             this.scene.stop(SceneKey.Smith);
             this.scene.stop(SceneKey.Quests);
+            this.scene.stop(SceneKey.Map);
+            this.scene.stop(SceneKey.Controls);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Crafting);
             this.scene.stop(SceneKey.Character);
@@ -415,6 +422,12 @@ export class Game extends Scene
                 if (x !== undefined) { placed.relocate(this.mapName, thing, { x, y }); break; }
             }
         }
+    }
+
+    /** Unpicked wild forageables on the current map (used by WorldMap radar). */
+    forageSpots (): { x: number; y: number; item: string }[]
+    {
+        return this.forage?.positions() ?? [];
     }
 
     private eat ()
@@ -668,6 +681,7 @@ export class Game extends Scene
         this.hens.update(delta);
         this.fishing.update(delta);
         this.lighting.update(time);
+        this.seasons.update(delta);
         this.rain.update(delta);
         // The player first: creature sounds are heard from there.
         const { x, y } = this.player;

@@ -1,24 +1,31 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
+import { DAY_END_MINUTES, DAY_START_MINUTES, GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
+import { debugStore } from '../debug/debugStore';
 import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
 import { energy } from '../state/energy';
-import { healFrom, health } from '../state/health';
+import { health } from '../state/health';
 import { hotbar } from '../state/hotbar';
-import { BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
+import { BAR_WIDTH, BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
+import { progress } from '../state/progress';
+import { seasonFor, seasonLabel } from '../state/seasons';
 import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
 import { weather } from '../state/weather';
+import { ProgressHud } from '../systems/ProgressHud';
 import { isNight } from '../world/daylight';
 import type { Game } from './Game';
-import { progress } from '../state/progress';
-import { ProgressHud } from '../systems/ProgressHud';
 
 const TEXT_STYLE = { fontFamily: 'Arial', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
+const WOOD_DARK = 0x5a2f12;
+const WOOD_MID = 0xd68c45;
+const WOOD_LIGHT = 0xebaf68;
+const PARCHMENT = 0xf7d8a6;
+const PARCHMENT_BORDER = 0xb97b42;
 
-/** HUD overlay. Runs in parallel with the Game scene and has its own camera. */
+/** Stardew-inspired HUD overlay. Runs in parallel with the Game scene on its own screen camera. */
 export class UI extends Scene
 {
     private info: GameObjects.Text;
@@ -26,11 +33,12 @@ export class UI extends Scene
     private slotGraphics: GameObjects.Graphics;
     private icons: GameObjects.Image[] = [];
     private counts: GameObjects.Text[] = [];
+    private dialGfx: GameObjects.Graphics;
     private calendar: GameObjects.Text;
+    private timeText: GameObjects.Text;
     private money: GameObjects.Text;
     private forecast: GameObjects.Text;
     private buffLabel: GameObjects.Text;
-    private sunMoon: GameObjects.Graphics;
     private energyBar: GameObjects.Graphics;
     private energyText: GameObjects.Text;
     private healthText: GameObjects.Text;
@@ -48,44 +56,42 @@ export class UI extends Scene
 
     create ()
     {
-        this.add.text(12, 10, 'Click: walk  Right-click: use  E: use  Q/Tab: lock  Space: dodge  F: eat  Shift: sneak  I: bag  C: craft  J: book  P: stats  ESC: pause', {
-            ...TEXT_STYLE, fontSize: 14
-        });
+        // Debug telemetry (hidden unless a debug visual toggle is enabled in F2 panel).
+        this.info = this.add.text(12, 54, '', {
+            fontFamily: 'monospace', fontSize: 12, color: '#9ad1ff',
+            stroke: '#000000', strokeThickness: 3,
+        }).setVisible(false);
 
-        this.info = this.add.text(12, 32, '', {
-            fontFamily: 'monospace', fontSize: 14, color: '#9ad1ff',
-            stroke: '#000000', strokeThickness: 3
-        });
+        this.createClockPanel();
+        this.createQuickButtons();
 
-        this.calendar = this.add.text(GAME_WIDTH - 12, 32, '', { ...TEXT_STYLE, fontSize: 20, color: '#ffe066' })
+        this.forecast = this.add.text(GAME_WIDTH - 14, 152, '', { ...TEXT_STYLE, fontSize: 12, color: '#cfe0ff' })
             .setOrigin(1, 0);
-        this.sunMoon = this.add.graphics();
-        this.forecast = this.add.text(GAME_WIDTH - 12, 84, '', { ...TEXT_STYLE, fontSize: 14, color: '#bcd4ff' })
+        this.buffLabel = this.add.text(GAME_WIDTH - 14, 170, '', { ...TEXT_STYLE, fontSize: 12, color: '#74d6ff' })
             .setOrigin(1, 0);
-        this.buffLabel = this.add.text(GAME_WIDTH - 12, 104, '', { ...TEXT_STYLE, fontSize: 13, color: '#74d6ff' })
-            .setOrigin(1, 0);
+
         this.energyBar = this.add.graphics();
-        this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
-        this.healthText = this.add.text(GAME_WIDTH - 50, GAME_HEIGHT - 150, '', { ...TEXT_STYLE, fontSize: 13 }).setOrigin(0.5, 1);
-        for (const [x, label] of [[GAME_WIDTH - 50, 'HP'], [GAME_WIDTH - 24, 'EN']] as const)
+        this.healthText = this.add.text(GAME_WIDTH - 56, GAME_HEIGHT - 16, '', { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 }).setOrigin(0.5, 1);
+        this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 16, '', { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 }).setOrigin(0.5, 1);
+        for (const [x, label, col] of [[GAME_WIDTH - 56, 'H', '#ff6b6b'], [GAME_WIDTH - 24, 'E', '#8ce06c']] as const)
         {
-            this.add.text(x, GAME_HEIGHT - 168, label, { ...TEXT_STYLE, fontSize: 11 }).setOrigin(0.5, 1);
+            this.add.text(x, GAME_HEIGHT - 163, label, {
+                fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: col, stroke: '#3a1b08', strokeThickness: 3,
+            }).setOrigin(0.5);
         }
-        this.money = this.add.text(GAME_WIDTH - 12, 58, '', { ...TEXT_STYLE, fontSize: 18 })
-            .setOrigin(1, 0);
 
         this.selected = hotbar.selected;
         this.createHotbar();
 
-        this.toast = this.add.text(GAME_WIDTH / 2, BAR_Y - 40, '', { ...TEXT_STYLE, fontSize: 16 })
+        this.toast = this.add.text(GAME_WIDTH / 2, BAR_Y - 40, '', { ...TEXT_STYLE, fontSize: 15 })
             .setOrigin(0.5)
             .setAlpha(0);
 
         this.bossBar = this.add.graphics();
-        this.bossLabel = this.add.text(GAME_WIDTH / 2, 46, '', { ...TEXT_STYLE, fontSize: 15, color: '#ffe066' })
+        this.bossLabel = this.add.text(GAME_WIDTH / 2, 28, '', { ...TEXT_STYLE, fontSize: 15, color: '#ffe066' })
             .setOrigin(0.5, 1)
             .setVisible(false);
-        this.bossHpText = this.add.text(GAME_WIDTH / 2, 57, '', { ...TEXT_STYLE, fontSize: 12 })
+        this.bossHpText = this.add.text(GAME_WIDTH / 2, 39, '', { ...TEXT_STYLE, fontSize: 12 })
             .setOrigin(0.5, 0.5)
             .setVisible(false);
 
@@ -101,10 +107,10 @@ export class UI extends Scene
             const w = 360;
             const h = 16;
             const x = (GAME_WIDTH - w) / 2;
-            const y = 49;
+            const y = 31;
             const pct = Math.max(0, Math.min(1, info.hp / info.max));
-            this.bossBar.fillStyle(0x14161f, 0.9).fillRoundedRect(x - 3, y - 3, w + 6, h + 6, 5);
-            this.bossBar.lineStyle(2, 0xffe066, 0.95).strokeRoundedRect(x - 3, y - 3, w + 6, h + 6, 5);
+            this.bossBar.fillStyle(WOOD_DARK, 0.95).fillRoundedRect(x - 4, y - 4, w + 8, h + 8, 6);
+            this.bossBar.lineStyle(2, 0xffe066, 0.95).strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 6);
             this.bossBar.fillStyle(0x4a1620, 1).fillRect(x, y, w, h);
             this.bossBar.fillStyle(0xd9432f, 1).fillRect(x, y, Math.round(w * pct), h);
             this.bossBar.fillStyle(0xff8a7a, 0.45).fillRect(x, y, Math.round(w * pct), 4);
@@ -147,7 +153,6 @@ export class UI extends Scene
         EventBus.on(GameEvent.Struck, onStruck);
         const onDodged = () => this.growthHud.float('Dodge!', '#9ad1ff');
         EventBus.on(GameEvent.Dodged, onDodged);
-        // A higher limit moves the bar even when the energy itself doesn't change.
         const unsubscribeProgress = progress.subscribe(() => this.drawBars());
         this.growthHud = new ProgressHud(this, () => this.overPlayer());
         this.drawBars();
@@ -168,25 +173,169 @@ export class UI extends Scene
         });
     }
 
+    /** Iconic Stardew-style wooden top-right Clock, Season/Weather & Gold panel. */
+    private createClockPanel ()
+    {
+        const x = GAME_WIDTH - 200;
+        const y = 10;
+        const g = this.add.graphics();
+
+        // Main upper wooden box (Date + Weather/Season + Time)
+        g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x + 28, y, 160, 74, 8);
+        g.fillStyle(WOOD_MID, 1).fillRoundedRect(x + 30, y + 2, 156, 70, 6);
+        g.fillStyle(WOOD_LIGHT, 1).fillRoundedRect(x + 32, y + 4, 152, 4, 2);
+
+        // Date parchment box
+        g.fillStyle(PARCHMENT_BORDER, 1).fillRoundedRect(x + 42, y + 7, 138, 22, 4);
+        g.fillStyle(PARCHMENT, 1).fillRoundedRect(x + 44, y + 9, 134, 18, 3);
+
+        // Time parchment box
+        g.fillStyle(PARCHMENT_BORDER, 1).fillRoundedRect(x + 42, y + 46, 138, 21, 4);
+        g.fillStyle(PARCHMENT, 1).fillRoundedRect(x + 44, y + 48, 134, 17, 3);
+
+        // Hanging gold bar below
+        g.fillStyle(WOOD_DARK, 1).fillRect(x + 56, y + 72, 6, 8).fillRect(x + 162, y + 72, 6, 8);
+        g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x + 22, y + 78, 166, 30, 8);
+        g.fillStyle(WOOD_MID, 1).fillRoundedRect(x + 24, y + 80, 162, 26, 6);
+        g.fillStyle(PARCHMENT_BORDER, 1).fillRoundedRect(x + 46, y + 84, 134, 18, 4);
+        g.fillStyle(PARCHMENT, 1).fillRoundedRect(x + 48, y + 86, 130, 14, 3);
+
+        // Gold 'G' coin badge on the left of gold bar
+        this.add.text(x + 34, y + 93, 'G', {
+            fontFamily: 'Arial', fontSize: 14, fontStyle: 'bold', color: '#ffe57f', stroke: '#5a2f12', strokeThickness: 3,
+        }).setOrigin(0.5);
+
+        this.dialGfx = this.add.graphics();
+
+        this.calendar = this.add.text(x + 111, y + 18, '', {
+            fontFamily: 'Arial', fontSize: 13, fontStyle: 'bold', color: '#4a220c',
+        }).setOrigin(0.5);
+
+        this.timeText = this.add.text(x + 111, y + 56, '', {
+            fontFamily: 'Arial', fontSize: 13, fontStyle: 'bold', color: '#4a220c',
+        }).setOrigin(0.5);
+
+        this.money = this.add.text(x + 174, y + 93, '', {
+            fontFamily: 'Arial', fontSize: 14, fontStyle: 'bold', color: '#7a1f16',
+        }).setOrigin(1, 0.5);
+    }
+
+    /** Small Stardew-style wooden icon buttons under the Gold box: Bag (I), Map (M), Keys (?). */
+    private createQuickButtons ()
+    {
+        const buttons: { label: string; scene: string; x: number }[] = [
+            { label: 'I', scene: SceneKey.Inventory, x: GAME_WIDTH - 96 },
+            { label: 'M', scene: SceneKey.Map,       x: GAME_WIDTH - 62 },
+            { label: '?', scene: SceneKey.Controls,  x: GAME_WIDTH - 28 },
+        ];
+        const y = 132;
+        const g = this.add.graphics();
+
+        for (const btn of buttons)
+        {
+            g.fillStyle(WOOD_DARK, 1).fillRoundedRect(btn.x - 14, y - 12, 28, 24, 6);
+            g.fillStyle(WOOD_MID, 1).fillRoundedRect(btn.x - 12, y - 10, 24, 20, 4);
+            g.fillStyle(PARCHMENT, 1).fillRoundedRect(btn.x - 10, y - 8, 20, 16, 3);
+
+            const txt = this.add.text(btn.x, y, btn.label, {
+                fontFamily: 'Arial', fontSize: 13, fontStyle: 'bold', color: '#5a2f12',
+            }).setOrigin(0.5);
+
+            const hit = this.add.zone(btn.x, y, 28, 24).setInteractive({ useHandCursor: true });
+            hit.on('pointerover', () => txt.setColor('#b83224'));
+            hit.on('pointerout', () => txt.setColor('#5a2f12'));
+            hit.on('pointerdown', () =>
+            {
+                const game = this.scene.get(SceneKey.Game) as Game;
+                if (this.scene.isPaused(SceneKey.Game)) { return; }
+                sfx.play('select');
+                game.scene.pause();
+                this.scene.launch(btn.scene);
+            });
+        }
+    }
+
     update ()
     {
         const game = this.scene.get(SceneKey.Game) as Game;
         const { x, y } = game.player;
         this.growthHud.update();
 
-        this.calendar.setText(`Day ${clock.day}   ${clock.timeLabel()}`);
-        this.drawSunMoon(GAME_WIDTH - 26 - this.calendar.width, 44);
-        this.money.setText(`${wallet.money}g`);
-        // From six in the evening, what to expect tomorrow.
-        this.forecast.setText(clock.minutes < 18 * 60 ? '' : `Tomorrow: ${weather.tomorrow === 'rain' ? 'rain' : 'sunny'}`);
-        const activeBuffs = buffs.list();
-        this.buffLabel.setText(activeBuffs.map(b => `${b.kind === 'swift' ? 'Swift' : 'Ironbark'} ${Math.ceil(b.remainingMs / 1000)}s`).join('   '));
+        const season = seasonFor(clock.day);
+        this.calendar.setText(seasonLabel(clock.day));
+        this.timeText.setText(clock.timeLabel());
+        this.money.setText(`${wallet.money}`);
+        this.drawClockDial(GAME_WIDTH - 170, 47, season.id);
 
-        this.info.setText(
-            `FPS ${Math.round(this.game.loop.actualFps)}  ` +
-            `pos ${Math.round(x)},${Math.round(y)}  ` +
-            `tile ${Math.floor(x / TILE_SIZE)},${Math.floor(y / TILE_SIZE)}`
-        );
+        const nextSeason = seasonFor(clock.day + 1);
+        const wetWord = nextSeason.id === 'winter' ? 'snow' : 'rain';
+        this.forecast.setText(clock.minutes < 18 * 60 ? '' : `Tomorrow: ${weather.tomorrow === 'rain' ? wetWord : 'sunny'}`);
+
+        const activeBuffs = buffs.list();
+        this.buffLabel.setText(activeBuffs.map(b => `${b.kind === 'swift' ? 'Swift' : 'Ironbark'} ${Math.ceil(b.remainingMs / 1000)}s`).join('  '));
+
+        const dbg = debugStore.getState();
+        const showDebug = dbg.showGrid || dbg.showCollision || dbg.showPhysics;
+        this.info.setVisible(showDebug);
+        if (showDebug)
+        {
+            this.info.setText(
+                `FPS ${Math.round(this.game.loop.actualFps)}  ` +
+                `pos ${Math.round(x)},${Math.round(y)}  ` +
+                `tile ${Math.floor(x / TILE_SIZE)},${Math.floor(y / TILE_SIZE)}`
+            );
+        }
+    }
+
+    /** Left circular day/night dial + rotating clock hand + weather/season emblems inside the clock box. */
+    private drawClockDial (cx: number, cy: number, seasonId: string)
+    {
+        const g = this.dialGfx.clear();
+
+        // Outer wooden ring of the dial
+        g.fillStyle(WOOD_DARK, 1).fillCircle(cx, cy, 28);
+        g.fillStyle(WOOD_MID, 1).fillCircle(cx, cy, 25);
+        // Sky face (daylight blue top, dusk/night indigo bottom)
+        const night = isNight(clock.minutes);
+        g.fillStyle(night ? 0x26335c : 0x7ec8f2, 1).fillCircle(cx, cy, 21);
+        g.fillStyle(night ? 0x161d38 : 0x4ca3e0, 0.65).fillCircle(cx, cy + 4, 15);
+
+        // Sun or Moon emblem on the dial face
+        if (weather.isRaining)
+        {
+            g.fillStyle(0xd8e3f2, 1).fillCircle(cx - 5, cy - 3, 6).fillCircle(cx + 2, cy - 5, 7).fillCircle(cx + 7, cy - 2, 5);
+            g.fillStyle(seasonId === 'winter' ? 0xffffff : 0x5aa2e0, 1)
+                .fillCircle(cx - 4, cy + 6, 1.5).fillCircle(cx + 1, cy + 8, 1.5).fillCircle(cx + 6, cy + 6, 1.5);
+        }
+        else if (night)
+        {
+            g.fillStyle(0xeaf0ff, 1).fillCircle(cx - 2, cy - 4, 7);
+            g.fillStyle(0x26335c, 1).fillCircle(cx + 2, cy - 6, 6);
+        }
+        else
+        {
+            g.fillStyle(0xffe066, 1).fillCircle(cx, cy - 4, 7);
+        }
+
+        // Rotating golden clock hand (6:00 -> 26:00 sweeps from -120° to +120°)
+        const pct = Math.max(0, Math.min(1, (clock.exactMinutes - DAY_START_MINUTES) / (DAY_END_MINUTES - DAY_START_MINUTES)));
+        const angle = (-Math.PI * 0.75) + pct * (Math.PI * 1.5);
+        g.lineStyle(3, 0x5a2f12, 1).lineBetween(cx, cy, cx + Math.cos(angle) * 16, cy + Math.sin(angle) * 16);
+        g.lineStyle(2, 0xffe066, 1).lineBetween(cx, cy, cx + Math.cos(angle) * 15, cy + Math.sin(angle) * 15);
+        g.fillStyle(0xffe066, 1).fillCircle(cx, cy, 3.5);
+
+        // Two small square icon frames between Date and Time (Weather + Season color)
+        const boxX = GAME_WIDTH - 150;
+        const boxY = 41;
+        g.fillStyle(PARCHMENT_BORDER, 1).fillRoundedRect(boxX, boxY, 54, 13, 3);
+        g.fillStyle(PARCHMENT, 1).fillRoundedRect(boxX + 1, boxY + 1, 52, 11, 2);
+        const weatherCol = weather.isRaining ? (seasonId === 'winter' ? 0x9ad8ff : 0x4a90d9) : 0xf2c94c;
+        g.fillStyle(weatherCol, 1).fillCircle(boxX + 14, boxY + 6.5, 4);
+
+        const seasonCol = seasonId === 'spring' ? 0x6ec96b : seasonId === 'summer' ? 0xf2c94c : seasonId === 'autumn' ? 0xe07a32 : 0x8fd3ff;
+        g.fillStyle(PARCHMENT_BORDER, 1).fillRoundedRect(boxX + 66, boxY, 54, 13, 3);
+        g.fillStyle(PARCHMENT, 1).fillRoundedRect(boxX + 67, boxY + 1, 52, 11, 2);
+        g.fillStyle(seasonCol, 1).fillCircle(boxX + 93, boxY + 6.5, 4);
     }
 
     /** Where on the screen the player's head is. */
@@ -203,49 +352,43 @@ export class UI extends Scene
         return { x: (x - camera.worldView.x) * camera.zoom, y: (y - camera.worldView.y) * camera.zoom };
     }
 
-    /** Health and energy in the bottom right corner, bars filled from the bottom. */
+    /** Stardew-style wooden Health (H) and Energy (E) vertical tubes in the bottom-right corner. */
     private drawBars ()
     {
-        const top = GAME_HEIGHT - 146;
-        const height = 130;
+        const top = GAME_HEIGHT - 152;
+        const height = 118;
         const g = this.energyBar.clear();
 
-        const bar = (x: number, part: number, colour: number) =>
+        const bar = (cx: number, part: number, colour: number, shine: number) =>
         {
-            g.fillStyle(0x14161f, 0.85).fillRoundedRect(x, top, 20, height + 8, 5);
-            g.lineStyle(1, 0x3a4058).strokeRoundedRect(x, top, 20, height + 8, 5);
-            g.fillStyle(colour).fillRect(x + 4, top + 4 + height * (1 - part), 12, height * part);
+            const x = cx - 12;
+            // Wooden cap for H / E letter
+            g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 1, top - 22, 26, 22, 5);
+            g.fillStyle(WOOD_MID, 1).fillRoundedRect(x + 1, top - 20, 22, 18, 4);
+            g.fillStyle(PARCHMENT, 1).fillRoundedRect(x + 3, top - 18, 18, 14, 3);
+
+            // Wooden vertical tube
+            g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 1, top - 2, 26, height + 10, 6);
+            g.fillStyle(WOOD_MID, 1).fillRoundedRect(x + 1, top, 22, height + 6, 5);
+            g.fillStyle(0x2a1a10, 1).fillRoundedRect(x + 4, top + 3, 16, height, 3);
+
+            const fillH = Math.round(height * Math.max(0, Math.min(1, part)));
+            if (fillH > 0)
+            {
+                const fy = top + 3 + (height - fillH);
+                g.fillStyle(colour, 1).fillRect(x + 5, fy, 14, fillH);
+                g.fillStyle(shine, 0.45).fillRect(x + 6, fy, 4, fillH);
+            }
         };
+
         const rested = energy.value / energy.max;
-        bar(GAME_WIDTH - 34, rested, rested > 0.5 ? 0x7cbc58 : rested > 0.2 ? 0xf2c94c : 0xd9432f);
-        bar(GAME_WIDTH - 60, health.value / health.max, 0xd9432f);
+        const enCol = rested > 0.5 ? 0x69c94a : rested > 0.2 ? 0xf2c94c : 0xd9432f;
+        const enShine = rested > 0.5 ? 0xb4f299 : rested > 0.2 ? 0xfff0a6 : 0xff9a8a;
+        bar(GAME_WIDTH - 56, health.value / health.max, 0xd9432f, 0xff9a8a);
+        bar(GAME_WIDTH - 24, rested, enCol, enShine);
 
-        this.energyText.setText(`${energy.value}`);
         this.healthText.setText(`${health.value}`);
-    }
-
-    /** A sun by day, a crescent moon once it is night, beside the clock. */
-    private drawSunMoon (x: number, y: number)
-    {
-        const g = this.sunMoon.clear();
-        if (weather.isRaining)
-        {
-            // a cloud with drops
-            g.fillStyle(0x000000).fillCircle(x - 5, y, 7).fillCircle(x + 2, y - 3, 8).fillCircle(x + 8, y + 1, 6);
-            g.fillStyle(0xc9d2e6).fillCircle(x - 5, y, 5).fillCircle(x + 2, y - 3, 6).fillCircle(x + 8, y + 1, 4);
-            g.fillRect(x - 5, y - 1, 14, 6);
-            g.fillStyle(0x5aa2e0).fillRect(x - 5, y + 8, 2, 4).fillRect(x + 1, y + 9, 2, 4).fillRect(x + 7, y + 8, 2, 4);
-            return;
-        }
-        if (isNight(clock.minutes))
-        {
-            g.fillStyle(0x000000).fillCircle(x, y, 10);
-            g.fillStyle(0xdfe6ff).fillCircle(x, y, 8);
-            g.fillStyle(0x000000).fillCircle(x + 4, y - 3, 7);
-            return;
-        }
-        g.fillStyle(0x000000).fillCircle(x, y, 9);
-        g.fillStyle(clock.minutes < 17 * 60 ? 0xffe066 : 0xff9a4a).fillCircle(x, y, 7);
+        this.energyText.setText(`${energy.value}`);
     }
 
     private createHotbar ()
@@ -260,14 +403,16 @@ export class UI extends Scene
 
             // 16px art at 2x; hidden while the slot is empty.
             this.icons.push(this.add.image(x + SLOT / 2, BAR_Y + SLOT / 2, TextureKey.Items).setScale(2).setVisible(false));
-            this.add.text(x + 4, BAR_Y + 2, HOTBAR_KEYS[i], { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 });
+            this.add.text(x + 4, BAR_Y + 2, HOTBAR_KEYS[i], {
+                fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#6b3b19',
+            });
             this.counts.push(
-                this.add.text(x + SLOT - 3, BAR_Y + SLOT - 1, '', { ...TEXT_STYLE, fontSize: 13 })
+                this.add.text(x + SLOT - 3, BAR_Y + SLOT - 1, '', { ...TEXT_STYLE, fontSize: 12, strokeThickness: 3 })
                     .setOrigin(1, 1)
             );
         }
 
-        this.itemName = this.add.text(GAME_WIDTH / 2, BAR_Y - 14, '', { ...TEXT_STYLE, fontSize: 14 })
+        this.itemName = this.add.text(GAME_WIDTH / 2, BAR_Y - 18, '', { ...TEXT_STYLE, fontSize: 14 })
             .setOrigin(0.5);
 
         this.refreshHotbar();
@@ -278,17 +423,26 @@ export class UI extends Scene
         const g = this.slotGraphics;
         g.clear();
 
+        // Outer Stardew wooden plank frame wrapping all 12 slots
+        g.fillStyle(WOOD_DARK, 1).fillRoundedRect(BAR_X - 8, BAR_Y - 7, BAR_WIDTH + 16, SLOT + 14, 9);
+        g.fillStyle(WOOD_MID, 1).fillRoundedRect(BAR_X - 5, BAR_Y - 4, BAR_WIDTH + 10, SLOT + 8, 7);
+        g.fillStyle(WOOD_LIGHT, 0.8).fillRect(BAR_X - 3, BAR_Y - 3, BAR_WIDTH + 6, 3);
+
         for (let i = 0; i < HOTBAR_SIZE; i++)
         {
             const x = BAR_X + i * (SLOT + GAP);
             const item = hotbar.itemAt(i);
             const selected = i === hotbar.selected;
 
-            g.fillStyle(0x14161f, 0.8);
-            g.fillRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
+            // Warm parchment slot cell
+            g.fillStyle(PARCHMENT, 1).fillRoundedRect(x, BAR_Y, SLOT, SLOT, 4);
+            g.lineStyle(1.5, PARCHMENT_BORDER, 1).strokeRoundedRect(x, BAR_Y, SLOT, SLOT, 4);
 
-            g.lineStyle(selected ? 3 : 1, selected ? 0xffe066 : 0x3a4058, 1);
-            g.strokeRoundedRect(x, BAR_Y, SLOT, SLOT, 6);
+            // Iconic Stardew bright red border on the selected slot
+            if (selected)
+            {
+                g.lineStyle(3, 0xd93829, 1).strokeRoundedRect(x - 1, BAR_Y - 1, SLOT + 2, SLOT + 2, 5);
+            }
 
             const level = item ? upgrades.level(item.id) : 0;
             if (level > 0)
@@ -303,7 +457,6 @@ export class UI extends Scene
         }
 
         const held = hotbar.selectedItem();
-        const food = held?.energy ? `  (F: +${held.energy} energy, +${healFrom(held.energy)} health)` : '';
-        this.itemName.setText(held ? `${held.name}${food}` : '');
+        this.itemName.setText(held ? held.name : '');
     }
 }

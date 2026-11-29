@@ -78,7 +78,7 @@ export class Inventory extends Overlay
     {
         const width = GRID_WIDTH + 40;
         const height = this.chest ? 2 * GRID_HEIGHT + 150 : GRID_HEIGHT + 130;
-        const { left, top } = this.panel(this.chest ? this.title : 'BACKPACK', width, height);
+        const { left, top } = this.panel(this.chest ? this.title : 'BACKPACK', width, height, { tabs: !this.chest });
         this.panelRect = { left, top, width, height };
 
         const x0 = left + 20;

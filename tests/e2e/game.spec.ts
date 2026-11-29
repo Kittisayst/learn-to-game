@@ -428,3 +428,41 @@ test('foraging spawns wild items, alchemy cauldron brews potions, and drinking a
     expect(swiftActive).toBe(true);
     expect(errors).toEqual([]);
 });
+
+test('M opens the World Map with live radar and seasonal calendar', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Switch to Autumn (Day 30) to verify seasonal tint & HUD calendar, then open World Map with M
+    await page.evaluate(async () =>
+    {
+        const { clock } = await import('/src/game/state/clock.ts');
+        clock.restore(30, 10 * 60);
+    });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/18-autumn-farm.png' });
+
+    await page.keyboard.press('m');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Map'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/19-world-map.png' });
+
+    await page.keyboard.press('m');
+    await page.waitForFunction(() =>
+        !(window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Map'));
+
+    // Open Controls & Keys menu with H to verify the tabbed menu and clean help screen
+    await page.keyboard.press('h');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Controls'));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/20-controls-tabs.png' });
+    await page.keyboard.press('h');
+
+    expect(errors).toEqual([]);
+});

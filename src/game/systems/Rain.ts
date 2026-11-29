@@ -3,6 +3,8 @@
 import { GameObjects, Math as PMath, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { TILE_SIZE } from '../config';
+import { clock } from '../state/clock';
+import { seasonFor } from '../state/seasons';
 import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
 
@@ -32,13 +34,28 @@ export class Rain
         const g = this.falling;
         g.clear();
         const raining = weather.isRaining;
-        sfx.rain(raining ? (this.level.outdoors ? 1 : INDOORS) : 0);
+        const winter = seasonFor(clock.day).id === 'winter';
+        sfx.rain(raining && !winter ? (this.level.outdoors ? 1 : INDOORS) : 0);
         if (!raining || !this.level.outdoors) { return; }
 
         const view = this.scene.cameras.main.worldView;
         // Empty until the camera has drawn once; dividing by it would lose every drop for good.
         if (!view.width || !view.height) { return; }
         const seconds = Math.min(delta, 50) / 1000;
+
+        if (winter)
+        {
+            g.fillStyle(0xffffff, 0.85);
+            for (const drop of this.drops)
+            {
+                drop.y += (FALL * 0.25) * drop.pace * seconds / view.height;
+                drop.x -= (FALL * 0.08) * drop.pace * seconds / view.width;
+                if (drop.y > 1) { drop.y -= 1; drop.x = Math.random(); }
+                if (drop.x < 0) { drop.x += 1; }
+                g.fillCircle(view.x + drop.x * view.width, view.y + drop.y * view.height, 1.4);
+            }
+            return;
+        }
 
         g.lineStyle(0.6, 0xd4e6ff, 0.65);
         for (const drop of this.drops)

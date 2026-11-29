@@ -1,5 +1,6 @@
 // Daily wild foraging across outdoor and cave biomes. Pure: no Phaser.
 // Picked spots are remembered for the current day via `social` flags (persisted automatically in saves).
+import { seasonalForageBonus, type SeasonId } from './seasons.ts';
 import { social } from './social.ts';
 
 export interface ForageSpot
@@ -86,9 +87,12 @@ function makeRng (map: string, day: number): () => number
     };
 }
 
-function pickWeighted (entries: BiomeEntry[], raining: boolean, roll: number): string
+function pickWeighted (entries: BiomeEntry[], raining: boolean, season: SeasonId | undefined, roll: number): string
 {
-    const weights = entries.map(e => e.weight + (raining ? (e.rainBonus ?? 0) : 0));
+    const weights = entries.map(e =>
+        e.weight
+        + (raining ? (e.rainBonus ?? 0) : 0)
+        + (season ? seasonalForageBonus(season, e.item) : 0));
     const total = weights.reduce((a, b) => a + b, 0);
     let acc = roll * total;
     for (let i = 0; i < entries.length; i++)
@@ -111,7 +115,7 @@ export const forage = {
     },
 
     /** Deterministic daily forage spots for `map` on `day`, excluding already-picked tiles. */
-    spotsFor (map: string, day: number, raining: boolean, candidates: readonly { x: number; y: number }[]): ForageSpot[]
+    spotsFor (map: string, day: number, raining: boolean, candidates: readonly { x: number; y: number }[], season?: SeasonId): ForageSpot[]
     {
         const table = FORAGE_BIOMES[map];
         if (!table || candidates.length === 0) { return []; }
@@ -125,7 +129,7 @@ export const forage = {
         {
             const idx = Math.floor(rng() * pool.length);
             const [tile] = pool.splice(idx, 1);
-            const item = pickWeighted(table.entries, raining, rng());
+            const item = pickWeighted(table.entries, raining, season, rng());
             if (!this.isPicked(map, day, tile.x, tile.y))
             {
                 result.push({ x: tile.x, y: tile.y, item });

@@ -61,6 +61,8 @@ export const SceneKey = {
     Crafting: 'Crafting',
     Smith: 'Smith',
     Quests: 'Quests',
+    Map: 'Map',
+    Controls: 'Controls',
     Book: 'Book',
     Character: 'Character',
 } as const;

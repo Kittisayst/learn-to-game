@@ -62,7 +62,7 @@ export class Crafting extends Overlay
     {
         const height = 130 + PAGE * ROW;
         const heading = this.cooking ? 'COOKING' : this.furnace ? 'FURNACE' : this.cauldron ? 'ALCHEMY' : this.workbench ? 'WORKBENCH' : 'CRAFTING';
-        const { left, top } = this.panel(heading, WIDTH, height);
+        const { left, top } = this.panel(heading, WIDTH, height, { tabs: !this.cooking && !this.furnace && !this.cauldron && !this.workbench });
         this.left = left;
         this.top = top;
 

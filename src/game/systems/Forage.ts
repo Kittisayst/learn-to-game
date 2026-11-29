@@ -6,6 +6,7 @@ import { getItem } from '../items/items';
 import { clock } from '../state/clock';
 import { forage } from '../state/forage';
 import { placed } from '../state/placed';
+import { seasonFor } from '../state/seasons';
 import { soil } from '../state/soil';
 import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
@@ -72,7 +73,7 @@ export class Forage
             }
         }
 
-        const chosen = forage.spotsFor(this.level.name, clock.day, weather.isRaining, candidates);
+        const chosen = forage.spotsFor(this.level.name, clock.day, weather.isRaining, candidates, seasonFor(clock.day).id);
         for (const spot of chosen)
         {
             const center = this.level.tileCenter(spot.x, spot.y);
@@ -121,6 +122,18 @@ export class Forage
             if (entry.item !== 'glow_mushroom' && entry.item !== 'moonflower') { continue; }
             const [x, y] = key.split(',').map(Number);
             out.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 0.5) * TILE_SIZE, radius: 28, kind: 'always' });
+        }
+        return out;
+    }
+
+    /** Remaining unpicked forage spots on this map (for the World Map radar). */
+    positions (): { x: number; y: number; item: string }[]
+    {
+        const out: { x: number; y: number; item: string }[] = [];
+        for (const [key, entry] of this.spots)
+        {
+            const [x, y] = key.split(',').map(Number);
+            out.push({ x, y, item: entry.item });
         }
         return out;
     }
