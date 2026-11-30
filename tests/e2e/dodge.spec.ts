@@ -38,9 +38,10 @@ test('Space rolls: moves the player, cannot be hurt in the safe stretch, can be 
         const p = g.scene.getScene('Game').player;
         return { x: p.x, y: p.y };
     });
-    const getHp = () => page.evaluate(() =>
-        (window as unknown as { __game: { scene: { getScene: (k: string) => { healthText: { text: string } } } } }).__game.scene.getScene('UI').healthText.text);
-    expect(await getHp()).toBe('100');
+    // The HUD reads "HP 100/100"; the first number is what is left.
+    const getHp = async () => Number((await page.evaluate(() =>
+        (window as unknown as { __game: { scene: { getScene: (k: string) => { healthText: { text: string } } } } }).__game.scene.getScene('UI').healthText.text)).match(/\d+/)?.[0]);
+    expect(await getHp()).toBe(100);
 
     // Hold right just long enough to point the roll that way, and roll.
     await page.keyboard.down('d');
@@ -62,7 +63,7 @@ test('Space rolls: moves the player, cannot be hurt in the safe stretch, can be 
         s.hurt(10);
         return { alpha, counterReady: s.combat.counterReady };
     });
-    expect(await getHp()).toBe('100');
+    expect(await getHp()).toBe(100);
     expect(afterSafeHit.alpha).toBeLessThan(1);
     expect(afterSafeHit.counterReady).toBe(true);
     await page.screenshot({ path: 'test-results/06-dodge-safe.png' });
@@ -88,7 +89,7 @@ test('Space rolls: moves the player, cannot be hurt in the safe stretch, can be 
         const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { hurt: (d: number) => void } } } }).__game;
         g.scene.getScene('Game').hurt(10);
     });
-    expect(Number(await getHp())).toBeLessThan(100);
+    expect(await getHp()).toBeLessThan(100);
 
     expect(errors).toEqual([]);
 });
@@ -243,6 +244,10 @@ test('bow shoots arrows from range at a locked straw dummy and consumes 1 arrow'
     await page.evaluate(async () =>
     {
         const { hotbar } = await import('/src/game/state/hotbar.ts');
+        // The bow is locked until Hunter's Aim: the two starting skill points pay for it and its parent.
+        const { skills } = await import('/src/game/state/skills.ts');
+        skills.unlock('sword_mastery');
+        skills.unlock('marksman_basics');
         hotbar.add('bow', 1);
         hotbar.add('arrow', 5);
         const bowSlot = hotbar.slots.findIndex(s => s?.id === 'bow');

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { BEASTS, type BeastId } from '../src/game/beasts/species.ts';
-import { RAID_WAVES } from '../src/game/guards/raid.ts';
+import { RAID_INTERVAL_DAYS, RAID_REWARD_GOLD, RAID_REWARD_XP, RAID_START_MINUTES, RAID_WAVES } from '../src/game/guards/raid.ts';
 import { SPECIES } from '../src/game/critters/species.ts';
 import { CROPS } from '../src/game/items/crops.ts';
 import { FISH } from '../src/game/items/fish.ts';
@@ -17,7 +17,20 @@ import forest from '../src/game/maps/forest.json' with { type: 'json' };
 import mine from '../src/game/maps/mine.json' with { type: 'json' };
 import mineDeep from '../src/game/maps/mine_deep.json' with { type: 'json' };
 import mineAbyss from '../src/game/maps/mine_abyss.json' with { type: 'json' };
+import { NPCS } from '../src/game/npcs/npcs.ts';
+import { BUFF_SKILLS, SKILL_NODES } from '../src/game/skills/skillTree.ts';
+import { BERRY_REGROW_DAYS, SUMMER_BERRY_REGROW_DAYS } from '../src/game/state/berries.ts';
+import { DAILY_HOT_RATE, SEASON_HOT_RATE, SEASON_SALE_RATE } from '../src/game/state/economy.ts';
 import { TOOL_COST } from '../src/game/state/energy.ts';
+import { GEAR } from '../src/game/state/equipment.ts';
+import { FRUIT_HARVEST_YIELD, FRUIT_REGROW_DAYS } from '../src/game/state/fruitTrees.ts';
+import { GREENHOUSE_COST } from '../src/game/state/greenhouse.ts';
+import { GUARD_TIERS } from '../src/game/state/guardUpgrades.ts';
+import { HOUSE_UPGRADE_COST } from '../src/game/state/house.ts';
+import { MAX_BARN_ANIMALS, MAX_HAY, SHEEP_WOOL_DAYS } from '../src/game/state/livestock.ts';
+import { PET_ADOPT_COST, PET_LIST, PET_MAX_LEVEL, PET_RESPAWN_MS, PET_UPGRADE_TABLE, petStats } from '../src/game/state/pets.ts';
+import { DAILY_QUEST_COUNT } from '../src/game/state/quests.ts';
+import { DAYS_PER_SEASON } from '../src/game/state/seasons.ts';
 import { LEVELS, UPGRADABLE } from '../src/game/state/upgrades.ts';
 import { COMBO } from '../src/game/systems/Combo.ts';
 import { DODGE } from '../src/game/systems/Dodge.ts';
@@ -44,6 +57,10 @@ const gold = (amount: number | undefined) => (amount === undefined ? '-' : `${am
 const clockTime = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 const sorted = (list: string[]) => [...list].sort();
 const item = (id: string): ItemDef => getItem(id)!;
+/** A cell listing ids, "-" for none. */
+const words = (cell: string) => (cell === '-' ? [] : cell.split(' '));
+const percent = (value: number | undefined) => (value ? `${Math.round(value * 100)}%` : '-');
+const optional = (value: number | undefined) => (value === undefined ? '-' : String(value));
 
 describe('docs/game stays true to the code', () =>
 {
@@ -212,5 +229,92 @@ describe('docs/game stays true to the code', () =>
         {
             assert.equal(Number(row['ຄ່າ']), LOCK_ON[row.id as keyof typeof LOCK_ON], row.id);
         }
+    });
+
+    test('the skill tree', () =>
+    {
+        const rows = table('skills.md', 'skills');
+        assert.deepEqual(rows.map(r => r.id), SKILL_NODES.map(n => n.id));
+        for (const node of SKILL_NODES)
+        {
+            const row = rows.find(r => r.id === node.id)!;
+            assert.equal(row['ຊື່'], node.name, node.id);
+            assert.equal(Number(row.SP), node.cost, node.id);
+            assert.deepEqual(words(row['ຕ້ອງມີ']), node.requires, node.id);
+            assert.deepEqual(words(row['ປົດ']), node.unlocksItems ?? [], node.id);
+        }
+    });
+
+    test('power buffs', () =>
+    {
+        const rows = table('skills.md', 'power_buffs');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(BUFF_SKILLS)));
+        for (const buff of Object.values(BUFF_SKILLS))
+        {
+            const row = rows.find(r => r.id === buff.id)!;
+            assert.deepEqual([Number(row['ຢູ່ໄດ້ (ວິ)']), Number(row['ພັກ (ວິ)']), Number(row['ພະລັງ'])],
+                [buff.durationMs / 1000, buff.cooldownMs / 1000, buff.energyCost], buff.id);
+            assert.equal(row['ຕ້ອງມີ'], buff.requiresSkill ?? '-', buff.id);
+        }
+    });
+
+    test('villagers and the guard armory', () =>
+    {
+        assert.deepEqual(table('village.md', 'villagers').map(r => `${r.id} ${r['ຊື່']} ${r['ອາຊີບ']}`),
+            Object.values(NPCS).map(n => `${n.id} ${n.name} ${n.role}`));
+
+        const rows = table('village.md', 'guard_tiers');
+        assert.equal(rows.length, GUARD_TIERS.length);
+        GUARD_TIERS.forEach((tier, i) =>
+        {
+            assert.deepEqual([Number(rows[i].tier), rows[i]['ຊື່'], Number(rows[i].HP), Number(rows[i]['ແຮງ']), Number(rows[i]['ເງິນ'])],
+                [tier.tier, tier.name, tier.maxHp, tier.damage, tier.money]);
+            const needs = Object.entries(tier.needs).map(([id, count]) => `${id}×${count}`);
+            assert.deepEqual(words(rows[i]['ວັດຖຸ']), needs, tier.name);
+        });
+    });
+
+    test('pets', () =>
+    {
+        const rows = table('village.md', 'pets');
+        assert.deepEqual(rows.map(r => r.id), PET_LIST.map(p => p.id));
+        for (const pet of PET_LIST)
+        {
+            const row = rows.find(r => r.id === pet.id)!;
+            const stats = petStats(pet.id, 1);
+            assert.deepEqual([Number(row.HP), Number(row['ແຮງ']), Number(row['ໄວ']), row['ອາຫານ'], row['ທ່າ']],
+                [stats.maxHp, stats.attack, stats.speed, pet.treat, pet.skillName], pet.id);
+        }
+        assert.deepEqual(table('village.md', 'pet_upgrades').map(r => [Number(r.level), Number(r['ເງິນ']), Number(r['ອາຫານ'])]),
+            PET_UPGRADE_TABLE.map(r => [r.level, r.money, r.treats]));
+    });
+
+    test('worn gear', () =>
+    {
+        const rows = table('village.md', 'gear');
+        assert.deepEqual(sorted(rows.map(r => r.id)), sorted(Object.keys(GEAR)));
+        for (const gear of Object.values(GEAR))
+        {
+            const row = rows.find(r => r.id === gear.id)!;
+            assert.deepEqual([row['ຊ່ອງ'], row['ປ້ອງກັນ'], row['ຄວາມໄວ'], row['ໂຊກ'], row['ແຮງຕີ'], row['ແສງ']],
+                [gear.slot, optional(gear.defense), percent(gear.speed), percent(gear.luck), percent(gear.attack), optional(gear.glow)], gear.id);
+        }
+    });
+
+    test('village, barn, season and price numbers', () =>
+    {
+        const real: Record<string, number> = {
+            raid_every_days: RAID_INTERVAL_DAYS, raid_start_hour: RAID_START_MINUTES / 60, raid_waves: RAID_WAVES.length,
+            raid_reward_gold: RAID_REWARD_GOLD, raid_reward_xp: RAID_REWARD_XP, days_per_season: DAYS_PER_SEASON,
+            barn_animals: MAX_BARN_ANIMALS, barn_hay: MAX_HAY, wool_days: SHEEP_WOOL_DAYS,
+            pet_adopt_gold: PET_ADOPT_COST, pet_max_level: PET_MAX_LEVEL, pet_rest_seconds: PET_RESPAWN_MS / 1000,
+            house_gold: HOUSE_UPGRADE_COST.money, house_wood: HOUSE_UPGRADE_COST.needs.wood, house_stone: HOUSE_UPGRADE_COST.needs.stone,
+            greenhouse_gold: GREENHOUSE_COST.money, greenhouse_wood: GREENHOUSE_COST.needs.wood, greenhouse_stone: GREENHOUSE_COST.needs.stone,
+            berry_days: BERRY_REGROW_DAYS, berry_days_summer: SUMMER_BERRY_REGROW_DAYS,
+            fruit_days: FRUIT_REGROW_DAYS, fruit_yield: FRUIT_HARVEST_YIELD, daily_quests: DAILY_QUEST_COUNT,
+            season_sale_rate: SEASON_SALE_RATE, season_demand_rate: SEASON_HOT_RATE, daily_hot_rate: DAILY_HOT_RATE,
+        };
+        const written = Object.fromEntries(table('village.md', 'numbers').map(r => [r.id, Number(r['ຄ່າ'])]));
+        assert.deepEqual(written, real);
     });
 });

@@ -140,13 +140,28 @@ function checkFurniture (): boolean
     return missing.length === 0;
 }
 
-/** Every item needs an icon frame named after it (public/assets/items.json, from pxl). */
+/** Every item needs an icon frame named after it (public/assets/items.json), in a cell of its own. */
 function checkIcons (): boolean
 {
     const sheet = JSON.parse(readFileSync(new URL('../public/assets/items.json', import.meta.url), 'utf8')) as
-        { frames: Record<string, unknown> };
+        { frames: Record<string, { frame: { x: number; y: number } }> };
 
     const missing = Object.keys(ITEMS).filter(id => !(id in sheet.frames));
+
+    // Two icons in one cell means one of them shows the other's picture.
+    const cells = new Map<string, string[]>();
+    for (const [id, { frame }] of Object.entries(sheet.frames))
+    {
+        const cell = `${frame.x},${frame.y}`;
+        cells.set(cell, [...(cells.get(cell) ?? []), id]);
+    }
+    const shared = [...cells.values()].filter(ids => ids.length > 1);
+    if (shared.length > 0)
+    {
+        console.log(`✗ item icons: sharing a cell: ${shared.map(ids => ids.join(' + ')).join(', ')}`);
+        return false;
+    }
+
     if (missing.length === 0)
     {
         console.log(`✓ item icons (${Object.keys(ITEMS).length} items)`);

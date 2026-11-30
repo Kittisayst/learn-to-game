@@ -7,8 +7,10 @@ and has Claude do the implementation, including maps and pixel art.
 
 `README.md` is still the upstream Phaser React template. The project's own docs are `docs/MAPS.md` (maps, tiles,
 farming, money, saving) and `art/README.md` (art sources and rebuilding). `docs/adr/` records why the main architectural
-choices were made (read before changing them), `docs/plans/` the feature plans. `docs/game/` lists the tools and the
-animals with their numbers; `tests/docs.test.ts` fails when a table there disagrees with the code, so change both.
+choices were made (read before changing them), `docs/plans/` the feature plans. `docs/game/` lists what is in the
+game with its numbers (tools and weapons, animals and beasts, combat moves, `skills.md`, and `village.md` for
+villagers, guards, pets, gear, barn, seasons and prices); `tests/docs.test.ts` fails when a table there disagrees
+with the code, so change both.
 
 ## Commands
 
@@ -17,10 +19,13 @@ npm run dev            # dev server on http://localhost:8080
 npm run build          # production build into dist/
 npx tsc --noEmit       # typecheck (covers src/ only; Vite does not typecheck)
 npm test               # game rules, saves and maps (Node's runner, tests/*.test.ts)
+npm run test:e2e       # Playwright, tests/e2e/*.spec.ts (starts its own server on 8081; about 2 minutes)
+npm run art -- check   # do the art sources still give what the game uses? (`build <name>` to rebuild)
 npm run map:check      # validate maps, tileset order and item icons (add `-- --show` for ASCII maps)
 ```
 
-`npm test` covers the Phaser-free modules only; scenes and rendering are checked in a browser (see below). Run one
+`npm test` covers the Phaser-free modules only; scenes and rendering are checked by `test:e2e` and in a browser (see
+below). When a change alters HUD text, sprite frame names or what an item needs, update the e2e tests too. Run one
 file with `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/save.test.ts`. A new rule belongs in a
 pure module with a test; a new saved field must also be listed in `tests/save.test.ts` (a test fails until it is).
 Node strips types without checking them, and `tsc` does not cover `tests/`.
@@ -34,12 +39,18 @@ The two sides talk through `EventBus` (event names: `DebugEvent` in `game/debug/
 `game/config.ts`) and through module-level stores.
 
 **Scenes** (registered in `game/main.ts`, keys in `config.ts`): `Preloader → MainMenu → Game`. `Game` launches `UI`
-(HUD) alongside itself; `Pause`, `Shop`, `Dialogue`, `Inventory` and `Crafting` are overlays that pause `Game`, which also stops the clock because time
-only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
+(HUD) alongside itself; the menus (`Pause`, `Dialogue`, and those built on `Overlay`: `Shop`, `Smith`, `Quests`,
+`LibraryBook`, `Inventory`, `Character`, `Skills`, `Crafting`, `Pets`, `WorldMap`, `Town`, `Book`, `Controls`) pause
+`Game`, which also stops the clock because time only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
 it cannot live on the scene.
 
 **State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship, `animals` = hens, feed and eggs, `upgrades` = tool levels, `collection` = what has been caught, `energy` = strength, `gates` = shut gates, `weather` = today and tomorrow,
 `hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`, `progress` = experience and stat points, `health`, `hives` = robbed beehives).
+Newer systems (`skills`, `pets`, `livestock`, `equipment`, `house`, `greenhouse`, `guardUpgrades`, `berries`,
+`fruitTrees`, `forage`, `quests`, raid victories) have **no field of their own in the save**: they keep their data as
+prefixed strings in `social`'s flags (`skill:…`, `pet:…`, `barn:…`, `equip:…`), read by scanning
+`social.snapshot()`. Mind this before changing a prefix (it is the save format) or adding a flag per day (they are
+never removed). `buffs`, pets' health and `economy` (the shops' NPC-supplied stock) are not saved at all.
 Level and what stats are worth are derived (`state/stats.ts`), never stored. While playing, add experience and
 spend points through `state/growth.ts`, which also hands over any new energy room.
 Maps are static data; everything the player changes is in these stores. `Game` subscribes to `soil` and `nature`
@@ -56,6 +67,17 @@ A new interaction usually means a new `Effect`, a rule there, and a case in `Act
 
 **Dangerous animals** follow the same split: `beasts/species.ts` (data), `beasts/brain.ts` (pure), drawn by
 `systems/Beasts.ts`; the player's attacks are `systems/Combat.ts`, poison and angry bees `systems/Wilds.ts`.
+
+**Skills and gating.** `skills/skillTree.ts` (data) and `state/skills.ts` (points, unlocking). Most items, tool tiers
+and weapons are locked until their node is unlocked: ask `skills.gateReason(id)` / `canUseItem(id)` wherever a new
+way of using or making something is added, and give a new item a node in `unlocksItems` (a test checks this).
+[V] skills and [B] buffs run through `systems/Combat.ts`, `state/buffs.ts` and `systems/PlayerAura.ts`.
+
+**Village life.** Guards and goblin raid nights: `guards/guardBrain.ts`, `guards/raid.ts` (pure), `systems/Guards.ts`;
+defenses `systems/Defenses.ts`. Pets: `pets/petBrain.ts`, `state/pets.ts`, `systems/PetCompanion.ts`. Barn cows and
+sheep: `state/livestock.ts`, `systems/Livestock.ts`. Villagers' own work (farming, foraging, hunting) is under
+`npcs/` and feeds the shops through `state/economy.ts`. Seasons (14 days) are derived from the day
+(`state/seasons.ts`).
 
 **Wild creatures** are not state: `critters/species.ts` (data) and `critters/brain.ts` (pure, testable under Node)
 drive `systems/Critters.ts`; habitats come from `Level.habitats()`.
@@ -79,16 +101,18 @@ Anything that should stay bright after dark must sit above 35.
 upgrade older versions in `parseSave` (players have existing saves). Stored data is validated as untrusted.
 `soil.restore` does not notify listeners, so restart the scene after loading.
 
-**Registries that must stay in step** (all checked by `map:check` except the player sheet):
+**Registries that must stay in step** (tiles and item icons are checked by `map:check`):
 
 | Code | Art source → built file in `public/assets/` |
 |---|---|
 | `TILES` in `world/tiles.ts` (order = tile id; only append) | `art/tiles.px.js` → `tiles.png`, `tiles.json` |
 | `ITEMS` in `items/items.ts` (id = icon frame name) | `art/items.px.js` → `items.png`, `items.json` |
-| `entities/playerSprite.ts` (frame layout) | `art/player.px.js` → `player.png` |
+| `entities/playerSprite.ts` (frame names) | `scripts/build-player-atlas.py` → `player.png`, `player.json` |
 
-Art is built with `pxl` from `../ai-assets/claude-pxl`, a sibling folder outside this repo. Edit the `.px.js`
-source, rebuild into `art/out/` and copy to `public/assets/`; don't edit the PNGs.
+Art drawn as code is built with `pxl` from `../ai-assets/claude-pxl`, a sibling folder outside this repo. Edit the
+`.px.js` source and run `npm run art -- build <name>` (Python with Pillow); **never copy `art/out/` by hand**, and run
+`npm run art -- check` before committing art. Some frames are images kept in `art/imported/` and win over code of the
+same name, and some pictures have no source at all: `art/README.md` lists both.
 
 ## Conventions
 

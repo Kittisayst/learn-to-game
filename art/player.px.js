@@ -1,7 +1,5 @@
-// Player sprite sheet, drawn with pxl (ai-assets/claude-pxl). See art/README.md to rebuild.
-// Frames are 16x24 (14x22 drawn + 1px outline).
-// Sheet layout: one row per direction (down, left, right, up, down_left, down_right, up_left, up_right),
-// columns: stand, step A, step B.
+// The farmer's old 16x24 frames, now only the parts npcs.px.js builds the villagers from. The player the game
+// shows comes from scripts/build-player-atlas.py. No sheet here, so a build cannot overwrite player.png.
 
 pal({
     k: "#2a1c26",                           // outline, eyes
@@ -221,7 +219,3 @@ for (const [mirror, base] of [["down_left", "down_right"], ["up_left", "up_right
     }
 }
 
-sheet("player", [
-    "down", "left", "right", "up",
-    "down_left", "down_right", "up_left", "up_right",
-].flatMap(d => [`${d}_stand`, `${d}_a`, `${d}_b`]), { cols: 3, pad: 0 })

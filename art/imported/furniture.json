@@ -1,0 +1,33 @@
+{
+ "frames": {
+  "pet_bed": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 20,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 20,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 20,
+    "h": 16
+   }
+  }
+ },
+ "meta": {
+  "image": "furniture.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 20,
+   "h": 16
+  },
+  "scale": "1"
+ }
+}

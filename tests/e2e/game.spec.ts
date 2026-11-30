@@ -196,11 +196,12 @@ test('player walks diagonally using 8-direction sprites and animations', async (
     {
         const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { look: string; frame: { name: string | number } } } } } }).__game;
         const p = g.scene.getScene('Game').player;
-        return { look: p.look, frame: Number(p.frame.name) };
+        return { look: p.look, frame: String(p.frame.name) };
     });
 
     expect(downRight).toEqual({ look: 'down_right', anim: 'player-walk-down_right' });
-    expect(downRightStand).toEqual({ look: 'down_right', frame: 15 }); // row 5 * 3 cols
+    // standing, the farmer breathes through the idle frames of the way they face
+    expect(downRightStand).toEqual({ look: 'down_right', frame: expect.stringMatching(/^idle_down_right_[0-3]$/) });
 
     // Walk up-left (W + A)
     await page.keyboard.down('w');
