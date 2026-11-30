@@ -1,4 +1,5 @@
 import { DebugPanel } from './DebugPanel';
+import { LearningScreen } from './learning/LearningScreen';
 import { PhaserGame } from './PhaserGame';
 
 function App()
@@ -7,6 +8,7 @@ function App()
         <div id="app">
             <div id="game-wrap">
                 <PhaserGame />
+                <LearningScreen />
             </div>
             <DebugPanel />
         </div>

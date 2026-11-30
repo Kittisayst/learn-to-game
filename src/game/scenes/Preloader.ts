@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import { SceneKey, TextureKey } from '../config';
 import { createPlayerAnims, loadPlayerSprite } from '../entities/playerSprite';
+import { loadLessons, queueLessons } from '../learning/loading';
 
 export class Preloader extends Scene
 {
@@ -62,11 +63,13 @@ export class Preloader extends Scene
         this.load.image(TextureKey.ShadowTree, 'assets/shadow_tree.png');
         this.load.image(TextureKey.ShadowStall, 'assets/shadow_stall.png');
         loadPlayerSprite(this);
+        queueLessons(this);
     }
 
     create ()
     {
         createPlayerAnims(this);
+        loadLessons(this);
         this.scene.start(SceneKey.MainMenu);
     }
 }

@@ -1,0 +1,69 @@
+{
+  "id": "software-and-data",
+  "subject": "Basic Computer",
+  "title": "Software & Data",
+  "round": { "size": 5, "reviewAtWrong": 3 },
+  "reading": [
+    {
+      "heading": "System and application software",
+      "text": "Software is a set of instructions that tells the hardware what to do. There are two main groups.\n\nSystem software runs the computer itself. The most important is the operating system, such as Windows, macOS, Linux or Android. It manages the hardware and the files, and lets other programs run.\n\nApplication software helps you do a task: a web browser, a word processor, a spreadsheet, a music player or a game."
+    },
+    {
+      "heading": "Bits, bytes and file sizes",
+      "text": "Computers store everything as binary digits. One binary digit is called a bit and is either 0 or 1.\n\nEight bits make one byte. One byte is enough to store one English letter.\n\nBigger amounts are measured in kilobytes (KB), megabytes (MB), gigabytes (GB) and terabytes (TB). Each step up is about a thousand times bigger than the one before. (Some programs count 1,024 instead of 1,000.)"
+    },
+    {
+      "heading": "Files, folders and safety",
+      "text": "Data is saved as files, and files are organised in folders. The end of a file name, such as .txt, .jpg or .mp3, is the extension: it shows what kind of file it is.\n\nA backup is a second copy of your files kept somewhere else, so that a broken or lost device does not take your work with it.\n\nA strong password is long and hard to guess, and each account should have its own. Never tell your password to other people."
+    }
+  ],
+  "questions": [
+    {
+      "id": "software-meaning", "type": "choice", "text": "What is software?",
+      "choices": ["The metal case of a computer", "Instructions that tell the hardware what to do", "The cables behind the computer"], "answer": 1,
+      "explain": "Software is the programs. Cases and cables are hardware."
+    },
+    {
+      "id": "operating-system", "type": "choice", "text": "Which of these is an operating system?",
+      "choices": ["Linux", "A spreadsheet", "A music player", "A web page"], "answer": 0,
+      "explain": "Linux manages the hardware and runs other programs."
+    },
+    {
+      "id": "application", "type": "true_false", "text": "A web browser is application software.", "answer": true,
+      "explain": "You use it to do a task: looking at web pages."
+    },
+    {
+      "id": "bit", "type": "choice", "text": "What values can one bit have?",
+      "choices": ["0 to 9", "A to Z", "0 or 1", "Any whole number"], "answer": 2,
+      "explain": "A bit is a binary digit: 0 or 1."
+    },
+    {
+      "id": "byte", "type": "choice", "text": "How many bits are in one byte?",
+      "choices": ["2", "8", "10", "1000"], "answer": 1,
+      "explain": "Eight bits make one byte."
+    },
+    {
+      "id": "sizes", "type": "choice", "text": "Which is the largest?",
+      "choices": ["500 KB", "20 MB", "2 GB", "900 bytes"], "answer": 2,
+      "explain": "A gigabyte is about a thousand megabytes, so 2 GB is the largest here."
+    },
+    {
+      "id": "extension", "type": "true_false", "text": "The extension at the end of a file name shows what kind of file it is.", "answer": true,
+      "explain": "For example, .jpg is a picture and .mp3 is sound."
+    },
+    {
+      "id": "backup", "type": "choice", "text": "Which is a good backup?",
+      "choices": ["Renaming the file", "A second copy kept on another device", "Making the file smaller", "Moving the file to another folder on the same disk"], "answer": 1,
+      "explain": "If the first device breaks, the copy elsewhere is still there."
+    },
+    {
+      "id": "same-password", "type": "true_false", "text": "It is safest to use the same password for every account.", "answer": false,
+      "explain": "If one account is broken into, all the others would be open too."
+    },
+    {
+      "id": "strong-password", "type": "choice", "text": "Which password is the strongest?",
+      "choices": ["123456", "password", "Your birthday", "A long phrase that is hard to guess"], "answer": 3,
+      "explain": "Long and unpredictable passwords are much harder to guess."
+    }
+  ]
+}

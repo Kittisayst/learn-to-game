@@ -107,6 +107,21 @@ export class Dialogue extends Scene
             }
         }
 
+        // Noy asks about the lessons read at the library.
+        if (this.npc === 'noy' && !this.heartEvent)
+        {
+            this.add.text(BOX.x + BOX.width - 16, BOX.y + 42, '[T] Take a quiz', {
+                ...TEXT_STYLE,
+                fontSize: 13,
+                fontStyle: 'bold',
+                color: '#3b1e08',
+                backgroundColor: '#f6cb67',
+                padding: { x: 10, y: 4 },
+            }).setOrigin(1, 0)
+                .setInteractive({ useHandCursor: true })
+                .on('pointerdown', () => this.takeQuiz());
+        }
+
         // Boun (Carpenter) offers Farmhouse Lv 2 expansion & Farm Greenhouse repair!
         if (this.npc === 'boun' && !this.heartEvent)
         {
@@ -166,6 +181,7 @@ export class Dialogue extends Scene
             if (event.repeat) { return; }
 
             if (event.key === 'Escape') { this.close(); return; }
+            if (event.key.toLowerCase() === 't' && this.npc === 'noy' && !this.heartEvent) { this.takeQuiz(); return; }
             if (event.key.toLowerCase() === 's' && !this.heartEvent)
             {
                 const shopId = NPC_SHOP[this.npc];
@@ -324,6 +340,13 @@ export class Dialogue extends Scene
         sfx.play('select');
         this.talk.choose(index);
         this.present();
+    }
+
+    private takeQuiz ()
+    {
+        sfx.play('select');
+        this.scene.stop();
+        (this.scene.get(SceneKey.Game) as Game).openLearning('quiz');
     }
 
     private openNpcShop (shop: ShopId)

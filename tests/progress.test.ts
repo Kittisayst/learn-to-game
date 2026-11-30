@@ -143,12 +143,16 @@ describe('energy', () =>
         assert.equal(energy.isFull, true);
     });
 
-    test('sleep refills; passing out only half', () =>
+    test('a night in bed brings back half, passing out a quarter, and neither takes energy away', () =>
     {
+        energy.restore(0);
         energy.wake(true);
-        assert.equal(energy.value, 50);
+        assert.equal(energy.value, 25);
         energy.wake(false);
-        assert.equal(energy.value, 100);
+        assert.equal(energy.value, 50);
+        energy.restore(80);
+        energy.wake(false);
+        assert.equal(energy.value, 80);
     });
 
     test('food values', () =>

@@ -47,6 +47,13 @@ The two sides talk through `EventBus` (event names: `DebugEvent` in `game/debug/
 `Game`, which also stops the clock because time only advances in `Game.update`. Changing map is `scene.restart({ map, spawn | at })`, so anything that must survive
 it cannot live on the scene.
 
+**Lessons** (the point of the game; terms in `CONTEXT.md`, decisions in `docs/adr/0006`-`0008`, reference
+`docs/game/learning.md`, which a test keeps in step). Lesson files are `public/lessons/*.json`, loaded by `Preloader`
+and treated as untrusted (`learning/lesson.ts`); rules `learning/rules.ts`, progress and rewards `state/learning.ts`
+(its own save field). The screens are React (`src/learning/LearningScreen.tsx`) over the paused `Game`: open them with
+`Game.openLearning`, which waits for `GameEvent.LearningClosed`. They swallow key presses and clicks so the game does
+not hear them. Sleeping restores only part of the energy on purpose. Question and lesson ids are the save keys.
+
 **State** lives in `game/state/` as module singletons (`clock`, `soil`, `nature` = felled trees/rocks, `placed` = chests/sprinklers/fences, `storage` = the maps' storage boxes, `social` = flags and friendship, `animals` = hens, feed and eggs, `upgrades` = tool levels, `collection` = what has been caught, `energy` = strength, `gates` = shut gates, `weather` = today and tomorrow,
 `hotbar` = the 36-slot inventory whose first 12 are the hotbar, `wallet`, `progress` = experience and stat points, `health`, `hives` = robbed beehives).
 Newer systems (`skills`, `pets`, `livestock`, `equipment`, `house`, `greenhouse`, `guardUpgrades`, `berries`,

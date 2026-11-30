@@ -1,0 +1,69 @@
+{
+  "id": "computer-hardware",
+  "subject": "Basic Computer",
+  "title": "Computer Hardware",
+  "round": { "size": 5, "reviewAtWrong": 3 },
+  "reading": [
+    {
+      "heading": "What is hardware?",
+      "text": "A computer is a machine that takes in data, works on it, keeps it and gives back results. This cycle is called input, processing, storage and output.\n\nHardware means the physical parts of a computer: the things you can touch, such as the keyboard, the screen and the circuit boards inside the case. Software means the programs that tell the hardware what to do.\n\nThe motherboard is the main circuit board. The other parts plug into it so that they can pass data to each other."
+    },
+    {
+      "heading": "Input and output devices",
+      "text": "Input devices send data into the computer. Examples are the keyboard, the mouse, the microphone, the scanner and the camera.\n\nOutput devices give results back to people. Examples are the monitor, the speakers, the printer and the projector.\n\nSome devices do both. A touchscreen shows pictures (output) and also senses your finger (input)."
+    },
+    {
+      "heading": "Processor, memory and storage",
+      "text": "The CPU (central processing unit), or processor, carries out the instructions of programs. It is often called the brain of the computer.\n\nRAM (random access memory) holds the programs and data that are being used right now. It is fast, but it is volatile: its contents are lost when the power is turned off.\n\nStorage devices keep data even without power. A hard disk drive (HDD) records data on spinning magnetic disks. A solid state drive (SSD) uses flash memory chips, has no moving parts and is usually much faster than a hard disk. USB flash drives are small portable storage."
+    }
+  ],
+  "questions": [
+    {
+      "id": "hardware-meaning", "type": "choice", "text": "Which of these is hardware?",
+      "choices": ["A web browser", "A keyboard", "A game program", "An operating system"], "answer": 1,
+      "explain": "Hardware is what you can touch. The other three are software."
+    },
+    {
+      "id": "cycle", "type": "choice", "text": "Which order describes how a computer works with data?",
+      "choices": ["Output, input, processing", "Input, processing, output", "Processing, output, input"], "answer": 1,
+      "explain": "Data goes in, the computer processes it, then the result comes out. Storage can keep it along the way."
+    },
+    {
+      "id": "input-device", "type": "choice", "text": "Which is an input device?",
+      "choices": ["Monitor", "Printer", "Microphone", "Speaker"], "answer": 2,
+      "explain": "A microphone sends sound into the computer. The others give results out."
+    },
+    {
+      "id": "output-device", "type": "choice", "text": "Which is an output device?",
+      "choices": ["Mouse", "Scanner", "Keyboard", "Projector"], "answer": 3,
+      "explain": "A projector shows the computer's picture to people."
+    },
+    {
+      "id": "touchscreen", "type": "true_false", "text": "A touchscreen is both an input device and an output device.", "answer": true,
+      "explain": "It shows pictures and also senses touch."
+    },
+    {
+      "id": "cpu", "type": "choice", "text": "Which part carries out the instructions of programs?",
+      "choices": ["CPU", "Monitor", "USB flash drive", "Speaker"], "answer": 0,
+      "explain": "The CPU, or processor, runs the instructions."
+    },
+    {
+      "id": "ram-power", "type": "true_false", "text": "Data in RAM stays there after the power is turned off.", "answer": false,
+      "explain": "RAM is volatile: it is emptied when the power goes off. That is why you save your work to storage."
+    },
+    {
+      "id": "ssd", "type": "true_false", "text": "A solid state drive (SSD) has no moving parts.", "answer": true,
+      "explain": "An SSD stores data in flash memory chips. A hard disk drive has spinning disks."
+    },
+    {
+      "id": "motherboard", "type": "choice", "text": "What is the motherboard?",
+      "choices": ["A program that starts first", "The main circuit board that connects the parts", "A kind of screen", "A device for printing"], "answer": 1,
+      "explain": "The other parts plug into the motherboard and pass data through it."
+    },
+    {
+      "id": "keep-file", "type": "choice", "text": "You want to keep a file after shutting the computer down. Where should it be saved?",
+      "choices": ["Only in RAM", "In the CPU", "On a storage device such as an SSD", "On the monitor"], "answer": 2,
+      "explain": "Storage devices keep data without power."
+    }
+  ]
+}

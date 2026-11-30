@@ -16,6 +16,8 @@ import { health } from './health.ts';
 import { hives, type HiveMoves } from './hives.ts';
 import { hunting, type Hunt } from './hunt.ts';
 import { hotbar, type Slot } from './hotbar.ts';
+import { parseLearning, type LessonProgress } from '../learning/rules.ts';
+import { learning } from './learning.ts';
 import { livestock } from './livestock.ts';
 import { nature, type Spot } from './nature.ts';
 import { pets } from './pets.ts';
@@ -38,8 +40,8 @@ const BROKEN_KEY = `${KEY}.broken`;
 // 2 money and bin, 3 gathered resources, 4 villagers, 5 placed objects, 6 storage boxes, 7 hens, 8 tool upgrades,
 // 9 collection book, 10 energy, 11 gates, 12 weather, 13 campfire fuel (absent = out, so nothing to convert),
 // 14 experience and stat points, 15 health and robbed beehives, 16 beasts killed today,
-// 17 hives carried off and hung up
-const VERSION = 17;
+// 17 hives carried off and hung up, 18 lessons studied
+const VERSION = 18;
 
 export interface PlayerLocation
 {
@@ -81,6 +83,8 @@ export interface SaveData
     /** Shut gates, by "map:x,y". */
     gates: string[];
     weather: Weather;
+    /** What has been read and answered, by lesson id. */
+    learning: Record<string, LessonProgress>;
     player: PlayerLocation;
 }
 
@@ -119,6 +123,7 @@ export const saveGame = {
             hunt: hunting.snapshot(),
             gates: gates.snapshot(),
             weather: weather.snapshot(),
+            learning: learning.snapshot(),
             player,
         };
 
@@ -181,6 +186,7 @@ export const saveGame = {
         hunting.restore(data.hunt);
         gates.restore(data.gates);
         weather.restore(data.weather);
+        learning.restore(data.learning);
     },
 
     /** Erase the save and reset the game stores. */
@@ -213,6 +219,7 @@ export const saveGame = {
         hunting.reset();
         gates.reset();
         weather.reset();
+        learning.reset();
     },
 };
 
@@ -318,6 +325,7 @@ export function parseSave (raw: string): SaveData | null
         hunt: parseHunt(upgraded.hunt),
         gates: shut.filter((key): key is string => typeof key === 'string' && /^\w+:\d+,\d+$/.test(key)),
         weather: { today: parseSky(skies.today), tomorrow: parseSky(skies.tomorrow) },
+        learning: parseLearning(upgraded.learning),
         player: { map: player.map, x: player.x, y: player.y },
     };
 }

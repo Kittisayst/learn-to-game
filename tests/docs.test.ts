@@ -13,6 +13,8 @@ import { getItem, ITEMS, type ItemDef } from '../src/game/items/items.ts';
 import { RESOURCES } from '../src/game/items/resources.ts';
 import { WEAPONS } from '../src/game/items/weapons.ts';
 import { XP } from '../src/game/items/xp.ts';
+import { parseIndex, parseLesson } from '../src/game/learning/lesson.ts';
+import { REWARDS } from '../src/game/learning/rules.ts';
 import forest from '../src/game/maps/forest.json' with { type: 'json' };
 import mine from '../src/game/maps/mine.json' with { type: 'json' };
 import mineDeep from '../src/game/maps/mine_deep.json' with { type: 'json' };
@@ -316,5 +318,33 @@ describe('docs/game stays true to the code', () =>
         };
         const written = Object.fromEntries(table('village.md', 'numbers').map(r => [r.id, Number(r['ຄ່າ'])]));
         assert.deepEqual(written, real);
+    });
+});
+
+describe('docs/game/learning.md', () =>
+{
+    test('what a right answer is worth', () =>
+    {
+        const rows = table('learning.md', 'lesson-rewards');
+        assert.deepEqual(rows.map(row => row['ກໍລະນີ']), Object.keys(REWARDS));
+        for (const row of rows)
+        {
+            const reward = REWARDS[row['ກໍລະນີ'] as keyof typeof REWARDS];
+            assert.deepEqual(
+                [row['ພະລັງງານ'], row['ເງິນ'], row['ເມັດຜັກກາດ'], row['XP']],
+                [String(reward.energy), `${reward.money}g`, String(reward.seeds), String(reward.xp)], row['ກໍລະນີ']);
+        }
+    });
+
+    test('the lessons there are', () =>
+    {
+        const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/lessons/${name}.json`, import.meta.url), 'utf8'));
+        const shipped = parseIndex(read('index')).map(id =>
+        {
+            const parsed = parseLesson(read(id));
+            assert.ok(parsed.ok);
+            return [id, parsed.lesson.title, String(parsed.lesson.questions.length)];
+        });
+        assert.deepEqual(table('learning.md', 'lessons').map(row => [row.id, row['ຊື່'], row['ຄຳຖາມ']]), shipped);
     });
 });

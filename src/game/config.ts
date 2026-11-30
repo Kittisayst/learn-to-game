@@ -48,6 +48,9 @@ export const GameEvent = {
     Dodged: 'game-dodged', // Game -> UI: a blow was rolled out of the way
     Boss: 'game-boss', // Game -> UI: ({ name, hp, max } | null) for the top boss health bar
     Raid: 'game-raid', // Game -> UI: (RaidHudState | null) for Blood/Goblin Raid Night banner
+    OpenLearning: 'learning-open', // Game -> lesson screens (React): (LearningRequest)
+    CloseLearning: 'learning-close', // Game -> lesson screens: the scene is going away
+    LearningClosed: 'learning-closed', // lesson screens -> Game: (then?: 'almanac')
 } as const;
 
 export const SceneKey = {

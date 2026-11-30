@@ -7,3 +7,4 @@
 | 2026-11-27 | [2026-11-27-house-interiors.md](2026-11-27-house-interiors.md) | done | ພາຍໃນບ້ານ 3 ຫຼັງ, ຕຽງໃຫຍ່ ແລະການນອນທີ່ເຫັນໄດ້ |
 | 2026-11-27 | [2026-11-27-combat-dodge.md](2026-11-27-combat-dodge.md) | ໄລຍະ A, B done; C ເປັນຂໍ້ສະເໜີ | ຫຼົບ (Space) + ສັນຍານເຕືອນກ່ອນສັດກັດ, hit-stop/shake ແລະຕັ້ງຄ່າຫຼຸດການສັ່ນ |
 | 2026-11-30 | [2026-11-30-github-pages.md](2026-11-30-github-pages.md) | done | ເຜີຍແຜ່ຂຶ້ນ GitHub Pages ໃຫ້ຄົນທົດສອບ |
+| 2026-11-30 | [2026-11-30-lesson-system.md](2026-11-30-lesson-system.md) | A done; B, C planned | ລະບົບການຮຽນ: ອ່ານ, ຕອບ, ລາງວັນ, ການນອນ; ຕໍ່ໄປຕອນສອນຫຼິ້ນ ແລະ quest |

@@ -1,6 +1,7 @@
 import { Scene, Input } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
+import type { LearningRequest } from '../../learning/LearningScreen';
 import { GAME_HEIGHT, GameEvent, HOME_MAP, SceneKey, SNEAK, START_MAP } from '../config';
 import { DebugOverlay, type HoverTile } from '../debug/DebugOverlay';
 import { DebugEvent, debugStore, type DebugStats } from '../debug/debugStore';
@@ -301,6 +302,13 @@ export class Game extends Scene
             });
         }
 
+        // L: lesson results.
+        this.input.keyboard?.on('keydown-L', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!event.repeat && !typing && !this.busy) { this.openLearning('summary'); }
+        });
+
         // F: eat what is in hand.
         this.input.keyboard?.on('keydown-F', (event: KeyboardEvent) =>
         {
@@ -363,7 +371,8 @@ export class Game extends Scene
             openCheesePress: () => this.openMenu(SceneKey.Crafting, { cheesePress: true }),
             openLoom: () => this.openMenu(SceneKey.Crafting, { loom: true }),
             openQuests: () => this.openMenu(SceneKey.Quests),
-            openLibrary: () => this.openMenu(SceneKey.LibraryBook),
+            // The library's shelves hold the lessons (and the almanac); a shelf at home has the almanac only.
+            openLibrary: () => (this.mapName === 'library' ? this.openLearning('shelf') : this.openMenu(SceneKey.LibraryBook)),
             openPets: () => this.openMenu(SceneKey.Pets),
             forage: this.forage,
             fishing: this.fishing,
@@ -464,6 +473,8 @@ export class Game extends Scene
             EventBus.off(DebugEvent.SaveNow, onSaveNow);
             EventBus.off(DebugEvent.NewGame, onNewGame);
             EventBus.off(DebugEvent.Hurt, onHurt);
+            EventBus.off(GameEvent.LearningClosed, this.afterLearning, this);
+            EventBus.emit(GameEvent.CloseLearning);
             removePageListeners();
             this.scene.stop(SceneKey.UI);
             this.scene.stop(SceneKey.Shop);
@@ -674,8 +685,25 @@ export class Game extends Scene
         this.scene.pause();
     }
 
-    /** Open a menu screen over the game, which waits (with its clock) until the screen closes. */
-    private openMenu (key: string, data?: object)
+    /** Show the lesson screens (drawn by React) over the game, which waits (with its clock) until they close. */
+    openLearning (view: LearningRequest['view'])
+    {
+        this.standStill();
+        this.scene.pause();
+        EventBus.once(GameEvent.LearningClosed, this.afterLearning, this);
+        EventBus.emit(GameEvent.OpenLearning, { view, day: clock.day } satisfies LearningRequest);
+    }
+
+    private afterLearning (then?: 'almanac')
+    {
+        this.save();
+        // The almanac is a screen of its own: the game goes on waiting for that one.
+        if (then === 'almanac') { this.scene.launch(SceneKey.LibraryBook, {}); return; }
+        this.scene.resume();
+    }
+
+    /** Drop whatever the player was doing, and save, before a screen opens. */
+    private standStill ()
     {
         this.actions.cancel();
         this.fishing.cancel();
@@ -684,6 +712,12 @@ export class Game extends Scene
         this.player.setVelocity(0, 0);
         this.dodging.cancel();
         this.save();
+    }
+
+    /** Open a menu screen over the game, which waits (with its clock) until the screen closes. */
+    private openMenu (key: string, data?: object)
+    {
+        this.standStill();
         // Always pass something: given nothing, Phaser hands the screen the data of the last time again.
         this.scene.launch(key, data ?? {});
         this.scene.pause();

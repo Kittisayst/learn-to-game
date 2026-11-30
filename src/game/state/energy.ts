@@ -3,6 +3,10 @@
 import { debugStore } from '../debug/debugStore.ts';
 import { BASE_ENERGY, stats } from './stats.ts';
 
+/** How much of the most energy a night gives back (docs/adr/0008): in bed, or passing out. */
+export const SLEEP_ENERGY = 0.5;
+export const PASS_OUT_ENERGY = 0.25;
+
 /** Energy per use of each tool. A bigger area from an upgrade costs no more. */
 export const TOOL_COST: Record<string, number> = {
     hoe: 2,
@@ -52,11 +56,10 @@ export const energy = {
         return value - before;
     },
 
-    /** A new morning. */
+    /** A new morning: sleep brings energy back only so far, and never takes any away. */
     wake (passedOut: boolean)
     {
-        // Passing out instead of going to bed leaves you half rested.
-        set(passedOut ? Math.round(stats.maxEnergy / 2) : stats.maxEnergy);
+        set(Math.max(value, Math.round(stats.maxEnergy * (passedOut ? PASS_OUT_ENERGY : SLEEP_ENERGY))));
     },
 
     restore (saved: number)

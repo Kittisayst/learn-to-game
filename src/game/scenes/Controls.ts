@@ -36,6 +36,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
             ['N', 'Town & Villagers'],
             ['P', 'Character Stats'],
             ['J', 'Collection Book'],
+            ['L', 'Lesson results'],
             ['H / ESC', 'Controls / Pause'],
         ],
     },
