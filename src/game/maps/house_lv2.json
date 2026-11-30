@@ -57,6 +57,7 @@
     { "type": "plant_big", "x": 22, "y": 12 },
     { "type": "flower_pot", "x": 7, "y": 12 },
     { "type": "flower_pot", "x": 15, "y": 12 },
+    { "type": "pet_bed", "x": 17, "y": 12 },
     { "type": "mat", "x": 11, "y": 13 }
   ],
   "spawns": {

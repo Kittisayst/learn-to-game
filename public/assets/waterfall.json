@@ -1,0 +1,254 @@
+{
+ "frames": {
+  "waterfall_0": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 32,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 36
+   }
+  },
+  "waterfall_1": {
+   "frame": {
+    "x": 36,
+    "y": 2,
+    "w": 32,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 36
+   }
+  },
+  "waterfall_2": {
+   "frame": {
+    "x": 70,
+    "y": 2,
+    "w": 32,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 36
+   }
+  },
+  "waterfall_3": {
+   "frame": {
+    "x": 104,
+    "y": 2,
+    "w": 32,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 36
+   }
+  },
+  "splash_0": {
+   "frame": {
+    "x": 2,
+    "y": 40,
+    "w": 36,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 14
+   }
+  },
+  "splash_1": {
+   "frame": {
+    "x": 40,
+    "y": 40,
+    "w": 36,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 14
+   }
+  },
+  "splash_2": {
+   "frame": {
+    "x": 78,
+    "y": 40,
+    "w": 36,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 14
+   }
+  },
+  "splash_3": {
+   "frame": {
+    "x": 116,
+    "y": 40,
+    "w": 36,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 14
+   }
+  },
+  "stone_bridge_h": {
+   "frame": {
+    "x": 2,
+    "y": 56,
+    "w": 40,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 24
+   }
+  },
+  "stone_bridge_rail": {
+   "frame": {
+    "x": 44,
+    "y": 56,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "cliff_wall": {
+   "frame": {
+    "x": 62,
+    "y": 56,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 24
+   }
+  },
+  "stone_stairs": {
+   "frame": {
+    "x": 96,
+    "y": 56,
+    "w": 24,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 24
+   }
+  }
+ },
+ "meta": {
+  "app": "learn-to-game-waterfall",
+  "image": "waterfall.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 160,
+   "h": 82
+  },
+  "scale": "1"
+ }
+}

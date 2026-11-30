@@ -13,6 +13,7 @@ import { clock } from '../state/clock';
 import { collection } from '../state/collection';
 import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
+import { pets } from '../state/pets';
 import { upgrades } from '../state/upgrades';
 import { weather } from '../state/weather';
 import type { Level } from '../world/Level';
@@ -128,7 +129,8 @@ export class Fishing
         {
             this.fish = pickFish(clock.minutes, Math.random, this.level.name);
             this.phase = 'reeling';
-            this.reel = createReel(this.fish.difficulty, 0.05 * upgrades.level('fishing_rod'));
+            const bonus = 0.05 * upgrades.level('fishing_rod') + (pets.nimbleStalkActive ? 0.08 : 0);
+            this.reel = createReel(this.fish.difficulty, bonus);
             this.fishIcon = this.scene.add.image(0, 0, TextureKey.Items, 'carp').setScale(0.55).setDepth(41);
             sfx.play('splash');
         }

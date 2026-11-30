@@ -9,6 +9,7 @@ const MENU_TABS: { key: string; label: string }[] = [
     { key: SceneKey.Inventory, label: 'Bag' },
     { key: SceneKey.Character, label: 'Stats' },
     { key: SceneKey.Crafting,  label: 'Craft' },
+    { key: SceneKey.Pets,      label: 'Pets' },
     { key: SceneKey.Map,       label: 'Map' },
     { key: SceneKey.Town,      label: 'Town' },
     { key: SceneKey.Book,      label: 'Book' },
@@ -58,7 +59,7 @@ export abstract class Overlay extends Scene
 
     private drawTabs (startX: number, panelTop: number)
     {
-        const tabW = 74;
+        const tabW = 64;
         const tabH = 28;
         const gap = 4;
 

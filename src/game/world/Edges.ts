@@ -1,5 +1,5 @@
 // Softens where grass meets bare ground: grass spills over the edge of dirt, path and sand tiles.
-// Purely visual, worked out from the map's ground layer.
+// Batched into a single Phaser Blitter (1 display object instead of 1,500+ individual Images).
 import type { Scene } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
 import type { ParsedMap } from './MapData';
@@ -13,6 +13,8 @@ const DEPTH = 0.35;
 
 export function createGrassEdges (scene: Scene, data: ParsedMap)
 {
+    const blitter = scene.add.blitter(0, 0, TextureKey.Edges).setDepth(DEPTH);
+
     data.ground.forEach((row, y) => row.forEach((id, x) =>
     {
         if (!BARE.has(id)) { return; }
@@ -22,7 +24,7 @@ export function createGrassEdges (scene: Scene, data: ParsedMap)
         {
             // Straight edges come in two shapes, mixed by position.
             const frame = piece.startsWith('edge_') && ((x * 5 + y * 3) % 7) % 2 ? `${piece}_b` : piece;
-            scene.add.image(x * TILE_SIZE, y * TILE_SIZE, TextureKey.Edges, frame).setOrigin(0).setDepth(DEPTH);
+            blitter.create(x * TILE_SIZE, y * TILE_SIZE, frame);
         }
     }));
 }

@@ -10,6 +10,7 @@ import { energy } from '../state/energy';
 import { health } from '../state/health';
 import { hotbar } from '../state/hotbar';
 import { BAR_WIDTH, BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbarLayout';
+import { pets } from '../state/pets';
 import { progress } from '../state/progress';
 import { seasonFor, seasonLabel } from '../state/seasons';
 import { upgrades } from '../state/upgrades';
@@ -53,6 +54,18 @@ export class UI extends Scene
     private raidText: GameObjects.Text;
     private bossVisible = false;
     private lastRaid: RaidHudState | null = null;
+    private petSkillGfx: GameObjects.Graphics;
+    private petSkillIcon: GameObjects.Image;
+    private petSkillKey: GameObjects.Text;
+    private petSkillTimer: GameObjects.Text;
+    private petSkillHover = false;
+    private lastPetSkillState = '';
+    private lastDialKey = '';
+    private lastCalendar = '';
+    private lastTime = '';
+    private lastMoney = -1;
+    private lastForecast = '';
+    private lastBuffs = '';
 
     constructor ()
     {
@@ -61,12 +74,21 @@ export class UI extends Scene
 
     create ()
     {
+        this.lastPetSkillState = '';
+        this.lastDialKey = '';
+        this.lastCalendar = '';
+        this.lastTime = '';
+        this.lastMoney = -1;
+        this.lastForecast = '';
+        this.lastBuffs = '';
+
         // Debug telemetry (hidden unless a debug visual toggle is enabled in F2 panel).
         this.info = this.add.text(12, 54, '', {
             fontFamily: 'monospace', fontSize: 12, color: '#9ad1ff',
             stroke: '#000000', strokeThickness: 3,
         }).setVisible(false);
 
+        this.createPetSkillButton();
         this.createClockPanel();
         this.createQuickButtons();
 
@@ -236,6 +258,135 @@ export class UI extends Scene
         });
     }
 
+    /** Clickable bottom-right [R] Companion Skill action button beside the hotbar and H/E bars. */
+    private createPetSkillButton ()
+    {
+        const x = 816;
+        const y = 472;
+        const size = 56;
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        this.petSkillGfx = this.add.graphics();
+        this.petSkillIcon = this.add.image(cx, cy - 3, TextureKey.Pets, 'dog_a').setScale(1.85);
+        this.petSkillKey = this.add.text(x + 4, y + 3, 'R', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffe57f',
+            backgroundColor: '#3a1f0d', padding: { x: 4, y: 1 },
+        });
+        this.petSkillTimer = this.add.text(cx, y + size - 7, '', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffffff',
+            stroke: '#241206', strokeThickness: 3,
+        }).setOrigin(0.5);
+
+        const hit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
+        hit.on('pointerover', () => { this.petSkillHover = true; });
+        hit.on('pointerout', () => { this.petSkillHover = false; });
+        hit.on('pointerdown', () =>
+        {
+            const game = this.scene.get(SceneKey.Game) as Game;
+            if (this.scene.isPaused(SceneKey.Game)) { return; }
+            if (!pets.activeId)
+            {
+                sfx.play('select');
+                game.scene.pause();
+                this.scene.launch(SceneKey.Pets);
+                return;
+            }
+            game.pet.activateSkill();
+        });
+        this.refreshPetSkillButton();
+    }
+
+    private refreshPetSkillButton ()
+    {
+        const id = pets.activeId;
+        const respawnMs = id ? pets.respawnRemainingMs(id) : 0;
+        const activeMs = id ? pets.skillActiveRemainingMs(id) : 0;
+        const cdMs = id ? pets.skillCooldownRemainingMs(id) : 0;
+        const stateKey = `${id ?? 'none'}|${pets.owned.length}|${this.petSkillHover ? 1 : 0}|${Math.ceil(respawnMs / 250)}|${Math.ceil(activeMs / 250)}|${Math.ceil(cdMs / 250)}`;
+        if (stateKey === this.lastPetSkillState) { return; }
+        this.lastPetSkillState = stateKey;
+
+        const x = 816;
+        const y = 472;
+        const size = 56;
+        const g = this.petSkillGfx.clear();
+
+        const stats = id ? pets.statsOf(id) : null;
+        const ready = !!id && respawnMs <= 0 && activeMs <= 0 && cdMs <= 0;
+
+        // Outer wooden/gold bevel frame
+        const borderCol = activeMs > 0
+            ? 0xffdf59
+            : ready && this.petSkillHover
+            ? 0xffe57f
+            : ready
+            ? 0xd68c45
+            : 0x7a563b;
+        g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 3, y - 3, size + 6, size + 6, 10);
+        g.fillStyle(borderCol, 1).fillRoundedRect(x - 1, y - 1, size + 2, size + 2, 8);
+
+        // Inner medallion backdrop
+        const bgCol = !id
+            ? 0x4b3424
+            : respawnMs > 0
+            ? 0x3b2626
+            : activeMs > 0
+            ? 0x5c4116
+            : id === 'bird'
+            ? 0x2c5c8a
+            : id === 'cat'
+            ? 0x255e55
+            : 0x3c6b36;
+        g.fillStyle(bgCol, 1).fillRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+
+        if (!id)
+        {
+            const ownedAny = pets.owned.length > 0;
+            this.petSkillIcon
+                .setTexture(ownedAny ? TextureKey.Pets : TextureKey.Furniture, ownedAny ? `${pets.owned[0]}_sleep` : 'pet_bed')
+                .setScale(ownedAny ? 1.5 : 1.45)
+                .setAlpha(0.85);
+            this.petSkillKey.setText('PET');
+            this.petSkillTimer.setText(ownedAny ? 'CALL' : 'FREE').setColor('#ffe57f');
+            return;
+        }
+
+        this.petSkillKey.setText('R');
+        this.petSkillIcon
+            .setTexture(TextureKey.Pets, respawnMs > 0 ? `${id}_sleep` : `${id}_a`)
+            .setScale(1.45)
+            .setAlpha(respawnMs > 0 || (cdMs > 0 && activeMs <= 0) ? 0.55 : 1);
+
+        // Cooldown curtain overlay
+        if (respawnMs > 0)
+        {
+            const pct = Math.min(1, respawnMs / 60_000);
+            const h = Math.round((size - 4) * pct);
+            g.fillStyle(0x160c0c, 0.58).fillRect(x + 2, y + 2 + (size - 4 - h), size - 4, h);
+            this.petSkillTimer.setText(`🛏 ${Math.ceil(respawnMs / 1000)}s`).setColor('#ff9a8a');
+        }
+        else if (activeMs > 0 && stats)
+        {
+            const pct = Math.min(1, activeMs / stats.skillDurationMs);
+            g.lineStyle(2.5, 0xfff099, 0.95).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+            g.fillStyle(0xffdf59, 0.22).fillRect(x + 3, y + size - 5, Math.round((size - 6) * pct), 3);
+            this.petSkillTimer.setText(`★ ${Math.ceil(activeMs / 1000)}s`).setColor('#ffe066');
+        }
+        else if (cdMs > 0 && stats)
+        {
+            const pct = Math.min(1, cdMs / stats.skillCooldownMs);
+            const h = Math.round((size - 4) * pct);
+            g.fillStyle(0x0f1118, 0.62).fillRect(x + 2, y + 2 + (size - 4 - h), size - 4, h);
+            this.petSkillTimer.setText(`${Math.ceil(cdMs / 1000)}s`).setColor('#d0d6e0');
+        }
+        else
+        {
+            g.lineStyle(1.5, 0x9ef0b0, this.petSkillHover ? 0.95 : 0.65).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+            this.petSkillTimer.setText('READY').setColor('#9ef0b0');
+        }
+    }
+
     /** Iconic Stardew-style wooden top-right Clock, Season/Weather & Gold panel. */
     private createClockPanel ()
     {
@@ -323,19 +474,35 @@ export class UI extends Scene
         const game = this.scene.get(SceneKey.Game) as Game;
         const { x, y } = game.player;
         this.growthHud.update();
+        this.refreshPetSkillButton();
 
         const season = seasonFor(clock.day);
-        this.calendar.setText(seasonLabel(clock.day));
-        this.timeText.setText(clock.timeLabel());
-        this.money.setText(`${wallet.money}`);
-        this.drawClockDial(GAME_WIDTH - 170, 47, season.id);
+        const calText = seasonLabel(clock.day);
+        if (calText !== this.lastCalendar) { this.lastCalendar = calText; this.calendar.setText(calText); }
+
+        const timeLabel = clock.timeLabel();
+        if (timeLabel !== this.lastTime) { this.lastTime = timeLabel; this.timeText.setText(timeLabel); }
+
+        if (wallet.money !== this.lastMoney) { this.lastMoney = wallet.money; this.money.setText(`${wallet.money}`); }
+
+        const dialStep = Math.floor(clock.exactMinutes / 2);
+        const dialKey = `${season.id}|${weather.isRaining ? 1 : 0}|${isNight(clock.minutes) ? 1 : 0}|${dialStep}`;
+        if (dialKey !== this.lastDialKey)
+        {
+            this.lastDialKey = dialKey;
+            this.drawClockDial(GAME_WIDTH - 170, 47, season.id);
+        }
 
         const nextSeason = seasonFor(clock.day + 1);
         const wetWord = nextSeason.id === 'winter' ? 'snow' : 'rain';
-        this.forecast.setText(clock.minutes < 18 * 60 ? '' : `Tomorrow: ${weather.tomorrow === 'rain' ? wetWord : 'sunny'}`);
+        const forecastText = clock.minutes < 18 * 60 ? '' : `Tomorrow: ${weather.tomorrow === 'rain' ? wetWord : 'sunny'}`;
+        if (forecastText !== this.lastForecast) { this.lastForecast = forecastText; this.forecast.setText(forecastText); }
 
         const activeBuffs = buffs.list();
-        this.buffLabel.setText(activeBuffs.map(b => `${b.kind === 'swift' ? 'Swift' : 'Ironbark'} ${Math.ceil(b.remainingMs / 1000)}s`).join('  '));
+        const buffText = activeBuffs.length === 0
+            ? ''
+            : activeBuffs.map(b => `${b.kind === 'swift' ? 'Swift' : 'Ironbark'} ${Math.ceil(b.remainingMs / 1000)}s`).join('  ');
+        if (buffText !== this.lastBuffs) { this.lastBuffs = buffText; this.buffLabel.setText(buffText); }
 
         const dbg = debugStore.getState();
         const showDebug = dbg.showGrid || dbg.showCollision || dbg.showPhysics;

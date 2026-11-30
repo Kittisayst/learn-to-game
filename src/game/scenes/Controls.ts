@@ -23,6 +23,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
             ['Mouse Wheel', 'Cycle hotbar'],
             ['Q', 'Lock onto enemy'],
             ['Tab', 'Cycle locked target'],
+            ['R', 'Pet active skill & call pet'],
         ],
     },
     {

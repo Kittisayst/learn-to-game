@@ -12,6 +12,7 @@ import { energy } from '../state/energy';
 import { hotbar } from '../state/hotbar';
 import { XP } from '../items/xp';
 import { growth } from '../state/growth';
+import { pets } from '../state/pets';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
 import { EXHAUSTED } from './ActionSystem';
@@ -49,7 +50,8 @@ export class NetCatching
 
     private get reach (): number
     {
-        return REACH[upgrades.level('net')];
+        const base = REACH[upgrades.level('net')];
+        return pets.nimbleStalkActive ? Math.round(base * 1.5) : base;
     }
 
     /** Right click at a world point. False if there is no creature there. */

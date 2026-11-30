@@ -41,15 +41,21 @@ export interface FarmTile
     bookshelf?: boolean;
     /** An indoor kitchen stove the player can cook on (unlocked with House Lv 2). */
     stove?: boolean;
+    /** The Home Pet Bed where the player adopts, switches, upgrades, or revives companions. */
+    petBed?: boolean;
     /** A persistent wild berry bush standing on this tile. */
     berryBush?: { ripe: boolean; daysLeft: number } | null;
+    /** A harvestable Apple or Orange fruit tree standing on this tile. */
+    fruitTree?: { kind: 'apple' | 'orange'; ripe: boolean; daysLeft: number } | null;
+    /** Optional directional signpost message on this tile. */
+    signText?: string | null;
     water: boolean;
 }
 
 export type Effect = 'till' | 'water' | 'plant' | 'harvest' | 'clear' | 'sleep' | 'ship' | 'shop' | 'gather' | 'talk'
     | 'place' | 'pickup' | 'open' | 'pet' | 'feed' | 'collect' | 'livestock' | 'barn_feed' | 'barn_info'
     | 'cast' | 'smith' | 'gate' | 'cook' | 'stoke' | 'honey' | 'sting' | 'read' | 'hang'
-    | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'forage' | 'berry' | 'quests' | 'library' | 'kitchen';
+    | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'forage' | 'berry' | 'fruit' | 'quests' | 'library' | 'kitchen' | 'pet_bed';
 
 export interface Outcome
 {
@@ -93,6 +99,7 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     {
         return tile.hangable ? does('hang', 'Hung the hive') : nothing('Hang the hive on a tree');
     }
+    if (tile.signText) { return does('read', tile.signText); }
     if (tile.objects === 'sign') { return does('read', 'Beware: wild animals ahead. Take a weapon!'); }
     if (tile.objects === 'quest_board') { return does('quests', 'Notice Board'); }
     if (tile.service === 'general' || tile.service === 'carpenter' || tile.service === 'hunter' || tile.service === 'ranch') { return does('shop', 'Welcome!'); }
@@ -114,11 +121,19 @@ export function resolveAction (item: ActingItem | undefined, tile: FarmTile): Ou
     if (tile.objects === 'cauldron' && !tile.placed) { return does('cauldron', 'Alchemy Cauldron'); }
     if (tile.bookshelf) { return does('library', 'Library Books'); }
     if (tile.stove) { return does('kitchen', 'Kitchen Stove'); }
+    if (tile.petBed) { return does('pet_bed', 'Pet Bed'); }
     if (tile.berryBush)
     {
         return tile.berryBush.ripe
             ? does('berry', 'Picked Wild Berries')
             : nothing(`Berry Bush: regrows in ${tile.berryBush.daysLeft} ${tile.berryBush.daysLeft === 1 ? 'day' : 'days'}`);
+    }
+    if (tile.fruitTree)
+    {
+        const labelName = tile.fruitTree.kind === 'apple' ? 'Apple Tree' : 'Orange Tree';
+        return tile.fruitTree.ripe
+            ? does('fruit', tile.fruitTree.kind === 'apple' ? 'Picked Crisp Apples' : 'Picked Sweet Oranges')
+            : nothing(`${labelName}: regrows in ${tile.fruitTree.daysLeft} ${tile.fruitTree.daysLeft === 1 ? 'day' : 'days'}`);
     }
     if (tile.objects === 'shipping_bin')
     {

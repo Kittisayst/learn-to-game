@@ -45,6 +45,7 @@
     { "type": "rug_red", "x": 7, "y": 6 },
     { "type": "bookshelf", "x": 15, "y": 8 },
     { "type": "plant_big", "x": 1, "y": 10 },
+    { "type": "pet_bed", "x": 13, "y": 10 },
     { "type": "flower_pot", "x": 16, "y": 10 },
     { "type": "mat", "x": 8, "y": 10 }
   ],

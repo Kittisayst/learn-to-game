@@ -58,6 +58,9 @@ export const SOUNDS = {
     growl: { vary: true, layers: [tone('sawtooth', 110, 0.35, 0.12, { to: 70 }), noise('lowpass', 500, 0.3, 0.25)] },
     horn: { layers: [tone('sawtooth', 146, 0.55, 0.14, { to: 138 }), tone('triangle', 220, 0.55, 0.1, { to: 207 }), tone('sawtooth', 146, 0.7, 0.16, { at: 0.45, to: 110 })] },
     clang: { vary: true, layers: [tone('square', 920, 0.06, 0.09, { to: 520 }), noise('highpass', 2600, 0.09, 0.22)] },
+    bark: { vary: true, layers: [tone('sawtooth', 320, 0.09, 0.14, { to: 180 }), noise('bandpass', 900, 0.08, 0.25, { q: 1.1 }), tone('sawtooth', 360, 0.08, 0.12, { at: 0.11, to: 200 })] },
+    meow: { vary: true, layers: [tone('triangle', 680, 0.14, 0.13, { to: 980 }), tone('triangle', 980, 0.2, 0.11, { at: 0.12, to: 520 })] },
+    screech: { vary: true, layers: [tone('sawtooth', 2200, 0.22, 0.09, { to: 1350 }), noise('bandpass', 2800, 0.2, 0.16, { to: 1500, q: 1.5 })] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

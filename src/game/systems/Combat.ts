@@ -53,6 +53,7 @@ export class Combat
     private locked: Prey | null = null;
     private readonly reticle: GameObjects.Graphics;
     private readonly arrows: { body: Projectile; sprite: GameObjects.Image }[] = [];
+    private readonly arrowPool: GameObjects.Image[] = [];
     private since = 0;
     private readonly combo = createCombo();
 
@@ -60,7 +61,8 @@ export class Combat
         private readonly scene: Scene,
         private readonly level: Level,
         private readonly player: Player,
-        private readonly beasts: Beasts
+        private readonly beasts: Beasts,
+        private readonly onAttack?: (prey: Prey) => void
     )
     {
         this.reticle = scene.add.graphics().setDepth(SHADOW_DEPTH + 0.25);
@@ -69,6 +71,8 @@ export class Combat
             this.clearLock();
             this.arrows.forEach(a => a.sprite.destroy());
             this.arrows.length = 0;
+            this.arrowPool.forEach(s => s.destroy());
+            this.arrowPool.length = 0;
         });
     }
 
@@ -398,10 +402,13 @@ export class Combat
             if (!this.scene.sys.isActive()) { return; }
             sfx.play('swing');
             const body = createProjectile({ x: this.player.x, y: this.player.y - 6 }, { x: dx, y: dy }, damage, crit);
-            const sprite = this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow')
-                .setScale(0.75)
-                .setDepth(11.2)
-                .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4);
+            const reused = this.arrowPool.pop();
+            const sprite = (reused ?? this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow').setScale(0.75).setDepth(11.2))
+                .setPosition(body.x, body.y)
+                .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4)
+                .clearTint()
+                .setActive(true)
+                .setVisible(true);
             if (crit) { sprite.setTint(0xffe066); }
             this.arrows.push({ body, sprite });
         });
@@ -434,7 +441,12 @@ export class Combat
                 sfx.play('thud', 0.35);
                 burst(this.scene, arrow.body.x, arrow.body.y, [0xdcdce4, 0xb07d4d], 4);
             }
-            arrow.sprite.destroy();
+            if (this.arrowPool.length < 24)
+            {
+                arrow.sprite.setActive(false).setVisible(false);
+                this.arrowPool.push(arrow.sprite);
+            }
+            else { arrow.sprite.destroy(); }
             this.arrows.splice(i, 1);
         }
     }
@@ -452,6 +464,7 @@ export class Combat
             this.scene.cameras.main.shake(crit ? 115 : finisher ? 100 : 85, crit ? 0.0034 : finisher ? 0.0028 : 0.0022);
         }
         EventBus.emit(GameEvent.Struck, x, y - 14, damage, crit ? 'crit' : finisher ? 'finisher' : undefined);
+        this.onAttack?.(prey);
         if (!this.beasts.strike(prey, damage)) { return; }
 
         const got: string[] = [];

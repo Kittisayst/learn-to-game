@@ -20,6 +20,7 @@ export class Defenses
     private readonly towerCooldowns = new Map<string, number>();
     private readonly spikeCooldowns = new Map<string, number>();
     private readonly arrows: { body: Projectile; sprite: GameObjects.Image }[] = [];
+    private readonly arrowPool: GameObjects.Image[] = [];
 
     constructor (
         private readonly scene: Scene,
@@ -31,6 +32,8 @@ export class Defenses
         {
             this.arrows.forEach(a => a.sprite.destroy());
             this.arrows.length = 0;
+            this.arrowPool.forEach(s => s.destroy());
+            this.arrowPool.length = 0;
         });
     }
 
@@ -90,10 +93,12 @@ export class Defenses
     {
         sfx.play('swing', 0.7);
         const body = createProjectile({ x: fromX, y: fromY }, { x: toX - fromX, y: toY - fromY }, WATCHTOWER_DAMAGE, false);
-        const sprite = this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow')
-            .setScale(0.75)
-            .setDepth(12)
-            .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4);
+        const reused = this.arrowPool.pop();
+        const sprite = (reused ?? this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow').setScale(0.75).setDepth(12))
+            .setPosition(body.x, body.y)
+            .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4)
+            .setActive(true)
+            .setVisible(true);
         this.arrows.push({ body, sprite });
     }
 
@@ -122,7 +127,12 @@ export class Defenses
                 sfx.play('thud', 0.7);
                 this.beasts.strikeByGuard(out.target.prey.id, arrow.body.damage, { x: arrow.body.x, y: arrow.body.y });
             }
-            arrow.sprite.destroy();
+            if (this.arrowPool.length < 24)
+            {
+                arrow.sprite.setActive(false).setVisible(false);
+                this.arrowPool.push(arrow.sprite);
+            }
+            else { arrow.sprite.destroy(); }
             this.arrows.splice(i, 1);
         }
     }

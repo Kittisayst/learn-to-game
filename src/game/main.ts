@@ -10,6 +10,7 @@ import { Inventory } from './scenes/Inventory';
 import { LibraryBook } from './scenes/LibraryBook';
 import { MainMenu } from './scenes/MainMenu';
 import { Pause } from './scenes/Pause';
+import { Pets } from './scenes/Pets';
 import { Preloader } from './scenes/Preloader';
 import { Quests } from './scenes/Quests';
 import { Shop } from './scenes/Shop';
@@ -56,7 +57,8 @@ const config: Phaser.Types.Core.GameConfig = {
         Dialogue,
         Inventory,
         Crafting,
-        Character
+        Character,
+        Pets
     ]
 };
 

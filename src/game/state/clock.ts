@@ -6,6 +6,7 @@ import { animals } from './animals.ts';
 import { economy } from './economy.ts';
 import { livestock } from './livestock.ts';
 import { nature } from './nature.ts';
+import { pets } from './pets.ts';
 import { placed } from './placed.ts';
 import { soil } from './soil.ts';
 import { weather } from './weather.ts';
@@ -55,6 +56,7 @@ export const clock = {
         if (weather.isRaining) { soil.waterAll(); } // after drying, so the crops grow tonight
         animals.newDay();
         livestock.newDay();
+        pets.newDay();
         economy.newDay();
         nature.newDay(day, (map, x, y) => soil.at(map, x, y) !== null || placed.at(map, x, y) !== null);
         placed.water(); // after drying, so the crops grow tonight

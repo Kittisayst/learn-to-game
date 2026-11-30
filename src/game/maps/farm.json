@@ -2,6 +2,11 @@
   "border": true,
   "buildings": [
     {
+      "type": "greenhouse",
+      "x": 5,
+      "y": 3
+    },
+    {
       "type": "farmhouse",
       "x": 15,
       "y": 3
@@ -26,12 +31,12 @@
       "gggggggggggggggggggggggggss~~~~~~~~ssggg",
       "gggggggggggggggggggggggggs~~~~~~~~~~sggg",
       "gggggggggggggggggggggggggs~~~~~~~~~~sggg",
-      "gggggggggggggggggggggggggs~~~~~~~~~~sggg",
-      "gggggggggggggggggggggggggs~~~~~~~~~~sggg",
-      "ggggggggggggggggggpggggggs~~~~~~~~~~sggg",
-      "ggggggggggggggggggpggggggss~~~~~~~~ssggg",
-      "ggggggggggggggggggpggggggssssssssssssggg",
-      "ggggggggggggpppgggpggggggggggggggggggggg",
+      "ggggggggpggggggggggggggggs~~~~~~~~~~sggg",
+      "ggggggggpggggggggggggggggs~~~~~~~~~~sggg",
+      "ggggggggpgggggggggpggggggs~~~~~~~~~~sggg",
+      "ggggggggpgggggggggpggggggss~~~~~~~~ssggg",
+      "ggggggggpgggggggggpggggggssssssssssssggg",
+      "ggggggggpppppppgggpggggggggggggggggggggg",
       "ggggggggggggpppppppppppppppppppppppppppp",
       "ggggggggggggpppgggpggggggggggggggggggggg",
       "ggggggggggggggggggpggggggggggggggggggggg",
@@ -54,16 +59,16 @@
       "........................................",
       ".aaa.aaaa.................aaaa.....a.aa.",
       "...aaaaaaaa.aa............a.aa.....aaaa.",
-      "......aaT.aaaa.......................aa.",
-      "......aaaaaaaa.......................T..",
-      "...T.aaaaaaaa........................aa.",
-      "..aaaaaaaaa.aa..........................",
-      "..aaaa.aa...............................",
+      "............aa.......................aa.",
+      "............aa.......................T..",
+      "...T........a........................aa.",
+      "..aa........aa..........................",
+      "..aa....................................",
       "..a.aTa................k................",
-      "..aaaaaaaa......FF.FF...................",
-      ".a.aaaaa.aT.aaL.........L...............",
-      ".aaaa.aaaaa..a..........................",
-      ".aTaaaaaaa@..........MMM@............j..",
+      "..aaaaa.aa......FF.FF...................",
+      ".a.aaaa..aT.aaL.........L...............",
+      ".aaaa.aa.aa..a..........................",
+      ".aTaaaa.aa@..........MMM@............j..",
       ".aaa.aaaaaaa............................",
       ".aaaaaaTaaaa......................T.....",
       ".....................aa.......T.........",
@@ -128,6 +133,10 @@
       "x": 18,
       "y": 9
     },
+    "greenhouse_door": {
+      "x": 8,
+      "y": 8
+    },
     "from_village": {
       "x": 18,
       "y": 28
@@ -164,6 +173,12 @@
       "x": 18,
       "y": 8,
       "to": "house",
+      "spawn": "door"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "to": "greenhouse",
       "spawn": "door"
     },
     {

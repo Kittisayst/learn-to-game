@@ -1,6 +1,6 @@
 // Everything that makes ponds look like water: banks, a darker deep middle, plants and moving ripples.
-// Purely visual; which tiles are water (and block) comes from the map's ground layer.
-import type { Scene, Tilemaps } from 'phaser';
+// Static banks, reeds, and deep water tiles are batched into Blitters + 1 Graphics object.
+import type { GameObjects, Scene, Tilemaps } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
 import type { ParsedMap } from './MapData';
 import { shorePieces } from './shore';
@@ -17,8 +17,15 @@ export class Water
 
     constructor (scene: Scene, data: ParsedMap, ground: Tilemaps.TilemapLayer)
     {
+        // The coastal Beach map uses its own animated ocean waves & white surf shoreline (BeachScenery.ts).
+        if (data.name === 'beach') { return; }
+
         const isWater = (x: number, y: number): boolean =>
             y < 0 || x < 0 || y >= data.rows || x >= data.cols || TILES[data.ground[y][x]].water === true;
+
+        let bankBlitter: GameObjects.Blitter | null = null;
+        let reedBlitter: GameObjects.Blitter | null = null;
+        let deepGfx: GameObjects.Graphics | null = null;
 
         for (let y = 0; y < data.rows; y++)
         {
@@ -32,27 +39,28 @@ export class Water
                 const left = x * TILE_SIZE;
                 const top = y * TILE_SIZE;
                 const pieces = shorePieces((dx, dy) => !isWater(x + dx, y + dy));
-                pieces.forEach(piece => scene.add.image(left, top, TextureKey.Water, piece).setOrigin(0).setDepth(DEPTH.banks));
+                if (pieces.length > 0)
+                {
+                    if (!bankBlitter) { bankBlitter = scene.add.blitter(0, 0, TextureKey.Water).setDepth(DEPTH.banks); }
+                    for (const piece of pieces) { bankBlitter.create(left, top, piece); }
 
-                if (pieces.length > 0) { this.addPlant(scene, left, top, x, y, 'reeds', 9); }
+                    if ((((x * 37 + y * 91) ^ (x * y)) % 9) === 0)
+                    {
+                        if (!reedBlitter) { reedBlitter = scene.add.blitter(0, 0, TextureKey.Water).setDepth(DEPTH.plants); }
+                        reedBlitter.create(left, top, 'reeds');
+                    }
+                }
                 else if (isDeep(isWater, x, y))
                 {
-                    scene.add.rectangle(left, top, TILE_SIZE, TILE_SIZE, 0x0b2a4a, 0.22).setOrigin(0).setDepth(DEPTH.deep);
+                    if (!deepGfx) { deepGfx = scene.add.graphics().setDepth(DEPTH.deep).fillStyle(0x0b2a4a, 0.22); }
+                    deepGfx.fillRect(left, top, TILE_SIZE, TILE_SIZE);
                 }
-                else { this.addPlant(scene, left, top, x, y, 'lily', 7); }
+                else if ((((x * 37 + y * 91) ^ (x * y)) % 7) === 0)
+                {
+                    const plant = scene.add.image(left, top, TextureKey.Water, 'lily').setOrigin(0).setDepth(DEPTH.plants);
+                    scene.tweens.add({ targets: plant, y: top + 1, duration: 1800 + (x % 4) * 250, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+                }
             }
-        }
-    }
-
-    /** A few spots (fixed by position) get a plant; lily pads bob. */
-    private addPlant (scene: Scene, left: number, top: number, x: number, y: number, kind: 'reeds' | 'lily', every: number)
-    {
-        if (((x * 37 + y * 91) ^ (x * y)) % every !== 0) { return; }
-
-        const plant = scene.add.image(left, top, TextureKey.Water, kind).setOrigin(0).setDepth(DEPTH.plants);
-        if (kind === 'lily')
-        {
-            scene.tweens.add({ targets: plant, y: top + 1, duration: 1800 + (x % 4) * 250, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         }
     }
 

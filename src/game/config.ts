@@ -68,6 +68,7 @@ export const SceneKey = {
     Controls: 'Controls',
     Book: 'Book',
     Character: 'Character',
+    Pets: 'Pets',
 } as const;
 
 // Texture keys of the images in public/assets.
@@ -78,15 +79,27 @@ export const TextureKey = {
     Items: 'items',
     /** Atlas of the big trees. */
     Trees: 'trees',
+    /** Atlas of harvestable Apple & Orange fruit trees (ripe & bare frames). */
+    FruitTrees: 'fruit-trees',
     ShopStall: 'shop-stall',
     /** Atlas of tall grass clumps. */
     Grass: 'grass',
     /** Atlas of pond banks and water plants. */
     Water: 'water',
+    /** Atlas of coastal beach sand, rolling surf waves, ocean depth bands, wooden pier & palms. */
+    Beach: 'beach',
+    /** Seamless 64x64 pixel-art ocean surface ripple glints for TileSprite scrolling. */
+    OceanRipples: 'ocean-ripples',
+    /** Seamless 64x64 pixel-art ocean caustic swells for TileSprite scrolling. */
+    OceanCaustics: 'ocean-caustics',
     /** Atlas of grass fringes over bare ground. */
     Edges: 'edges',
     /** Atlas of ground clutter and the tree stump. */
     Decor: 'decor',
+    /** Atlas of village wooden props, forest logs/stumps, and orthographic market stalls. */
+    WorldProps: 'world-props',
+    /** Atlas of 4-frame animated waterfalls, splash foam, stone arch bridge, mossy cliffs & stairs. */
+    Waterfall: 'waterfall',
     /** Atlas of the cliff face and hedges around outdoor maps. */
     Border: 'border',
     /** Atlas of houses, shops and farm buildings. */
@@ -95,6 +108,8 @@ export const TextureKey = {
     Chicken: 'chicken',
     /** Atlas of barn livestock (cow & sheep frames, facing left). */
     Livestock: 'livestock',
+    /** Atlas of companion pets (dog, cat, bird walking & sleeping frames, facing left). */
+    Pets: 'pets',
     /** Torch frames: held (0, 1) and standing (2, 3). */
     Torch: 'torch',
     /** Campfire frames: out (0), burning (1 to 3). */

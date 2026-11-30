@@ -32,6 +32,7 @@ export const FURNITURE: Record<string, FurnitureDef> = {
     bed_red: { w: 2, h: 2, kind: 'solid', bed: true },
     rug_red: { w: 3, h: 2, kind: 'floor' },
     mat: { w: 1, h: 1, kind: 'floor' },
+    pet_bed: { w: 1, h: 1, kind: 'solid' },
 
     // Mali's
     bed_flower: { w: 2, h: 2, kind: 'solid', bed: true },

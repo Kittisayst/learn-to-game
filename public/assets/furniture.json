@@ -579,6 +579,26 @@
     "w": 16,
     "h": 32
    }
+  },
+  "pet_bed": {
+   "frame": {
+    "x": 106,
+    "y": 184,
+    "w": 20,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 20,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 20,
+    "h": 16
+   }
   }
  },
  "meta": {

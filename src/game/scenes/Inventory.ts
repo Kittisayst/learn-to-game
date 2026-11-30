@@ -9,6 +9,7 @@ import { energy } from '../state/energy';
 import { equipment, getGear, type EquipSlot } from '../state/equipment';
 import { health } from '../state/health';
 import { hotbar } from '../state/hotbar';
+import { PET_DEFS, pets } from '../state/pets';
 import { placed } from '../state/placed';
 import { progress } from '../state/progress';
 import { seasonFor } from '../state/seasons';
@@ -197,22 +198,97 @@ export class Inventory extends Overlay
         });
 
         // Subtle divider before farm ledger
-        g.fillStyle(0xd6a76c, 1).fillRect(x + 240, y + 14, 2, h - 24);
+        g.fillStyle(0xd6a76c, 1).fillRect(x + 230, y + 14, 2, h - 24);
 
-        // Right-hand Stardew-style farm ledger
-        const tx = x + 254;
+        // Middle Stardew-style farm ledger
+        const tx = x + 242;
         const season = seasonFor(clock.day);
         this.add.text(tx, y + 16, 'Meadow Farm', {
-            fontFamily: 'Arial', fontSize: 19, fontStyle: 'bold', color: '#4a220c',
+            fontFamily: 'Arial', fontSize: 17, fontStyle: 'bold', color: '#4a220c',
         });
-        this.add.text(tx, y + 44, `Current Funds:  ${wallet.money}g`, {
-            fontFamily: 'Arial', fontSize: 15, fontStyle: 'bold', color: '#7a1f16',
+        this.add.text(tx, y + 42, `Funds:  ${wallet.money}g`, {
+            fontFamily: 'Arial', fontSize: 14, fontStyle: 'bold', color: '#7a1f16',
         });
-        this.add.text(tx, y + 68, `Health: ${health.value}/${health.max}    •    Energy: ${energy.value}/${energy.max}`, {
-            fontFamily: 'Arial', fontSize: 13, color: '#5c3317',
+        this.add.text(tx, y + 66, `HP ${health.value}/${health.max}  •  EN ${energy.value}/${energy.max}`, {
+            fontFamily: 'Arial', fontSize: 12, color: '#5c3317',
         });
-        this.add.text(tx, y + 92, `Day ${season.dayOfSeason} of ${season.name}, Year ${season.year}`, {
-            fontFamily: 'Arial', fontSize: 14, fontStyle: 'bold', color: '#5c3317',
+        this.add.text(tx, y + 90, `Day ${season.dayOfSeason} of ${season.name}, Yr ${season.year}`, {
+            fontFamily: 'Arial', fontSize: 13, fontStyle: 'bold', color: '#5c3317',
+        });
+
+        // Right-hand clickable Companion Pet summary card inside [I] Backpack
+        const petX = x + w - 154;
+        const petY = y + 12;
+        const petW = 142;
+        const petH = 98;
+        g.fillStyle(0xd6a76c, 1).fillRect(petX - 10, y + 14, 2, h - 24);
+        g.fillStyle(0x5a2f12, 1).fillRoundedRect(petX - 2, petY - 2, petW + 4, petH + 4, 6);
+        g.fillStyle(0xe5b878, 1).fillRoundedRect(petX, petY, petW, petH, 5);
+
+        const activeId = pets.activeId;
+        const petCenter = petX + petW / 2;
+        if (activeId)
+        {
+            const def = PET_DEFS[activeId];
+            const st = pets.statsOf(activeId);
+            const hp = pets.hpOf(activeId);
+            const respawnMs = pets.respawnRemainingMs(activeId);
+            const pct = Math.max(0, Math.min(1, hp / st.maxHp));
+
+            g.fillStyle(0x522a11, 1).fillRoundedRect(petX + 8, petY + 8, 38, 34, 4);
+            g.fillStyle(activeId === 'bird' ? 0x6cb5f0 : 0x6cb35c, 1).fillRoundedRect(petX + 9, petY + 9, 36, 32, 3);
+            this.add.image(petX + 27, petY + 26, TextureKey.Pets, respawnMs > 0 ? `${activeId}_sleep` : `${activeId}_a`)
+                .setScale(1.15);
+
+            this.add.text(petX + 52, petY + 9, def.name.split(' ')[1] ?? def.name, {
+                fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: '#4a220c',
+            });
+            this.add.text(petX + 52, petY + 25, `Lv ${st.level} • ATK ${st.attack}`, {
+                fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#7a4318',
+            });
+
+            // HP bar
+            const barX = petX + 8;
+            const barY = petY + 50;
+            const barW = petW - 16;
+            g.fillStyle(0x3a2010, 1).fillRoundedRect(barX - 1, barY - 1, barW + 2, 10, 3);
+            if (pct > 0)
+            {
+                g.fillStyle(pct > 0.35 ? 0x4db848 : 0xd9432f, 1).fillRect(barX, barY, Math.round(barW * pct), 8);
+            }
+            const sub = respawnMs > 0
+                ? `Resting on Bed (${Math.ceil(respawnMs / 1000)}s)`
+                : `HP ${hp}/${st.maxHp}  •  [R] Skill`;
+            this.add.text(petCenter, petY + 67, sub, {
+                fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: respawnMs > 0 ? '#a8261a' : '#335c24',
+            }).setOrigin(0.5, 0);
+        }
+        else
+        {
+            const ownedAny = pets.owned.length > 0;
+            this.add.image(petCenter, petY + 28, ownedAny ? TextureKey.Pets : TextureKey.Furniture, ownedAny ? `${pets.owned[0]}_sleep` : 'pet_bed')
+                .setScale(ownedAny ? 1.4 : 1.5);
+            this.add.text(petCenter, petY + 52, ownedAny ? 'Pet Resting' : 'No Pet Yet', {
+                fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: '#4a220c',
+            }).setOrigin(0.5, 0);
+            this.add.text(petCenter, petY + 67, ownedAny ? 'Click to call' : 'First Pet FREE!', {
+                fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#2b6b33',
+            }).setOrigin(0.5, 0);
+        }
+
+        const petBtn = this.add.text(petCenter, petY + petH - 11, 'Manage Pets ▸', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#fff6e8',
+            backgroundColor: '#6b3b19', padding: { x: 8, y: 2 },
+        }).setOrigin(0.5);
+
+        const petHit = this.add.zone(petCenter, petY + petH / 2, petW, petH).setInteractive({ useHandCursor: true });
+        petHit.on('pointerover', () => petBtn.setColor('#ffe066'));
+        petHit.on('pointerout', () => petBtn.setColor('#fff6e8'));
+        petHit.on('pointerdown', () =>
+        {
+            sfx.play('select');
+            this.scene.launch(SceneKey.Pets);
+            this.scene.stop(SceneKey.Inventory);
         });
     }
 

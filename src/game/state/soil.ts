@@ -93,7 +93,13 @@ export const soil = {
         if (farms.get(map)?.delete(`${x},${y}`)) { emit(map, x, y); }
     },
 
-    /** Overnight: watered crops grow a day, then all soil dries out. */
+    /** True for climate-controlled indoor growing rooms (Greenhouse: crops grow year-round even in Winter). */
+    isProtected (map: string): boolean
+    {
+        return map === 'greenhouse';
+    },
+
+    /** Overnight: watered crops grow a day, then all soil dries out. Greenhouse soil stays warm in Winter! */
     newDay ()
     {
         farms.forEach((cells, map) => cells.forEach(cell =>

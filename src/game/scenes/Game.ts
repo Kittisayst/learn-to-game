@@ -11,6 +11,8 @@ import { seedMaliFarm } from '../npcs/npcFarm';
 import { berries } from '../state/berries';
 import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
+import { fruitTrees } from '../state/fruitTrees';
+import { greenhouse } from '../state/greenhouse';
 import type { Slot } from '../state/containers';
 import { energy } from '../state/energy';
 import { isBurning } from '../state/fire';
@@ -20,6 +22,7 @@ import { hives } from '../state/hives';
 import { hotbar } from '../state/hotbar';
 import { house } from '../state/house';
 import { nature } from '../state/nature';
+import { pets } from '../state/pets';
 import { placed } from '../state/placed';
 import { getItem } from '../items/items';
 import type { ShopId } from '../items/shops';
@@ -47,6 +50,7 @@ import { Hens } from '../systems/Hens';
 import { Lighting } from '../systems/Lighting';
 import { Livestock } from '../systems/Livestock';
 import { NetCatching } from '../systems/NetCatching';
+import { PetCompanion } from '../systems/PetCompanion';
 import { Rain } from '../systems/Rain';
 import { Seasons } from '../systems/Seasons';
 import { InputController } from '../systems/InputController';
@@ -96,6 +100,7 @@ export class Game extends Scene
     private beasts: Beasts;
     private guards: Guards;
     private defenses: Defenses;
+    pet: PetCompanion;
     private combat: Combat;
     private wilds: Wilds;
     private bed: Bed;
@@ -114,6 +119,7 @@ export class Game extends Scene
     private pointerInside = false;
     private statsTimer = 0;
     private autosaveTimer = 0;
+    private tendTimer = 0;
     private saveFailed = false;
 
     constructor ()
@@ -130,6 +136,7 @@ export class Game extends Scene
         this.pointerInside = false;
         this.statsTimer = 0;
         this.autosaveTimer = 0;
+        this.tendTimer = 0;
         this.safeUntil = 0;
         this.stillRising = false;
     }
@@ -153,6 +160,10 @@ export class Game extends Scene
         const unsubscribeBerries = berries.subscribe((map, x, y) =>
         {
             if (map === this.mapName) { this.level.refreshBerryBush(x, y, berries.isRipe(map, x, y, clock.day)); }
+        });
+        const unsubscribeFruitTrees = fruitTrees.subscribe((map, x, y) =>
+        {
+            if (map === this.mapName) { this.level.refreshFruitTree(x, y, fruitTrees.isRipe(map, x, y, clock.day)); }
         });
 
         // Likewise for felled trees, broken rocks, etc.
@@ -244,9 +255,21 @@ export class Game extends Scene
         this.beasts = new Beasts(this, this.level, this.player, (damage, from) => this.hurt(damage, from));
         this.guards = new Guards(this, this.level, this.player, this.beasts);
         this.defenses = new Defenses(this, this.level, this.beasts);
-        this.beasts.setDefenders(() => this.guards.defenders(), (id, dmg, from) => this.guards.hurtGuard(id, dmg, from));
-        this.lighting.setExtraLights(() => this.guards.lights());
-        this.combat = new Combat(this, this.level, this.player, this.beasts);
+        this.pet = new PetCompanion(this, this.level, this.player, this.beasts, this.forage);
+        this.beasts.setDefenders(
+            () =>
+            {
+                const petDef = this.pet.defender();
+                return petDef ? [...this.guards.defenders(), petDef] : this.guards.defenders();
+            },
+            (id, dmg, from) =>
+            {
+                if (id === 'pet') { this.pet.hurt(dmg, from); }
+                else { this.guards.hurtGuard(id, dmg, from); }
+            }
+        );
+        this.lighting.setExtraLights(() => [...this.guards.lights(), ...this.pet.lights()]);
+        this.combat = new Combat(this, this.level, this.player, this.beasts, prey => this.pet.assist(prey.id));
         this.wilds = new Wilds(this, this.level, this.player, damage => this.hurt(damage), () => this.endDay('faint'));
         this.sneakKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SHIFT, false);
 
@@ -279,6 +302,13 @@ export class Game extends Scene
         {
             const typing = event.target instanceof HTMLInputElement;
             if (!event.repeat && !typing && !this.busy && !this.fishing.active) { this.eat(); }
+        });
+
+        // R: trigger active companion pet's Active Skill.
+        this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!event.repeat && !typing && !this.busy && !this.bed.occupied) { this.pet.activateSkill(); }
         });
 
         // Q: toggle enemy lock-on; Tab: cycle locked enemy.
@@ -316,6 +346,7 @@ export class Game extends Scene
             openLoom: () => this.openMenu(SceneKey.Crafting, { loom: true }),
             openQuests: () => this.openMenu(SceneKey.Quests),
             openLibrary: () => this.openMenu(SceneKey.LibraryBook),
+            openPets: () => this.openMenu(SceneKey.Pets),
             forage: this.forage,
             fishing: this.fishing,
             hens: this.hens,
@@ -364,6 +395,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Controls);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Character);
+            this.scene.stop(SceneKey.Pets);
             this.scene.stop(SceneKey.Dialogue);
             this.scene.restart({ map: START_MAP, spawn: 'default', toast: 'New game' } satisfies GameSceneData);
         };
@@ -402,6 +434,7 @@ export class Game extends Scene
             unsubscribe();
             unsubscribeSoil();
             unsubscribeBerries();
+            unsubscribeFruitTrees();
             unsubscribeNature();
             unsubscribePlaced();
             unsubscribeGates();
@@ -426,6 +459,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Crafting);
             this.scene.stop(SceneKey.Character);
+            this.scene.stop(SceneKey.Pets);
         });
 
         if (data?.inBed) { this.getIntoBed(); }
@@ -707,8 +741,13 @@ export class Game extends Scene
         this.checkWarps();
         this.passTime(delta);
         buffs.tick(delta);
-        this.tendFires();
-        this.tendHives();
+        this.tendTimer += delta;
+        if (this.tendTimer >= 250)
+        {
+            this.tendTimer = 0;
+            this.tendFires();
+            this.tendHives();
+        }
         this.villagers.update(delta);
         this.hens.update(delta);
         this.livestock.update(delta);
@@ -716,22 +755,35 @@ export class Game extends Scene
         this.lighting.update(time);
         this.seasons.update(delta);
         this.rain.update(delta);
-        // The player first: creature sounds are heard from there.
+        // The player first: creature sounds are heard from there. Reuse villagerPositions once per frame.
         const { x, y } = this.player;
-        this.critters.update(delta, [{ x, y, scale: this.player.sneaking ? SNEAK.noticed : 1 }, ...this.villagers.positions()]);
+        const villagerPositions = this.villagers.positions();
+        const critterScale = pets.nimbleStalkActive ? 0.25 : this.player.sneaking ? SNEAK.noticed : 1;
+        this.critters.update(delta, [{ x, y, scale: critterScale }, ...villagerPositions]);
         this.net.update();
         if (!this.busy)
         {
             this.drops.update(delta, time);
             this.guards.update(delta);
             this.defenses.update(delta);
+            this.pet.update(delta);
             this.beasts.update(delta);
             this.combat.update(delta);
             this.wilds.update(delta);
         }
         this.level.fadeTall(this.player.x, this.player.y);
         if (this.level.stir('player', this.player.x, this.player.y)) { sfx.play('rustle'); }
-        [...this.villagers.positions(), ...this.hens.positions()].forEach(v => this.level.stir(v.id, v.x, v.y));
+        for (let i = 0; i < villagerPositions.length; i++)
+        {
+            const v = villagerPositions[i];
+            this.level.stir(v.id, v.x, v.y);
+        }
+        const henPositions = this.hens.positions();
+        for (let i = 0; i < henPositions.length; i++)
+        {
+            const h = henPositions[i];
+            this.level.stir(h.id, h.x, h.y);
+        }
 
         this.autosaveTimer += delta;
         if (this.autosaveTimer >= AUTOSAVE_MS)
@@ -780,7 +832,16 @@ export class Game extends Scene
 
         const { x, y } = this.level.worldToTile(this.player.x, this.player.y);
         const warp = this.level.warpAt(x, y);
-        if (warp) { this.warpTo(warp); }
+        if (!warp) { return; }
+        if (warp.to === 'greenhouse' && !greenhouse.unlocked)
+        {
+            sfx.play('deny');
+            this.player.clearPath();
+            this.player.body?.reset(this.player.x, this.level.tileCenter(x, y + 1).y);
+            EventBus.emit(GameEvent.Toast, 'Greenhouse needs repairs! Talk to Boun (Carpenter): 1200g, 30 Wood, 20 Stone');
+            return;
+        }
+        this.warpTo(warp);
     }
 
     private warpTo (warp: WarpJson)
@@ -864,6 +925,8 @@ export class Game extends Scene
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
+        // Ignore clicks on the bottom-right [R] Skill button (handled by UI scene).
+        if (pointer.x >= 812 && pointer.x <= 876 && pointer.y >= 468 && pointer.y <= 532) { return; }
 
         this.pointerInside = true;
         if (this.bed.occupied)

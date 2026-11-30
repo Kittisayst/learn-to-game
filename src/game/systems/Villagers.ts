@@ -95,6 +95,8 @@ export class Villagers
     private readonly actors = new Map<string, Actor>();
     /** The stop each villager was last seen heading for, present or not. */
     private readonly seen = new Map<string, Stop>();
+    /** One shared static group + one collider for all standing villagers (prevents collider leaks on map transitions). */
+    private readonly blocks: Physics.Arcade.StaticGroup;
 
     constructor (
         private readonly scene: Scene,
@@ -103,6 +105,9 @@ export class Villagers
         private readonly hooks: VillagersHooks = {}
     )
     {
+        this.blocks = scene.physics.add.staticGroup();
+        scene.physics.add.collider(player, this.blocks);
+
         for (const def of Object.values(NPCS))
         {
             const { now } = stopsAt(def, clock.minutes);
@@ -172,8 +177,7 @@ export class Villagers
 
         const shadow = this.scene.add.image(x, y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);
         const block = this.scene.add.zone(x, y, 10, 10);
-        this.scene.physics.add.existing(block, true);
-        this.scene.physics.add.collider(this.player, block);
+        this.blocks.add(block);
 
         const eagerStart = stop.activity === 'saw' || stop.activity === 'butcher' || stop.activity === 'forge' || stop.activity === 'farm' || stop.activity === 'forage';
         const actor: Actor = {
@@ -199,7 +203,7 @@ export class Villagers
         this.level.setVillager(actor.def.id, null);
         actor.sprite.destroy();
         actor.shadow.destroy();
-        actor.block.destroy();
+        this.blocks.remove(actor.block, true, true);
         this.actors.delete(actor.def.id);
     }
 

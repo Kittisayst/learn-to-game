@@ -39,6 +39,13 @@ import type { Light } from './Lighting';
 
 const WAVE_DELAY_MS = 2500;
 const VICTORY_BANNER_MS = 5000;
+const GUARD_ANIM = {
+    patrolStride: 280,
+    chargeStride: 190,
+    attackMs: 340,
+    blockMs: 260,
+    sentryGlanceMs: 2200,
+} as const;
 
 interface GuardActor
 {
@@ -50,6 +57,12 @@ interface GuardActor
     bar: GameObjects.Graphics;
     shout?: GameObjects.Text;
     shoutTimer: number;
+    animMs: number;
+    attackMs: number;
+    blockMs: number;
+    idleMs: number;
+    recoilX: number;
+    recoilY: number;
 }
 
 export class Guards
@@ -135,14 +148,24 @@ export class Guards
     }
 
     /** Called by Beasts when a Goblin strikes a Village Guard. */
-    hurtGuard (id: string, damage: number, _from: Point)
+    hurtGuard (id: string, damage: number, from: Point)
     {
         const actor = this.actors.get(id);
         if (!actor || actor.state.mode === 'recover') { return; }
 
         const downed = hurtGuard(actor.state, damage);
         if (downed) { actor.state.recoverMs = guardUpgrades.current.recoverMs; }
-        actor.sprite.setTint(0xff8a7a);
+        else
+        {
+            // Raise kite shield to brace against the blow with a brief recoil nudge
+            actor.blockMs = GUARD_ANIM.blockMs;
+            const dx = actor.state.x - from.x;
+            const dy = actor.state.y - from.y;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            actor.recoilX = (dx / len) * 2.5;
+            actor.recoilY = (dy / len) * 2.5;
+        }
+        actor.sprite.setTint(downed ? 0xff8a7a : 0xffe4a0);
         this.scene.time.delayedCall(150, () =>
         {
             if (!actor.sprite.active) { return; }
@@ -150,8 +173,8 @@ export class Guards
             if (tierTint) { actor.sprite.setTint(tierTint); }
             else { actor.sprite.clearTint(); }
         });
-        burst(this.scene, actor.state.x, actor.state.y - 10, [0xffb347, 0xd8e2f0], 6);
-        sfx.play('clang', 0.65);
+        burst(this.scene, actor.state.x, actor.state.y - 11, [0xffe484, 0xffffff, 0xb8d4f0], 7);
+        sfx.play('clang', 0.7);
 
         if (downed)
         {
@@ -200,7 +223,15 @@ export class Guards
             }
             if (res.struckId)
             {
+                const target = this.beasts.livingRaiders().find(r => r.id === res.struckId);
+                actor.attackMs = GUARD_ANIM.attackMs;
+                actor.blockMs = 0;
+                actor.idleMs = 0;
                 sfx.play('clang', 0.8);
+                if (target)
+                {
+                    this.spawnThrustFx(actor.state.x, actor.state.y - 10, target.mind.x, target.mind.y - 8);
+                }
                 this.beasts.strikeByGuard(res.struckId, tier.damage ?? GUARD_DAMAGE, { x: actor.state.x, y: actor.state.y });
             }
             this.draw(actor, ms);
@@ -245,7 +276,16 @@ export class Guards
                 .setScale(0.85)
                 .setVisible(false);
             const bar = this.scene.add.graphics();
-            this.actors.set(def.id, { def, state, sprite, shadow, torch, bar, shoutTimer: 0 });
+            this.actors.set(def.id, {
+                def, state, sprite, shadow, torch, bar,
+                shoutTimer: 0,
+                animMs: idx * 310,
+                attackMs: 0,
+                blockMs: 0,
+                idleMs: 0,
+                recoilX: 0,
+                recoilY: 0,
+            });
         });
     }
 
@@ -358,11 +398,77 @@ export class Guards
         const { state, sprite, shadow, torch, bar } = actor;
         const now = this.scene.time.now;
         const isNight = clock.minutes >= NIGHT_SHIFT_MINUTES;
-        const bob = state.moving ? Math.abs(Math.sin(now / 120)) * 1.4 : 0;
-        const frame = state.mode === 'recover' ? 'guard_kneel' : `guard_${state.facing}`;
+
+        actor.animMs += ms;
+        if (actor.attackMs > 0) { actor.attackMs = Math.max(0, actor.attackMs - ms); }
+        if (actor.blockMs > 0) { actor.blockMs = Math.max(0, actor.blockMs - ms); }
+        actor.recoilX *= 0.8;
+        actor.recoilY *= 0.8;
+
+        if (state.moving || state.mode !== 'patrol' || actor.attackMs > 0 || actor.blockMs > 0)
+        {
+            actor.idleMs = 0;
+        }
+        else
+        {
+            actor.idleMs += ms;
+        }
+
+        // Choose directional frame + lunge/bounce offsets across all guard states
+        let frame: string;
+        let ox = actor.recoilX;
+        let oy = actor.recoilY;
+        let scaleY = 1;
+
+        if (state.mode === 'recover')
+        {
+            frame = 'guard_kneel';
+            // Slow heavy breathing while catching breath on one knee
+            scaleY = 1 + Math.sin(actor.animMs / 420) * 0.03;
+        }
+        else if (this.victoryTimer > 0)
+        {
+            frame = 'guard_salute';
+            oy -= Math.abs(Math.sin(actor.animMs / 260)) * 2.5;
+        }
+        else if (actor.attackMs > 0)
+        {
+            frame = `guard_attack_${state.facing}`;
+            const p = 1 - actor.attackMs / GUARD_ANIM.attackMs;
+            const thrust = Math.sin(p * Math.PI) * 4.5;
+            if (state.facing === 'left') { ox -= thrust; }
+            else if (state.facing === 'right') { ox += thrust; }
+            else if (state.facing === 'up') { oy -= thrust * 0.7; }
+            else { oy += thrust * 0.7; }
+        }
+        else if (actor.blockMs > 0)
+        {
+            frame = 'guard_block';
+            oy += 0.6;
+        }
+        else if (state.moving)
+        {
+            const strideMs = state.mode === 'chase' || state.mode === 'attack'
+                ? GUARD_ANIM.chargeStride
+                : GUARD_ANIM.patrolStride;
+            const stepB = Math.floor(actor.animMs / strideMs) % 2 === 1;
+            frame = stepB ? `guard_${state.facing}_walk` : `guard_${state.facing}`;
+            oy -= stepB ? 1 : 0;
+        }
+        else
+        {
+            // Calm sentry watch: periodic head/body glance scanning left, down, right + subtle armor breath
+            const glanceCycle = Math.floor(actor.idleMs / GUARD_ANIM.sentryGlanceMs) % 4;
+            const sentryFacing = actor.idleMs < GUARD_ANIM.sentryGlanceMs
+                ? state.facing
+                : glanceCycle === 1 ? 'left' : glanceCycle === 3 ? 'right' : 'down';
+            frame = `guard_${sentryFacing}`;
+            scaleY = 1 + Math.sin(actor.animMs / 650) * 0.018;
+        }
 
         sprite.setFrame(frame)
-            .setPosition(state.x, state.y - bob)
+            .setScale(1, scaleY)
+            .setPosition(state.x + ox, state.y + oy)
             .setDepth(actorDepth(state.y));
         shadow.setPosition(state.x, state.y + 1);
 
@@ -371,9 +477,9 @@ export class Guards
         torch.setVisible(showTorch);
         if (showTorch)
         {
-            const ox = state.facing === 'left' ? -8 : 8;
+            const tox = state.facing === 'left' ? -8 : 8;
             torch.setFrame(Math.floor(now / 180) % 2)
-                .setPosition(state.x + ox, state.y - 10 - bob)
+                .setPosition(state.x + tox + ox * 0.5, state.y - 10 + oy)
                 .setDepth(actorDepth(state.y) + 0.000002);
         }
 
@@ -395,12 +501,36 @@ export class Guards
         if (actor.shout)
         {
             actor.shoutTimer -= ms;
-            actor.shout.setPosition(state.x, state.y - 28 - bob);
+            actor.shout.setPosition(state.x, state.y - 28 + oy);
             if (actor.shoutTimer <= 0)
             {
                 actor.shout.destroy();
                 actor.shout = undefined;
             }
         }
+    }
+
+    /** Gleaming steel halberd-thrust streak VFX when a Village Guard strikes a Goblin. */
+    private spawnThrustFx (fromX: number, fromY: number, toX: number, toY: number)
+    {
+        const dx = toX - fromX;
+        const dy = toY - fromY;
+        const angle = Math.atan2(dy, dx);
+        const fx = this.scene.add.graphics({ x: (fromX + toX) * 0.5, y: (fromY + toY) * 0.5 })
+            .setRotation(angle)
+            .setDepth(31);
+        fx.lineStyle(2.4, 0xe8f4ff, 0.95);
+        fx.lineBetween(-9, 0, 10, 0);
+        fx.lineStyle(1.4, 0x8cc8ff, 0.8);
+        fx.lineBetween(-6, -2.5, 8, 0);
+        fx.lineBetween(-6, 2.5, 8, 0);
+        this.scene.tweens.add({
+            targets: fx,
+            alpha: 0,
+            scaleX: 1.35,
+            duration: 190,
+            ease: 'Quad.easeOut',
+            onComplete: () => fx.destroy(),
+        });
     }
 }

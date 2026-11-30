@@ -1,6 +1,6 @@
 // Short visual feedback for actions: tool swings, pouring, particles, item pop-ups.
 // Purely cosmetic: nothing here changes game state. Everything cleans itself up.
-import { Math as PMath, Scene } from 'phaser';
+import { GameObjects, Math as PMath, Scene } from 'phaser';
 import { TextureKey, TILE_SIZE } from '../config';
 import type { Facing } from './Targeting';
 
@@ -11,40 +11,60 @@ const STRIKE = 0.2;
 export const IMPACT_AT = WINDUP + STRIKE;
 
 const FX_DEPTH = 11; // just over the player (10), under roofs and tree tops
+const PARTICLE_POOL_MAX = 64;
 
-const hitStopTokens = new WeakMap<Scene, number>();
+const hitStopState = new WeakMap<Scene, { token: number; timer: number | null; hooked: boolean }>();
+const particlePools = new WeakMap<Scene, GameObjects.Rectangle[]>();
 
 /**
  * Brief impact freeze (real-time) so hits feel weighty. Overlapping hits extend cleanly via token,
- * and scene shutdown always restores physics/tweens.
+ * and scene shutdown always cancels the pending timeout and restores physics/tweens.
  */
 export function hitStop (scene: Scene, durationMs = 48)
 {
-    const next = (hitStopTokens.get(scene) ?? 0) + 1;
-    hitStopTokens.set(scene, next);
+    let state = hitStopState.get(scene);
+    if (!state)
+    {
+        state = { token: 0, timer: null, hooked: false };
+        hitStopState.set(scene, state);
+    }
+    const next = ++state.token;
+    if (state.timer !== null)
+    {
+        window.clearTimeout(state.timer);
+        state.timer = null;
+    }
 
     const restore = () =>
     {
-        if (!scene.sys.isActive()) { return; }
-        scene.physics.world.resume();
-        scene.tweens.resumeAll();
+        if (!scene.sys?.isActive()) { return; }
+        scene.physics?.world?.resume();
+        scene.tweens?.resumeAll();
     };
 
-    if (next === 1)
+    if (!state.hooked)
     {
+        state.hooked = true;
         scene.events.once('shutdown', () =>
         {
-            hitStopTokens.set(scene, 0);
-            scene.physics.world.resume();
-            scene.tweens.resumeAll();
+            if (state!.timer !== null)
+            {
+                window.clearTimeout(state!.timer);
+                state!.timer = null;
+            }
+            state!.token = 0;
+            state!.hooked = false;
+            scene.physics?.world?.resume();
+            scene.tweens?.resumeAll();
         });
     }
 
-    scene.physics.world.pause();
-    scene.tweens.pauseAll();
-    window.setTimeout(() =>
+    scene.physics?.world?.pause();
+    scene.tweens?.pauseAll();
+    state.timer = window.setTimeout(() =>
     {
-        if (hitStopTokens.get(scene) === next) { restore(); }
+        state!.timer = null;
+        if (state!.token === next) { restore(); }
     }, durationMs);
 }
 
@@ -623,7 +643,45 @@ export function forgeAnvil (
     doStrike();
 }
 
-/** One square particle on a little arc from `from` to `to`. */
+function acquireParticle (scene: Scene, x: number, y: number, size: number, color: number): GameObjects.Rectangle
+{
+    let pool = particlePools.get(scene);
+    if (!pool)
+    {
+        pool = [];
+        particlePools.set(scene, pool);
+        scene.events.once('shutdown', () => { pool!.length = 0; });
+    }
+    const reused = pool.pop();
+    if (reused && reused.scene === scene)
+    {
+        return reused
+            .setPosition(x, y)
+            .setSize(size, size)
+            .setFillStyle(color, 1)
+            .setAlpha(1)
+            .setActive(true)
+            .setVisible(true);
+    }
+    return scene.add.rectangle(x, y, size, size, color).setDepth(FX_DEPTH);
+}
+
+function releaseParticle (scene: Scene, bit: GameObjects.Rectangle)
+{
+    if (!scene.sys?.isActive()) { bit.destroy(); return; }
+    const pool = particlePools.get(scene);
+    if (pool && pool.length < PARTICLE_POOL_MAX)
+    {
+        bit.setActive(false).setVisible(false);
+        pool.push(bit);
+    }
+    else
+    {
+        bit.destroy();
+    }
+}
+
+/** One pooled square particle on a little arc from `from` to `to`. */
 function fling (
     scene: Scene,
     from: { x: number; y: number },
@@ -633,7 +691,8 @@ function fling (
     size = 1.5
 )
 {
-    const bit = scene.add.rectangle(from.x, from.y, size, size, color).setDepth(FX_DEPTH);
+    if (!scene.sys?.isActive()) { return; }
+    const bit = acquireParticle(scene, from.x, from.y, size, color);
 
     scene.tweens.addCounter({
         from: 0,
@@ -644,6 +703,6 @@ function fling (
             const t = tween.getValue() ?? 1;
             bit.setPosition(PMath.Linear(from.x, to.x, t), PMath.Linear(from.y, to.y, t) - 7 * 4 * t * (1 - t));
         },
-        onComplete: () => bit.destroy(),
+        onComplete: () => releaseParticle(scene, bit),
     });
 }

@@ -50,6 +50,8 @@ export const ITEMS = {
     pumpkin:      { id: 'pumpkin',      name: 'Pumpkin',      kind: 'produce', color: 0xe08a3a, useMs: 200, sellPrice: 360, energy: 50 },
     turnip:       { id: 'turnip',       name: 'Turnip',       kind: 'produce', color: 0xa86fc0, useMs: 200, buyPrice: 110, sellPrice: 60, energy: 15 },
     tomato:       { id: 'tomato',       name: 'Tomato',       kind: 'produce', color: 0xd63a28, useMs: 200, sellPrice: 150, energy: 25 },
+    apple:        { id: 'apple',        name: 'Crisp Apple',  kind: 'produce', color: 0xe03a3a, useMs: 200, buyPrice: 70,  sellPrice: 45, energy: 25 },
+    orange:       { id: 'orange',       name: 'Sweet Orange', kind: 'produce', color: 0xf48c24, useMs: 200, buyPrice: 80,  sellPrice: 50, energy: 28 },
 
     wood:         { id: 'wood',         name: 'Wood',         kind: 'produce', color: 0xb07d4d, useMs: 200, buyPrice: 22, sellPrice: 10 },
     stone:        { id: 'stone',        name: 'Stone',        kind: 'produce', color: 0x9a99a4, useMs: 200, buyPrice: 18, sellPrice: 8 },
@@ -94,6 +96,7 @@ export const ITEMS = {
     lobster_bisque:  { id: 'lobster_bisque',  name: 'Lobster Bisque',  kind: 'produce', color: 0xe76f51, useMs: 200, sellPrice: 380, energy: 100 },
     golden_cheese_tart: { id: 'golden_cheese_tart', name: 'Golden Cheese Tart', kind: 'produce', color: 0xf6c94c, useMs: 200, sellPrice: 420, energy: 120 },
     royal_feast:        { id: 'royal_feast',        name: 'Royal Feast',        kind: 'produce', color: 0xd9432f, useMs: 200, sellPrice: 620, energy: 150 },
+    orchard_pie:        { id: 'orchard_pie',        name: 'Orchard Fruit Pie',  kind: 'produce', color: 0xf4a23c, useMs: 200, sellPrice: 170, energy: 80 },
 
     // from beasts (beasts/species.ts); the meat is cooked first
     snake_skin:   { id: 'snake_skin',   name: 'Snake Skin',   kind: 'produce', color: 0x93c764, useMs: 200, buyPrice: 75, sellPrice: 40 },

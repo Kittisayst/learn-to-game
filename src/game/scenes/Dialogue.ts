@@ -9,6 +9,7 @@ import { worldFor } from '../dialogue/world';
 import { isOpen, NPC_SHOP, OPENING, type ShopId } from '../items/shops';
 import { getNpc } from '../npcs/npcs';
 import { clock } from '../state/clock';
+import { greenhouse, GREENHOUSE_COST } from '../state/greenhouse';
 import { house, HOUSE_UPGRADE_COST } from '../state/house';
 import { MAX_FRIENDSHIP, social } from '../state/social';
 import type { Game } from './Game';
@@ -38,6 +39,7 @@ export class Dialogue extends Scene
     private heartEvent: HeartEventDef | null = null;
     private heartIndex = 0;
     private houseBtn: GameObjects.Text | null = null;
+    private greenhouseBtn: GameObjects.Text | null = null;
 
     constructor ()
     {
@@ -51,6 +53,7 @@ export class Dialogue extends Scene
         this.heartEvent = null;
         this.heartIndex = 0;
         this.houseBtn = null;
+        this.greenhouseBtn = null;
     }
 
     create ()
@@ -104,14 +107,14 @@ export class Dialogue extends Scene
             }
         }
 
-        // Boun (Carpenter) also offers Farmhouse Lv 2 expansion (unlocks Indoor Kitchen!)
+        // Boun (Carpenter) offers Farmhouse Lv 2 expansion & Farm Greenhouse repair!
         if (this.npc === 'boun' && !this.heartEvent)
         {
             const done = house.upgraded;
             const label = done
                 ? '✓ House Lv 2'
                 : `[U] Upgrade House (${HOUSE_UPGRADE_COST.money}g, 40 Wood, 15 Stone)`;
-            this.houseBtn = this.add.text(BOX.x + BOX.width - 16, BOX.y + 44, label, {
+            this.houseBtn = this.add.text(BOX.x + BOX.width - 16, BOX.y + 42, label, {
                 ...TEXT_STYLE,
                 fontSize: 12,
                 fontStyle: 'bold',
@@ -125,6 +128,26 @@ export class Dialogue extends Scene
                     .on('pointerover', () => this.houseBtn?.setBackgroundColor('#528db5'))
                     .on('pointerout', () => this.houseBtn?.setBackgroundColor('#3c6e8f'))
                     .on('pointerdown', () => this.upgradeHouse());
+            }
+
+            const ghDone = greenhouse.unlocked;
+            const ghLabel = ghDone
+                ? '✓ Greenhouse Open'
+                : `[G] Repair Greenhouse (${GREENHOUSE_COST.money}g, 30 Wood, 20 Stone)`;
+            this.greenhouseBtn = this.add.text(BOX.x + BOX.width - 16, BOX.y + 66, ghLabel, {
+                ...TEXT_STYLE,
+                fontSize: 12,
+                fontStyle: 'bold',
+                color: ghDone ? '#a8ff9e' : '#ffffff',
+                backgroundColor: ghDone ? '#285936' : '#3d7c52',
+                padding: { x: 9, y: 3 },
+            }).setOrigin(1, 0);
+            if (!ghDone)
+            {
+                this.greenhouseBtn.setInteractive({ useHandCursor: true })
+                    .on('pointerover', () => this.greenhouseBtn?.setBackgroundColor('#52a16c'))
+                    .on('pointerout', () => this.greenhouseBtn?.setBackgroundColor('#3d7c52'))
+                    .on('pointerdown', () => this.repairGreenhouse());
             }
         }
 
@@ -151,6 +174,11 @@ export class Dialogue extends Scene
             if (event.key.toLowerCase() === 'u' && this.npc === 'boun' && !this.heartEvent && !house.upgraded)
             {
                 this.upgradeHouse();
+                return;
+            }
+            if (event.key.toLowerCase() === 'g' && this.npc === 'boun' && !this.heartEvent && !greenhouse.unlocked)
+            {
+                this.repairGreenhouse();
                 return;
             }
             if (event.key === ' ' || event.key === 'Enter' || event.key.toLowerCase() === 'e') { this.advance(); return; }
@@ -276,6 +304,18 @@ export class Dialogue extends Scene
         if (res.ok && this.houseBtn)
         {
             this.houseBtn.setText('✓ House Lv 2').setColor('#a8ff9e').setBackgroundColor('#285936').disableInteractive();
+        }
+    }
+
+    private repairGreenhouse ()
+    {
+        const res = greenhouse.unlock();
+        sfx.play(res.ok ? 'levelup' : 'deny');
+        if (res.ok) { sfx.play('chop', 0.6); }
+        EventBus.emit(GameEvent.Toast, res.message);
+        if (res.ok && this.greenhouseBtn)
+        {
+            this.greenhouseBtn.setText('✓ Greenhouse Open').setColor('#a8ff9e').setBackgroundColor('#285936').disableInteractive();
         }
     }
 

@@ -1,0 +1,54 @@
+{
+  "layers": {
+    "ground": [
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwddddddddddddwww",
+      "wwwddddddddddddwww",
+      "wwwddddddddddddwww",
+      "wwwddddddddddddwww",
+      "wwwddddddddddddwww",
+      "wwwddddddddddddwww",
+      "wwwddddddddddddwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwww"
+    ],
+    "objects": [
+      "111111111111111111",
+      "222222222222222222",
+      "333333333333333333",
+      "[.k..............]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "[................]",
+      "________D_________"
+    ]
+  },
+  "furniture": [
+    { "type": "window", "x": 3, "y": 0 },
+    { "type": "window", "x": 7, "y": 0 },
+    { "type": "window", "x": 11, "y": 0 },
+    { "type": "window", "x": 14, "y": 0 },
+    { "type": "plant_big", "x": 1, "y": 3 },
+    { "type": "plant_big", "x": 16, "y": 3 },
+    { "type": "flower_pot", "x": 1, "y": 11 },
+    { "type": "flower_pot", "x": 16, "y": 11 },
+    { "type": "mat", "x": 8, "y": 12 }
+  ],
+  "spawns": {
+    "default": { "x": 8, "y": 12 },
+    "door": { "x": 8, "y": 12 }
+  },
+  "warps": [
+    { "x": 8, "y": 13, "to": "farm", "spawn": "greenhouse_door" }
+  ]
+}

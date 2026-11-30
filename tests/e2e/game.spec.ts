@@ -1047,6 +1047,15 @@ test('equipment slots, beach pier trader, world map, and mine abyss obsidian gol
     await page.waitForTimeout(450);
     await page.screenshot({ path: 'test-results/44-beach-pier.png' });
 
+    // Also inspect the Wooden Pier tip, water pilings, moored fishing rowboat & deep ocean waves
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(10.5 * 16, 16.5 * 16);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/44b-beach-pier-ocean.png' });
+
     const beachForageCount = await page.evaluate(() =>
     {
         const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { forageSpots: () => unknown[] } } } }).__game;
@@ -1421,6 +1430,369 @@ test('village defenses, guard armory, house lv2 indoor kitchen & villager heart 
         return hotbar.count('pumpkin_seeds');
     });
     expect(heartGift).toBe(4);
+
+    expect(errors).toEqual([]);
+});
+
+test('companion pets: adopt, upgrade, dog scent tracker, bird eagle eye zoom, and home bed respawn', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Open Companion Pets UI, adopt Valley Hound for free, upgrade to Lv 2, and capture UI screenshot
+    const adoptInfo = await page.evaluate(async () =>
+    {
+        const { pets } = await import('/src/game/state/pets.ts');
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        wallet.earn(1200);
+        hotbar.add('boar_meat', 4);
+        const a = pets.adopt('dog');
+        const u = pets.upgrade('dog');
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { scene: { launch: (k: string) => void; pause: () => void } } } };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        s.scene.launch('Pets');
+        s.scene.pause();
+        return { adopted: a.ok, upgraded: u.ok, lv: pets.levelOf('dog'), active: pets.activeId };
+    });
+    expect(adoptInfo).toEqual({ adopted: true, upgraded: true, lv: 2, active: 'dog' });
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Pets'));
+    await page.waitForTimeout(220);
+    await page.screenshot({ path: 'test-results/58-pets-ui.png' });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(160);
+
+    // 1b. Press [I] Backpack -> verify Companion Pet summary card & Pets tab inside the [I] menu!
+    await page.keyboard.press('i');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/64-inventory-with-pet.png' });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(160);
+
+    // 2. Click the bottom-right [R] Pet Skill button to activate Dog's Scent Tracker on Farm -> verify forage radar pings & Pet HUD badge
+    const box = await page.locator('canvas').boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + (844 / 960) * box!.width, box!.y + (500 / 540) * box!.height);
+    await page.waitForTimeout(350);
+    const dogState = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { activeId: string; alive: boolean; skillActiveMs: number } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot();
+    });
+    expect(dogState.activeId).toBe('dog');
+    expect(dogState.alive).toBe(true);
+    expect(dogState.skillActiveMs).toBeGreaterThan(5000);
+    await page.screenshot({ path: 'test-results/59-pet-dog-scent-skill.png' });
+
+    // 2b. Stand still >2.2s -> verify Dog sits down playfully wagging its tail!
+    await page.waitForTimeout(2350);
+    const sitState = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { animState: string } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot();
+    });
+    expect(sitState.animState).toBe('sit');
+    await page.screenshot({ path: 'test-results/62-pet-dog-sit-wag.png' });
+
+    // 2c. Assist-attack straw dummy -> verify Dog leaps with pounce-bite attack animation!
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        player: { setPosition: (x: number, y: number) => void };
+                        beasts: { living: () => { id: string; mind: { x: number; y: number } }[] };
+                        pet: { assist: (id: string) => void };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        const dummy = s.beasts.living()[0];
+        if (dummy)
+        {
+            s.player.setPosition(dummy.mind.x + 28, dummy.mind.y);
+            s.pet.assist(dummy.id);
+        }
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { animState: string } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot().animState === 'attack';
+    }, undefined, { timeout: 5000 });
+    await page.screenshot({ path: 'test-results/63-pet-dog-attack.png' });
+
+    // 2d. Adopt Nimble Cat -> stand still >2.2s to verify grooming idle + claw-pounce attack!
+    await page.evaluate(async () =>
+    {
+        const { pets } = await import('/src/game/state/pets.ts');
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        wallet.earn(1000);
+        pets.adopt('cat');
+    });
+    await page.waitForTimeout(2450);
+    const catGroom = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { activeId: string; animState: string } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot();
+    });
+    expect(catGroom).toMatchObject({ activeId: 'cat', animState: 'groom' });
+    await page.screenshot({ path: 'test-results/65-pet-cat-groom.png' });
+
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        beasts: { living: () => { id: string }[] };
+                        pet: { assist: (id: string) => void };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        if (s.beasts.living()[0]) { s.pet.assist(s.beasts.living()[0].id); }
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { animState: string } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot().animState === 'attack';
+    }, undefined, { timeout: 5000 });
+    await page.screenshot({ path: 'test-results/66-pet-cat-attack.png' });
+
+    // 3. Adopt Valley Falcon (Bird), stand still -> verify perched idle, then Eagle Eye zoom & dive attack!
+    await page.evaluate(async () =>
+    {
+        const { pets } = await import('/src/game/state/pets.ts');
+        pets.adopt('bird');
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { activeId: string; animState: string } } } } };
+        }).__game;
+        const snap = g.scene.getScene('Game').pet.snapshot();
+        return snap.activeId === 'bird' && snap.animState === 'perch';
+    }, undefined, { timeout: 6000 });
+    await page.screenshot({ path: 'test-results/67-pet-bird-perch.png' });
+
+    await page.keyboard.press('r');
+    await page.waitForTimeout(550);
+    const birdState = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { activeId: string; zoom: number; skillActiveMs: number } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot();
+    });
+    expect(birdState.activeId).toBe('bird');
+    expect(birdState.skillActiveMs).toBeGreaterThan(5000);
+    expect(birdState.zoom).toBeLessThan(2.5);
+    await page.screenshot({ path: 'test-results/60-pet-bird-eagle-eye.png' });
+
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: {
+                scene: {
+                    getScene: (k: string) => {
+                        beasts: { living: () => { id: string }[] };
+                        pet: { assist: (id: string) => void };
+                    };
+                };
+            };
+        }).__game;
+        const s = g.scene.getScene('Game');
+        if (s.beasts.living()[0]) { s.pet.assist(s.beasts.living()[0].id); }
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { animState: string } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot().animState === 'attack';
+    }, undefined, { timeout: 5000 });
+    await page.screenshot({ path: 'test-results/68-pet-bird-dive-attack.png' });
+
+    // 4. Knock pet down to 0 HP -> enter House -> verify pet is curled up sleeping (Zzz) on the Home Pet Bed with respawn countdown!
+    await page.evaluate(async () =>
+    {
+        const { pets } = await import('/src/game/state/pets.ts');
+        pets.select('dog');
+        pets.hurt(999);
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'house', spawn: 'door' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'house';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(11.5 * 16, 10.5 * 16);
+    });
+    await page.waitForTimeout(400);
+    const bedState = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { pet: { snapshot: () => { respawning: boolean; respawnMs: number; sleepingOnBed: boolean } } } } };
+        }).__game;
+        return g.scene.getScene('Game').pet.snapshot();
+    });
+    expect(bedState.respawning).toBe(true);
+    expect(bedState.respawnMs).toBeGreaterThan(40000);
+    expect(bedState.sleepingOnBed).toBe(true);
+    await page.screenshot({ path: 'test-results/61-pet-home-bed-respawn.png' });
+
+    expect(errors).toEqual([]);
+});
+
+test('world art overhaul: market stalls, waterfalls, stone bridges, greenhouse & fruit trees', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Farm: Greenhouse (unlocked via Boun), Apple & Orange Fruit Trees, Flower Boxes & Props
+    const unlockOk = await page.evaluate(async () =>
+    {
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const { greenhouse } = await import('/src/game/state/greenhouse.ts');
+        const { fruitTrees } = await import('/src/game/state/fruitTrees.ts');
+        wallet.earn(2000);
+        hotbar.add('wood', 30);
+        hotbar.add('stone', 20);
+        const res = greenhouse.unlock();
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'farm', spawn: 'default' });
+        return { unlocked: res.ok, farmTrees: fruitTrees.onMap('farm').length };
+    });
+    expect(unlockOk.unlocked).toBe(true);
+    expect(unlockOk.farmTrees).toBe(4);
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'farm';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(13.5 * 16, 8.8 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/69-farm-greenhouse-orchard-props.png' });
+
+    // 2. Enter Greenhouse interior, till & plant crops indoors
+    await page.evaluate(async () =>
+    {
+        const { soil } = await import('/src/game/state/soil.ts');
+        for (let x = 5; x <= 11; x++)
+        {
+            soil.till('greenhouse', x, 6);
+            soil.water('greenhouse', x, 6);
+            soil.plant('greenhouse', x, 6, x % 2 === 0 ? 'tomato' : 'pumpkin');
+        }
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'greenhouse', spawn: 'door' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'greenhouse';
+    });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: 'test-results/70-greenhouse-interior.png' });
+
+    // 3. Village Festival Plaza Market (3 stalls, cobblestone, tables, benches, barrels)
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'village', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'village';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(32.5 * 16, 36.2 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/71-village-festival-market.png' });
+
+    // 4. Village Crystal Lake Waterfall & Stone Arch Bridge
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(51.0 * 16, 35.5 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/72-village-crystal-lake-waterfall.png' });
+
+    // 5. Forest Woodland Pond Waterfall + Stone Arch Bridge + Mossy Log
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'forest', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'forest';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(30.0 * 16, 20.5 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/73-forest-waterfall-bridge-logs.png' });
+
+    // 6. Beach Coastal Fishmonger Stall, Barrels & Ocean
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'beach', spawn: 'default' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'beach';
+    });
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player?: { setPosition: (x: number, y: number) => void } } } } }).__game;
+        g.scene.getScene('Game').player?.setPosition(19.5 * 16, 8.2 * 16);
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: 'test-results/74-beach-fish-market-props.png' });
 
     expect(errors).toEqual([]);
 });

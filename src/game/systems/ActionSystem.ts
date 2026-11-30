@@ -11,6 +11,7 @@ import { getNpc } from '../npcs/npcs';
 import { animals, MAX_FEED, type EggKind } from '../state/animals';
 import { berries } from '../state/berries';
 import { clock } from '../state/clock';
+import { FRUIT_HARVEST_YIELD, fruitTrees } from '../state/fruitTrees';
 import { seasonFor } from '../state/seasons';
 import { energy } from '../state/energy';
 import { gates } from '../state/gates';
@@ -52,7 +53,7 @@ const FIRE_OUT = 'The fire is out: hold wood and right click';
 
 /** Actions that don't depend on the held item: swing time and highlight color. */
 const HAND = { useMs: 200, color: 0xffffff };
-const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'livestock', 'barn_feed', 'barn_info', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'cheese_press', 'loom', 'forage', 'berry', 'quests', 'library', 'kitchen']);
+const HAND_EFFECTS: ReadonlySet<Effect> = new Set<Effect>(['harvest', 'sleep', 'ship', 'shop', 'smith', 'talk', 'place', 'open', 'pet', 'feed', 'collect', 'livestock', 'barn_feed', 'barn_info', 'gate', 'cook', 'stoke', 'honey', 'sting', 'read', 'hang', 'workbench', 'furnace', 'cauldron', 'cheese_press', 'loom', 'forage', 'berry', 'fruit', 'quests', 'library', 'kitchen', 'pet_bed']);
 
 /** Buildings used by clicking them: any part means the door. */
 const CLICKABLE = ['coop', 'barn', 'general_store', 'blacksmith', 'carpenter', 'cabin'];
@@ -107,6 +108,7 @@ export interface ActionHooks
     openLoom: () => void;
     openQuests: () => void;
     openLibrary: () => void;
+    openPets: () => void;
     forage: Forage;
     fishing: Fishing;
     hens: Hens;
@@ -299,9 +301,10 @@ export class ActionSystem
         return true;
     }
 
-    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'barn' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'quests' | 'kitchen' | null
+    private openable (tx: number, ty: number): 'shop' | 'smith' | 'box' | 'coop' | 'barn' | 'gate' | 'campfire' | 'workbench' | 'furnace' | 'cauldron' | 'cheese_press' | 'loom' | 'quests' | 'kitchen' | 'pet_bed' | null
     {
         if (this.level.stoveAt(tx, ty)) { return 'kitchen'; }
+        if (this.level.petBedAt(tx, ty)) { return 'pet_bed'; }
         const thing = placed.at(this.level.name, tx, ty)?.item;
         if (thing === 'campfire') { return 'campfire'; }
         if (thing === 'workbench') { return 'workbench'; }
@@ -392,6 +395,12 @@ export class ActionSystem
         {
             const msg = this.openKitchen();
             if (msg) { this.toast(msg); }
+            return;
+        }
+        if (kind === 'pet_bed')
+        {
+            sfx.play('select');
+            this.hooks.openPets();
             return;
         }
         if (kind === 'shop' || kind === 'smith')
@@ -721,6 +730,9 @@ export class ActionSystem
         const stall = !this.level.npcAt(x, y) && this.level.stallFor(x, y);
         if (stall) { return stall; }
 
+        const fruitTree = !this.level.npcAt(x, y) && this.level.fruitTreeFor(x, y);
+        if (fruitTree) { return fruitTree; }
+
         const held = hotbar.selectedItem()?.id;
         return ((held === 'axe' || held === 'beehive') && this.level.trunkFor(x, y)) || { x, y };
     }
@@ -798,6 +810,7 @@ export class ActionSystem
             case 'quests': this.hooks.openQuests(); break;
             case 'library': this.hooks.openLibrary(); break;
             case 'kitchen': return this.openKitchen();
+            case 'pet_bed': this.hooks.openPets(); break;
             case 'berry':
             {
                 const count = 1 + (Math.random() < 0.45 ? 1 : 0);
@@ -810,6 +823,27 @@ export class ActionSystem
                 burst(this.scene, x, y - 4, [0x6b4ca8, 0x9b72e0, 0x5cb85c], 9);
                 growth.gain(6);
                 return `+${count} Wild Berry`;
+            }
+            case 'fruit':
+            {
+                const spot = fruitTrees.at(map, tx, ty);
+                if (!spot) { break; }
+                const count = FRUIT_HARVEST_YIELD + this.lucky();
+                if (!hotbar.add(spot.kind, count)) { return 'Inventory full'; }
+                fruitTrees.pick(map, tx, ty, clock.day);
+                this.level.shakeFruitTree(tx, ty);
+                const { x, y } = this.level.tileCenter(tx, ty);
+                sfx.play('harvest');
+                popItem(this.scene, x, y - 22, spot.kind);
+                burst(
+                    this.scene,
+                    x,
+                    y - 18,
+                    spot.kind === 'apple' ? [0xe03a3a, 0xff7868, 0x62a848] : [0xf48c24, 0xffc448, 0x62a848],
+                    11
+                );
+                growth.gain(8);
+                return `+${count} ${getItem(spot.kind)?.name ?? spot.kind}`;
             }
             case 'forage':
             {
@@ -1122,9 +1156,18 @@ export class ActionSystem
             forage: this.hooks.forage.at(tx, ty),
             bookshelf: this.level.bookshelfAt(tx, ty),
             stove: this.level.stoveAt(tx, ty),
+            petBed: this.level.petBedAt(tx, ty),
             berryBush: info?.objects === 'berry_bush'
                 ? { ripe: berries.isRipe(this.level.name, tx, ty, clock.day), daysLeft: berries.daysLeft(this.level.name, tx, ty, clock.day) }
                 : null,
+            fruitTree: (() =>
+            {
+                const ft = fruitTrees.at(this.level.name, tx, ty);
+                return ft
+                    ? { kind: ft.kind, ripe: fruitTrees.isRipe(this.level.name, tx, ty, clock.day), daysLeft: fruitTrees.daysLeft(this.level.name, tx, ty, clock.day) }
+                    : null;
+            })(),
+            signText: this.level.signAt(tx, ty),
             water: ground === 'water',
             ground,
             objects: info?.objects ?? null,

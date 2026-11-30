@@ -1,6 +1,7 @@
 // The scenery around an outdoor map (`"border": true`): a cliff with woods on top to the north, thick
 // trees and hedges on the other sides. It lies outside the map, so it never changes tile coordinates,
 // and it is never walked on or gathered. A warp on the map's edge gets a way through.
+// Static cliffs, hedges, path edges, and tree shadows are batched into Phaser Blitters.
 import type { GameObjects, Scene } from 'phaser';
 import { actorDepth } from '../entities/Player';
 import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
@@ -12,6 +13,8 @@ export const BORDER = { top: 6, side: 5, bottom: 6 };
 
 /** The cliff face is three tiles tall. */
 const CLIFF = 3 * TILE_SIZE;
+const HEDGE_HALF_W = 10;
+const HEDGE_H = 20;
 const DEPTH = { ground: 0, cliff: 1, clutter: 0.4 };
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -39,8 +42,8 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
 
     createGround(scene, data, gaps);
 
-    // ---------- the cliff ----------
-
+    // ---------- the cliff (batched into 1 Blitter) ----------
+    const cliffBlitter = scene.add.blitter(0, 0, TextureKey.Border).setDepth(DEPTH.cliff);
     for (let tx = -BORDER.side; tx < data.cols + BORDER.side; tx++)
     {
         let frame = ['cliff_a', 'cliff_b', 'cliff_c'][hash(tx, 0) % 3];
@@ -48,10 +51,16 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
         else if (gaps.top.includes(tx + 1)) { frame = 'cliff_end_w'; }
         else if (gaps.top.includes(tx - 1)) { frame = 'cliff_end_e'; }
 
-        scene.add.image(tx * TILE_SIZE, -CLIFF, TextureKey.Border, frame).setOrigin(0).setDepth(DEPTH.cliff);
+        cliffBlitter.create(tx * TILE_SIZE, -CLIFF, frame);
     }
 
     // ---------- trees and hedges ----------
+    const shadowFrame = scene.textures.get(TextureKey.ShadowTree).get();
+    const shadowHalfW = Math.floor(shadowFrame.width / 2);
+    const shadowHalfH = Math.floor(shadowFrame.height / 2);
+    const shadowBlitter = scene.add.blitter(0, 0, TextureKey.ShadowTree).setDepth(SHADOW_DEPTH);
+    const topSideHedgeBlitter = scene.add.blitter(0, 0, TextureKey.Border).setDepth(actorDepth(0));
+    const bottomHedgeBlitter = scene.add.blitter(0, 0, TextureKey.Border).setDepth(actorDepth(height + 8));
 
     /** `blossom` is the chance in 100 that this tree is in flower. */
     const tree = (x: number, foot: number, blossom: number, shadow = false) =>
@@ -62,14 +71,14 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
         const py = foot + ((seed >>> 4) % 7) - 3;
 
         trees.push(scene.add.image(px, py, TextureKey.Trees, kind).setOrigin(0.5, 1).setDepth(actorDepth(py - 8)));
-        if (shadow) { scene.add.image(px, py - 3, TextureKey.ShadowTree).setDepth(SHADOW_DEPTH); }
+        if (shadow) { shadowBlitter.create(px - shadowHalfW, py - 3 - shadowHalfH); }
     };
-    const hedge = (x: number, foot: number) =>
+    const hedge = (blitter: GameObjects.Blitter, x: number, foot: number) =>
     {
         const seed = hash(x, foot);
-        scene.add.image(x + (seed % 3) - 1, foot + ((seed >>> 3) % 3) - 1, TextureKey.Border, seed & 4 ? 'hedge_a' : 'hedge_b')
-            .setOrigin(0.5, 1)
-            .setDepth(actorDepth(foot - 8));
+        const px = x + (seed % 3) - 1;
+        const py = foot + ((seed >>> 3) % 3) - 1;
+        blitter.create(px - HEDGE_HALF_W, py - HEDGE_H, seed & 4 ? 'hedge_a' : 'hedge_b');
     };
 
     // On top of the cliff: three staggered rows, the front one at the lip.
@@ -82,7 +91,7 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
     });
     for (let x = -outer.x; x < width + outer.x; x += 23)
     {
-        if (hash(x, 3) % 3 === 0 && !inGap('top', x, 18)) { hedge(x, -CLIFF + 3); }
+        if (hash(x, 3) % 3 === 0 && !inGap('top', x, 18)) { hedge(topSideHedgeBlitter, x, -CLIFF + 3); }
     }
 
     // East and west: a hedge along the map, three staggered columns of trees behind it.
@@ -90,7 +99,7 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
     {
         for (let y = 10; y < height; y += 14)
         {
-            if (!inGap(side, y - 8, 18)) { hedge(edge + outward * 9, y); }
+            if (!inGap(side, y - 8, 18)) { hedge(topSideHedgeBlitter, edge + outward * 9, y); }
         }
         [20, 44, 68].forEach((out, column) =>
         {
@@ -104,7 +113,7 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
     // South: a hedge, then trees far enough back that their crowns barely reach the map.
     for (let x = -outer.x + 8; x < width + outer.x; x += 14)
     {
-        if (!inGap('bottom', x, 17)) { hedge(x, height + 16); }
+        if (!inGap('bottom', x, 17)) { hedge(bottomHedgeBlitter, x, height + 16); }
     }
     [height + 52, height + 72, height + 94].forEach((foot, row) =>
     {
@@ -138,12 +147,13 @@ function createGround (scene: Scene, data: ParsedMap, gaps: Record<Side, number[
     // Under the map's own ground, which covers the middle.
     map.createLayer(0, tileset, -BORDER.side * TILE_SIZE, -BORDER.top * TILE_SIZE)?.setDepth(DEPTH.ground - 0.1);
 
-    // Ragged grass along both sides of those paths, as on the map itself.
+    // Ragged grass along both sides of those paths, batched into 1 Blitter.
+    const edgeBlitter = scene.add.blitter(0, 0, TextureKey.Edges).setDepth(0.35);
     paths.forEach(({ x, y, vertical }) =>
     {
         for (const frame of vertical ? ['edge_w', 'edge_e'] : ['edge_n', 'edge_s'])
         {
-            scene.add.image(x * TILE_SIZE, y * TILE_SIZE, TextureKey.Edges, frame).setOrigin(0).setDepth(0.35);
+            edgeBlitter.create(x * TILE_SIZE, y * TILE_SIZE, frame);
         }
     });
 }

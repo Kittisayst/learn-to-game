@@ -5,6 +5,8 @@ import { actorDepth } from '../entities/Player';
 import { getResource } from '../items/resources';
 import { berries } from '../state/berries';
 import { clock } from '../state/clock';
+import { fruitTrees, type FruitKind } from '../state/fruitTrees';
+import { greenhouse } from '../state/greenhouse';
 import type { SoilCell } from '../state/soil';
 import type { Spot } from '../critters/brain';
 import type { Habitat } from '../critters/species';
@@ -14,6 +16,9 @@ import type { LightKind } from './daylight';
 import { tileInfoAt, type ParsedMap, type TileInfo, type WarpJson } from './MapData';
 import { SOLID_TILE_INDICES, TILE_INDEX, TILES } from './tiles';
 import { Water } from './Water';
+import { BeachScenery } from './BeachScenery';
+import { WorldProps } from './WorldProps';
+import { Waterfalls } from './Waterfalls';
 import { BORDER, createBorder } from './Border';
 import { getBuilding } from './buildings';
 import { getFurniture } from './furniture';
@@ -80,6 +85,12 @@ export class Level implements Grid
     readonly beams: GameObjects.Graphics[] = [];
     /** Light from windows, fires and the farm stall; lamps are added to these in `lights`. */
     private readonly fixedLights: Light[] = [];
+    /** Map-native lamp tile positions cached once at load (avoids scanning every tile each frame). */
+    private readonly mapLamps: { x: number; y: number; key: string; light: Light }[] = [];
+    /** Cached combined static+built lights; rebuilt only when built tiles, fires, or windows change. */
+    private cachedLights: Light[] | null = null;
+    /** Flat cached array of tall sprites (trees, fruit trees, stalls, border trees, buildings) for zero-alloc fadeTall. */
+    private readonly tallSprites: GameObjects.Image[] = [];
     /** Per trunk tile: the shadow of the standing tree, and the stump shown once it is felled. */
     private readonly treeRemains = new Map<string, { shadow: GameObjects.Image; stump: GameObjects.Image }>();
     private readonly decor: Map<string, GameObjects.Image>;
@@ -87,6 +98,9 @@ export class Level implements Grid
     /** "x,y" of every gate -> whether it is shut. */
     private readonly shutGates = new Map<string, boolean>();
     private readonly water: Water;
+    private readonly beach: BeachScenery;
+    private readonly worldProps: WorldProps;
+    private readonly waterfalls: Waterfalls;
     /** "x,y" -> the clumps drawn on a tall_grass or poison_grass tile. */
     private readonly grass = new Map<string, GameObjects.Image[]>();
     /** Which tile each walker was last on, so grass rustles once per step into it. */
@@ -111,6 +125,8 @@ export class Level implements Grid
     private readonly props = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
     /** "x,y" -> persistent wild berry bush sprite (ripe or bare) and its shadow. */
     private readonly berryBushes = new Map<string, { sprite: GameObjects.Image; shadow: GameObjects.Ellipse }>();
+    /** "x,y" -> harvestable fruit tree (Apple / Orange) sprite and its kind. */
+    private readonly fruitTreeSprites = new Map<string, { sprite: GameObjects.Image; kind: FruitKind }>();
     /** Where each villager on this map currently is (kept up to date by systems/Villagers). */
     private readonly villagers = new Map<string, TilePoint & { standing: boolean }>();
 
@@ -133,12 +149,16 @@ export class Level implements Grid
         this.createLayer(scene, data.above, DEPTH.above, false);
         this.objectLayer = objects;
         this.createTrees(scene);
+        this.createFruitTrees(scene);
         this.createProps(scene);
         this.createStalls(scene);
         this.createBuildings(scene);
         this.createFurniture(scene);
         this.createGrass(scene);
         this.water = new Water(scene, data, ground);
+        this.beach = new BeachScenery(scene, data);
+        this.worldProps = new WorldProps(scene, data);
+        this.waterfalls = new Waterfalls(scene, data);
         createGrassEdges(scene, data);
         this.decor = createDecor(scene, data);
 
@@ -152,12 +172,24 @@ export class Level implements Grid
         this.fences = new Fences(scene, (x, y) => this.fenceTile(x, y));
         data.objects.forEach((row, y) => row.forEach((id, x) =>
         {
+            if (id === TILE_INDEX.lamp)
+            {
+                this.mapLamps.push({ x, y, key: `${x},${y}`, light: lampLight(x, y) });
+            }
             const name = TILES[id]?.name ?? null;
             if (!isFenceOrGate(name)) { return; }
             objects.getTileAt(x, y).setAlpha(0); // the tile only blocks
             if (isGate(name)) { this.setGate(x, y, false); }
             this.fences.draw(x, y);
         }));
+
+        this.tallSprites.push(
+            ...this.trees.values(),
+            ...[...this.fruitTreeSprites.values()].map(f => f.sprite),
+            ...this.stalls,
+            ...this.borderTrees,
+            ...this.buildings,
+        );
     }
 
     /** The fence or gate standing on a tile, as it looks now. */
@@ -204,6 +236,22 @@ export class Level implements Grid
                     .setVisible(false),
             });
         }));
+    }
+
+    /** Curated harvestable Apple & Orange fruit trees (regrow fruit every 3 days). */
+    private createFruitTrees (scene: Scene)
+    {
+        for (const spot of fruitTrees.onMap(this.name))
+        {
+            const center = this.tileCenter(spot.x, spot.y);
+            const ripe = fruitTrees.isRipe(this.name, spot.x, spot.y, clock.day);
+            const frame = `${spot.kind}_${ripe ? 'ripe' : 'bare'}`;
+            scene.add.image(center.x, center.y + 5, TextureKey.ShadowTree).setDepth(SHADOW_DEPTH);
+            const sprite = scene.add.image(center.x, (spot.y + 1) * TILE_SIZE, TextureKey.FruitTrees, frame)
+                .setOrigin(0.5, 1)
+                .setDepth(actorDepth(center.y));
+            this.fruitTreeSprites.set(`${spot.x},${spot.y}`, { sprite, kind: spot.kind });
+        }
     }
 
     /** Rocks, bushes and mine ore nodes: organic sprites with soft ground shadows, sorted with characters. */
@@ -514,9 +562,14 @@ export class Level implements Grid
             const foot = (y + h) * TILE_SIZE;
             scene.add.rectangle(middle, foot, w * TILE_SIZE - 4, 4, 0x000000, 0.22).setDepth(SHADOW_DEPTH);
             // Sorted by the top of the door row: someone in the doorway stands in front of the house.
-            this.buildings.push(scene.add.image(middle, foot, TextureKey.Buildings, type)
+            const img = scene.add.image(middle, foot, TextureKey.Buildings, type)
                 .setOrigin(0.5, 1)
-                .setDepth(actorDepth(foot - TILE_SIZE)));
+                .setDepth(actorDepth(foot - TILE_SIZE));
+            if (this.name === 'farm' && type === 'greenhouse' && !greenhouse.unlocked)
+            {
+                img.setTint(0xc2bbb0);
+            }
+            this.buildings.push(img);
         }
     }
 
@@ -580,7 +633,10 @@ export class Level implements Grid
             const center = this.tileCenter(x, y);
             this.fixedLights.push({ x: center.x, y: center.y - 8, radius: 36, kind: 'always' });
             scene.add.image(center.x, (y + 1) * TILE_SIZE - 2, TextureKey.ShadowStall).setDepth(SHADOW_DEPTH);
-            this.stalls.push(scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.ShopStall)
+            const stallImg = this.name === 'beach'
+                ? scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.WorldProps, 'stall_fish')
+                : scene.add.image(center.x, (y + 1) * TILE_SIZE, TextureKey.ShopStall);
+            this.stalls.push(stallImg
                 .setOrigin(0.5, 1)
                 .setDepth(actorDepth(center.y)));
         }));
@@ -598,48 +654,64 @@ export class Level implements Grid
         return this.data.dark;
     }
 
-    /** Everything that sheds light after dark, apart from the player. */
-    lights (): Light[]
+    /** Everything that sheds light after dark, apart from the player. Cached until built tiles or fires change. */
+    lights (): readonly Light[]
     {
-        const lamps: Light[] = [];
-        this.data.objects.forEach((row, y) => row.forEach((id, x) =>
+        if (this.cachedLights) { return this.cachedLights; }
+
+        const all: Light[] = [...this.fixedLights];
+        for (const lamp of this.mapLamps)
         {
-            if (id === TILE_INDEX.lamp && !this.built.has(`${x},${y}`)) { lamps.push(lampLight(x, y)); }
-        }));
+            if (!this.built.has(lamp.key)) { all.push(lamp.light); }
+        }
         for (const [key, tile] of this.built)
         {
             const [x, y] = key.split(',').map(Number);
-            if (tile === 'lamp') { lamps.push(lampLight(x, y)); }
-            if (tile === 'lantern') { lamps.push(lanternLight(x, y)); }
-            if (tile === 'torch') { lamps.push(torchLight(x, y)); }
-            if (tile === 'furnace' || tile === 'cauldron' || this.campfires.get(key)?.lit) { lamps.push(campfireLight(x, y)); }
+            if (tile === 'lamp') { all.push(lampLight(x, y)); }
+            if (tile === 'lantern') { all.push(lanternLight(x, y)); }
+            if (tile === 'torch') { all.push(torchLight(x, y)); }
+            if (tile === 'furnace' || tile === 'cauldron' || this.campfires.get(key)?.lit) { all.push(campfireLight(x, y)); }
         }
-        return [...this.fixedLights, ...lamps];
+        this.cachedLights = all;
+        return all;
     }
 
-    /** The warm panes drawn over buildings' windows at night; the caller fades them in and out. */
+    /** The warm panes drawn over buildings' windows at night, batched by (LightKind, building row). */
     createWindowGlows (): { glow: GameObjects.Graphics; kind: LightKind }[]
     {
-        return this.data.buildings.flatMap(({ type, x, y }, i) =>
+        const grouped = new Map<string, { glow: GameObjects.Graphics; kind: LightKind }>();
+        this.data.buildings.forEach(({ type, x, y }, i) =>
         {
             const def = getBuilding(type)!;
             const sprite = this.buildings[i];
-            if (!def.windows) { return []; }
+            if (!def.windows) { return; }
 
+            const kind = def.light ?? 'home';
             const left = x * TILE_SIZE;
-            const top = (y + def.h) * TILE_SIZE - sprite.height;
-            const glow = sprite.scene.add.graphics().setDepth(sprite.depth + 0.0000005).setAlpha(0);
+            const foot = (y + def.h) * TILE_SIZE;
+            const top = foot - sprite.height;
+            const key = `${kind}:${foot}`;
+            let entry = grouped.get(key);
+            if (!entry)
+            {
+                entry = {
+                    glow: sprite.scene.add.graphics().setDepth(sprite.depth + 0.0000005).setAlpha(0),
+                    kind,
+                };
+                grouped.set(key, entry);
+            }
             for (const [cx, wy, w, h] of def.windows)
             {
-                drawPane(glow, left + cx - w / 2, top + wy, w, h);
-                this.fixedLights.push({ x: left + cx, y: top + wy + h / 2, radius: 30, kind: def.light ?? 'home' });
+                drawPane(entry.glow, left + cx - w / 2, top + wy, w, h);
+                this.fixedLights.push({ x: left + cx, y: top + wy + h / 2, radius: 30, kind });
             }
             if (type === 'blacksmith') // the forge never goes out
             {
                 this.fixedLights.push({ x: left + 71, y: top + 84, radius: 40, kind: 'always', flicker: true });
             }
-            return [{ glow, kind: def.light ?? 'home' }];
         });
+        this.cachedLights = null;
+        return [...grouped.values()];
     }
 
     /** Where wild creatures live just now: standing trees, flowers, water by the bank and uncut tall grass. */
@@ -729,6 +801,32 @@ export class Level implements Grid
         return false;
     }
 
+    /** True if the indoor Home Pet Bed covers tile (tx, ty). */
+    petBedAt (tx: number, ty: number): boolean
+    {
+        for (const f of this.data.furniture)
+        {
+            if (f.type !== 'pet_bed') { continue; }
+            const def = getFurniture(f.type);
+            if (!def) { continue; }
+            if (tx >= f.x && tx < f.x + def.w && ty >= f.y && ty < f.y + def.h) { return true; }
+        }
+        return false;
+    }
+
+    /** Tile coordinate of the indoor Home Pet Bed on this map, if present. */
+    petBedTile (): TilePoint | null
+    {
+        const f = this.data.furniture.find(item => item.type === 'pet_bed');
+        return f ? { x: f.x, y: f.y } : null;
+    }
+
+    /** Directional message if a decorative wooden signpost stands on (tx, ty). */
+    signAt (tx: number, ty: number): string | null
+    {
+        return this.worldProps.signAt(tx, ty);
+    }
+
     /** If x,y shows the upper part of a shop stall, the stall tile below it. */
     stallFor (tx: number, ty: number): TilePoint | null
     {
@@ -749,6 +847,8 @@ export class Level implements Grid
     animate (time: number)
     {
         this.water.update(time);
+        this.beach.update(time);
+        this.waterfalls.update(time);
         const beat = Math.floor(time / FLICKER_MS);
         for (const { sprite, frames } of this.burning) { sprite.setFrame(frames[beat % frames.length]); }
         for (const torch of this.torches.values())
@@ -773,15 +873,20 @@ export class Level implements Grid
         }
     }
 
-    /** Per frame: see through a tree crown or stall that is hiding the player. */
+    /** Per frame: see through a tree crown or stall that is hiding the player (zero-alloc + distance culling). */
     fadeTall (playerX: number, playerY: number)
     {
-        for (const tree of [...this.trees.values(), ...this.stalls, ...this.borderTrees, ...this.buildings])
+        for (let i = 0; i < this.tallSprites.length; i++)
         {
-            const behind = playerY < tree.y - TILE_SIZE / 2
-                && playerY > tree.y - tree.height + 4 // the head reaches the tip
-                && Math.abs(playerX - tree.x) < tree.width / 2 - 4;
-            tree.setAlpha(PMath.Linear(tree.alpha, behind ? 0.45 : 1, 0.2));
+            const tree = this.tallSprites[i];
+            const dx = Math.abs(playerX - tree.x);
+            const dy = tree.y - playerY;
+            const behind = dy > TILE_SIZE / 2
+                && dy < tree.height - 4 // the head reaches the tip
+                && dx < tree.width / 2 - 4;
+            if (!behind && tree.alpha >= 0.999) { continue; }
+            const next = PMath.Linear(tree.alpha, behind ? 0.45 : 1, 0.2);
+            tree.setAlpha(Math.abs(next - 1) < 0.005 ? 1 : next);
         }
     }
 
@@ -800,6 +905,42 @@ export class Level implements Grid
     {
         const entry = this.berryBushes.get(`${tx},${ty}`);
         if (entry) { entry.sprite.setFrame(ripe ? 'ripe' : 'bare'); }
+    }
+
+    /** Switch a fruit tree sprite between ripe (fruit hanging) and bare (recently harvested). */
+    refreshFruitTree (tx: number, ty: number, ripe: boolean)
+    {
+        const entry = this.fruitTreeSprites.get(`${tx},${ty}`);
+        if (entry) { entry.sprite.setFrame(`${entry.kind}_${ripe ? 'ripe' : 'bare'}`); }
+    }
+
+    /** Quick leafy shake when harvesting apples or oranges from a fruit tree. */
+    shakeFruitTree (tx: number, ty: number)
+    {
+        const entry = this.fruitTreeSprites.get(`${tx},${ty}`);
+        if (!entry) { return; }
+        const baseX = this.tileCenter(tx, ty).x;
+        entry.sprite.scene.tweens.add({
+            targets: entry.sprite,
+            x: baseX + 2.5,
+            duration: 60,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => entry.sprite.setX(baseX),
+        });
+    }
+
+    /** If (tx, ty) falls on a fruit tree's trunk or crown, return its trunk tile. */
+    fruitTreeFor (tx: number, ty: number): TilePoint | null
+    {
+        for (const spot of fruitTrees.onMap(this.name))
+        {
+            if (Math.abs(tx - spot.x) <= 1 && ty <= spot.y && ty >= spot.y - 3)
+            {
+                return { x: spot.x, y: spot.y };
+            }
+        }
+        return null;
     }
 
     /** Quick leafy rustle shake when the player harvests berries from a bush. */
@@ -909,6 +1050,7 @@ export class Level implements Grid
         this.showWorkbench(tx, ty, tileName === 'workbench');
         this.showFurnace(tx, ty, tileName === 'furnace');
         this.showCauldron(tx, ty, tileName === 'cauldron');
+        this.cachedLights = null;
         this.showMachine(
             tx,
             ty,
@@ -931,6 +1073,7 @@ export class Level implements Grid
         if (!fire || fire.lit === lit) { return; }
 
         fire.lit = lit;
+        this.cachedLights = null;
         fire.sprite.setFrame(lit ? FIRE_FRAMES[0] : FIRE_OUT);
     }
 
