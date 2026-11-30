@@ -11,6 +11,7 @@ import { getGear } from '../state/equipment';
 import { hotbar } from '../state/hotbar';
 import { livestock, MAX_BARN_ANIMALS } from '../state/livestock';
 import { seasonFor } from '../state/seasons';
+import { skills } from '../state/skills';
 import { wallet } from '../state/wallet';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
@@ -317,16 +318,19 @@ export class Shop extends Overlay
                 continue;
             }
 
+            const req = skills.requiredSkillFor(item.id);
+            const skillTag = req && !skills.has(req.id) ? `  ·  🔒 Skill: ${req.name}` : '';
+
             const gear = getGear(item.id);
             if (gear)
             {
-                detail.setText(`${gear.summary}  ·  ${have}`);
+                detail.setText(`${gear.summary}  ·  ${have}${skillTag}`);
                 continue;
             }
 
             const crop = item.crop ? CROPS[item.crop] : undefined;
             const sells = crop ? sellPriceFor(crop.produce, clock.day)?.price : undefined;
-            detail.setText(crop ? `ripe in ${crop.growDays} days, sells for ${sells}g  ·  ${have}` : have);
+            detail.setText(crop ? `ripe in ${crop.growDays} days, sells for ${sells}g  ·  ${have}` : `${have}${skillTag}`);
         }
     }
 }

@@ -30,6 +30,7 @@ import { social } from '../state/social';
 import { BAR_Y, isOverHotbar } from '../state/hotbarLayout';
 import { saveGame } from '../state/save';
 import { settings } from '../state/settings';
+import { skills } from '../state/skills';
 import { soil } from '../state/soil';
 import { wallet } from '../state/wallet';
 import { weather } from '../state/weather';
@@ -286,8 +287,8 @@ export class Game extends Scene
             this.scene.pause();
         });
 
-        // I: backpack, C: crafting, J: collection book, P: stats, M: world map, N: town villagers, H: controls.
-        const menus = [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book], ['P', SceneKey.Character], ['M', SceneKey.Map], ['N', SceneKey.Town], ['H', SceneKey.Controls]] as const;
+        // I: backpack, C: crafting, J: collection book, P: stats, K: skill tree, M: world map, N: town villagers, H: controls.
+        const menus = [['I', SceneKey.Inventory], ['C', SceneKey.Crafting], ['J', SceneKey.Book], ['P', SceneKey.Character], ['K', SceneKey.Skills], ['M', SceneKey.Map], ['N', SceneKey.Town], ['H', SceneKey.Controls]] as const;
         for (const [key, menu] of menus)
         {
             this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) =>
@@ -309,6 +310,13 @@ export class Game extends Scene
         {
             const typing = event.target instanceof HTMLInputElement;
             if (!event.repeat && !typing && !this.busy && !this.bed.occupied) { this.pet.activateSkill(); }
+        });
+
+        // V: trigger equipped Active Combat Skill (Whirlwind Cleave, Twin Volley, or Aegis Pulse).
+        this.input.keyboard?.on('keydown-V', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!event.repeat && !typing && !this.busy && !this.bed.occupied && !this.fishing.active) { this.combat.activateSkill(); }
         });
 
         // Q: toggle enemy lock-on; Tab: cycle locked enemy.
@@ -395,6 +403,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Controls);
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Character);
+            this.scene.stop(SceneKey.Skills);
             this.scene.stop(SceneKey.Pets);
             this.scene.stop(SceneKey.Dialogue);
             this.scene.restart({ map: START_MAP, spawn: 'default', toast: 'New game' } satisfies GameSceneData);
@@ -459,6 +468,7 @@ export class Game extends Scene
             this.scene.stop(SceneKey.Book);
             this.scene.stop(SceneKey.Crafting);
             this.scene.stop(SceneKey.Character);
+            this.scene.stop(SceneKey.Skills);
             this.scene.stop(SceneKey.Pets);
         });
 
@@ -534,6 +544,8 @@ export class Game extends Scene
         hotbar.consumeSelected();
 
         const parts: string[] = [];
+        const pwr = skills.potionPowerFactor;
+        const dur = skills.potionDurationFactor;
         if (potion.full)
         {
             const h = health.heal(health.max);
@@ -542,8 +554,8 @@ export class Game extends Scene
         }
         else
         {
-            if (potion.heal) { parts.push(`+${health.heal(potion.heal)} HP`); }
-            if (potion.energy) { parts.push(`+${energy.restoreBy(potion.energy)} EN`); }
+            if (potion.heal) { parts.push(`+${health.heal(Math.round(potion.heal * pwr))} HP`); }
+            if (potion.energy) { parts.push(`+${energy.restoreBy(Math.round(potion.energy * pwr))} EN`); }
         }
         if (potion.curePoison && this.wilds.curePoison())
         {
@@ -551,8 +563,9 @@ export class Game extends Scene
         }
         if (potion.buff)
         {
-            buffs.apply(potion.buff.kind, potion.buff.ms);
-            parts.push(`${potion.buff.label} (${Math.round(potion.buff.ms / 1000)}s)`);
+            const ms = Math.round(potion.buff.ms * dur);
+            buffs.apply(potion.buff.kind, ms);
+            parts.push(`${potion.buff.label} (${Math.round(ms / 1000)}s)`);
         }
 
         sfx.play('eat');
@@ -741,6 +754,7 @@ export class Game extends Scene
         this.checkWarps();
         this.passTime(delta);
         buffs.tick(delta);
+        skills.tick(delta);
         this.tendTimer += delta;
         if (this.tendTimer >= 250)
         {
@@ -925,8 +939,8 @@ export class Game extends Scene
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
-        // Ignore clicks on the bottom-right [R] Skill button (handled by UI scene).
-        if (pointer.x >= 812 && pointer.x <= 876 && pointer.y >= 468 && pointer.y <= 532) { return; }
+        // Ignore clicks on the bottom-right [V] Combat Skill and [R] Pet Skill buttons (handled by UI scene).
+        if (pointer.x >= 812 && pointer.x <= 876 && pointer.y >= 404 && pointer.y <= 532) { return; }
 
         this.pointerInside = true;
         if (this.bed.occupied)
@@ -992,6 +1006,13 @@ export class Game extends Scene
 
         if (tx < 0 || ty < 0 || tx >= this.level.cols || ty >= this.level.rows) { return null; }
         return { tx, ty, blocked: this.level.isBlocked(tx, ty) };
+    }
+
+    /** Trigger the equipped [V] Active Combat Skill (also callable from the HUD button). */
+    activateCombatSkill ()
+    {
+        if (this.busy || this.bed.occupied || this.fishing.active) { return; }
+        this.combat.activateSkill();
     }
 
     private teleport (tx: number, ty: number)

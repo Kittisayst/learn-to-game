@@ -10,6 +10,7 @@ import { SMELTING } from '../items/smelting';
 import { XP } from '../items/xp';
 import type { Container } from '../state/containers';
 import { growth } from '../state/growth';
+import { skills } from '../state/skills';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
 const WIDTH = 640;
@@ -136,11 +137,13 @@ export class Crafting extends Overlay
 
             const icon = this.add.image(left + 40, y + 24, TextureKey.Items, item.id).setScale(2);
             const name = this.add.text(left + 70, y + 4, `${i + 1}. ${item.name}${makes}`, { ...OVERLAY_TEXT, fontSize: 17 });
+            const req = skills.requiredSkillFor(item.id);
+            const skillTag = req && !skills.has(req.id) ? `  ·  🔒 Skill: ${req.name}` : '';
             const line = this.cooking
                 ? `+${item.energy} energy    sells ${item.sellPrice}g`
                 : this.furnace
                     ? `${recipe.about ?? ''}    sells ${item.sellPrice}g`
-                    : recipe.about ?? '';
+                    : `${recipe.about ?? ''}${skillTag}`;
             const about = this.add.text(left + 70, y + 27, line, { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' });
             const needs = Object.keys(recipe.needs).map((_, n) =>
                 this.add.text(left + 400, y + 4 + n * 17, '', { ...OVERLAY_TEXT, fontSize: 13 }));

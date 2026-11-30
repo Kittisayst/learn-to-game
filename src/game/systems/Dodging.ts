@@ -5,6 +5,7 @@ import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GameEvent, TextureKey } from '../config';
 import type { Player } from '../entities/Player';
+import { skills } from '../state/skills';
 import * as roll from './Dodge';
 import { burst } from './Effects';
 
@@ -101,7 +102,13 @@ export class Dodging
         this.hooks.interrupt();
         this.rolling = true;
         this.lastGhost = now - GHOST_MS;
-        this.player.dashWith(() => roll.velocity(this.state, this.scene.time.now));
+        this.player.dashWith(() =>
+        {
+            const v = roll.velocity(this.state, this.scene.time.now);
+            if (!v) { return null; }
+            const f = skills.dodgeSpeedFactor;
+            return f === 1 ? v : { x: v.x * f, y: v.y * f };
+        });
         sfx.play('dodge');
         burst(this.scene, this.player.x, this.player.y, DUST, 6);
     }

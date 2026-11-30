@@ -3,6 +3,7 @@ import { GameObjects, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { TextureKey, TILE_SIZE } from '../config';
 import { placed } from '../state/placed';
+import { skills } from '../state/skills';
 import type { Level } from '../world/Level';
 import type { Beasts } from './Beasts';
 import { burst } from './Effects';
@@ -69,7 +70,7 @@ export class Defenses
                 }
                 if (bestD > WATCHTOWER_RANGE_PX) { continue; }
 
-                this.towerCooldowns.set(key, WATCHTOWER_COOLDOWN_MS);
+                this.towerCooldowns.set(key, Math.round(WATCHTOWER_COOLDOWN_MS * skills.watchtowerCooldownFactor));
                 this.fireArrow(center.x, center.y - 46, best.mind.x, best.mind.y - 6);
             }
             else if (thing.item === 'spike_barricade')
@@ -84,7 +85,7 @@ export class Defenses
                 this.spikeCooldowns.set(key, BARRICADE_COOLDOWN_MS);
                 sfx.play('thud', 0.6);
                 burst(this.scene, near.mind.x, near.mind.y - 6, [0xff7a6b, 0xd08850, 0xffffff], 6);
-                this.beasts.strikeByGuard(near.id, BARRICADE_THORN_DAMAGE, center);
+                this.beasts.strikeByGuard(near.id, Math.round(BARRICADE_THORN_DAMAGE * skills.barricadeDamageFactor), center);
             }
         }
     }

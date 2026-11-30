@@ -80,8 +80,8 @@ export class ProgressHud
     private celebrate ()
     {
         sfx.play('levelup');
-        const banner = this.scene.add.text(GAME_WIDTH / 2, 130, `LEVEL ${progress.level}!\n+1 stat point (P)`, {
-            ...STYLE, fontSize: 26, color: '#ffe066', align: 'center', strokeThickness: 5,
+        const banner = this.scene.add.text(GAME_WIDTH / 2, 130, `LEVEL ${progress.level}!\n+1 Stat (P)  ·  +1 Skill Point (K)`, {
+            ...STYLE, fontSize: 24, color: '#ffe066', align: 'center', strokeThickness: 5,
         }).setOrigin(0.5).setScale(0.4);
 
         this.scene.tweens.chain({

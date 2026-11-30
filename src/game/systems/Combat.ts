@@ -7,12 +7,15 @@ import { GameEvent, SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import type { Player } from '../entities/Player';
 import { getItem } from '../items/items';
 import { attackDamage, getWeapon, rollDrops, type WeaponDef } from '../items/weapons';
+import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
 import { collection } from '../state/collection';
 import { energy } from '../state/energy';
 import { growth } from '../state/growth';
+import { health } from '../state/health';
 import { hotbar } from '../state/hotbar';
 import { progress } from '../state/progress';
+import { skills } from '../state/skills';
 import { stats } from '../state/stats';
 import { settings } from '../state/settings';
 import type { Level } from '../world/Level';
@@ -30,7 +33,7 @@ import {
 import { burst, drawBow, hitStop, IMPACT_AT, popItem, slashArc, swingTool, thrust, thrustTrail } from './Effects';
 import { cycleLockTarget, pickLockTarget, shouldKeepLock } from './LockOn';
 import { findPath } from './Pathfinder';
-import { createProjectile, stepProjectile, type Projectile } from './Projectiles';
+import { ARROW, createProjectile, stepProjectile, type Projectile } from './Projectiles';
 import { FACING_VECTORS, facingFromVector, type Facing8 } from './Targeting';
 
 /** How often the way to a moving target is worked out again (ms). */
@@ -52,7 +55,7 @@ export class Combat
     private target: Prey | null = null;
     private locked: Prey | null = null;
     private readonly reticle: GameObjects.Graphics;
-    private readonly arrows: { body: Projectile; sprite: GameObjects.Image }[] = [];
+    private readonly arrows: { body: Projectile; sprite: GameObjects.Image; pierce?: boolean; hitIds?: Set<string> }[] = [];
     private readonly arrowPool: GameObjects.Image[] = [];
     private since = 0;
     private readonly combo = createCombo();
@@ -100,6 +103,14 @@ export class Combat
         const prey = this.armed ? this.beasts.pick(x, y) : null;
         if (!prey) { return false; }
 
+        const gate = skills.gateReason(hotbar.selectedItem()?.id);
+        if (gate)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, gate);
+            return true;
+        }
+
         if (this.weapon?.style === 'ranged')
         {
             this.swing(prey.mind.x, prey.mind.y);
@@ -118,13 +129,27 @@ export class Combat
         if (!weapon) { return null; }
 
         const way = FACING_VECTORS[this.player.facing];
-        return this.beasts.near(this.player.x + way.x * weapon.reach * 0.6, this.player.y + way.y * weapon.reach * 0.6, weapon.reach * 0.75);
+        const reach = weapon.reach + (this.isSword(hotbar.selectedItem()?.id) ? skills.swordReachBonus : 0);
+        return this.beasts.near(this.player.x + way.x * reach * 0.6, this.player.y + way.y * reach * 0.6, reach * 0.75);
+    }
+
+    private isSword (id: string | undefined): boolean
+    {
+        return id === 'sword' || id === 'iron_sword' || id === 'iridium_sword';
     }
 
     /** Strike the way the player faces, toward a point, or at the locked-on enemy. */
     swing (x?: number, y?: number)
     {
         if (this.player.isLocked || !this.armed) { return; }
+
+        const gate = skills.gateReason(hotbar.selectedItem()?.id);
+        if (gate)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, gate);
+            return;
+        }
 
         this.target = null;
         this.player.clearPath();
@@ -146,6 +171,170 @@ export class Combat
             return;
         }
         this.attack(null);
+    }
+
+    /** Trigger the player's equipped Active Combat Skill bound to [V] (Whirlwind, Twin Volley, or Aegis Pulse). */
+    activateSkill ()
+    {
+        if (this.player.isLocked) { return; }
+        const def = skills.activeSkillDef;
+        if (!def?.active)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, 'No Active Combat Skill unlocked yet — press [K] to open Skill Tree!');
+            return;
+        }
+        if (skills.cooldownRemainingMs > 0)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, `${def.active.label} recharging (${Math.ceil(skills.cooldownRemainingMs / 1000)}s)`);
+            return;
+        }
+        if (def.active.id === 'twin_volley' && hotbar.count('arrow') <= 0)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, 'Out of arrows for Twin Volley!');
+            return;
+        }
+
+        skills.startActiveCooldown();
+        energy.spend('net');
+
+        if (def.active.id === 'whirlwind_slash')
+        {
+            this.castWhirlwind();
+        }
+        else if (def.active.id === 'twin_volley')
+        {
+            this.castTwinVolley();
+        }
+        else
+        {
+            this.castAegisPulse();
+        }
+    }
+
+    private castWhirlwind ()
+    {
+        const px = this.player.x;
+        const py = this.player.y - 4;
+        const radius = 44;
+        this.player.lock(320);
+        sfx.play('swing');
+        sfx.play('dodged', 0.65);
+
+        // Dual sweeping steel/gold spin-slash rings
+        const ring = this.scene.add.graphics({ x: px, y: py }).setDepth(11.3);
+        ring.lineStyle(4, 0xff7a6b, 0.9).strokeCircle(0, 0, radius - 4);
+        ring.lineStyle(2, 0xffe066, 0.95).strokeCircle(0, 0, radius - 10);
+        ring.fillStyle(0xffb347, 0.18).fillCircle(0, 0, radius - 4);
+        this.scene.tweens.add({
+            targets: ring,
+            scale: { from: 0.45, to: 1.15 },
+            alpha: 0,
+            rotation: Math.PI * 1.5,
+            duration: 280,
+            ease: 'Quad.easeOut',
+            onComplete: () => ring.destroy(),
+        });
+
+        const heldWeapon = this.weapon && this.isSword(hotbar.selectedItem()?.id) ? this.weapon : { damage: 22, reach: 24, cooldown: 400, style: 'swing' as const };
+        const dmg = Math.round(attackDamage(heldWeapon, progress.stat('strength')) * stats.attackFactor * 1.6);
+        const hits = this.beasts.living().filter(b => PMath.Distance.Between(px, py + 4, b.mind.x, b.mind.y) <= radius + 8);
+        for (const prey of hits)
+        {
+            this.applyHit(prey, dmg, true, false);
+        }
+        burst(this.scene, px, py, [0xff7a6b, 0xffe066, 0xffffff], 14);
+        EventBus.emit(GameEvent.Toast, hits.length > 0 ? `Whirlwind Cleave! (${hits.length} hit)` : 'Whirlwind Cleave!');
+    }
+
+    private castTwinVolley ()
+    {
+        const free = Math.random() < skills.freeArrowChance;
+        if (!free) { hotbar.remove('arrow', 1); }
+
+        let dx: number;
+        let dy: number;
+        if (this.locked && this.beasts.alive(this.locked))
+        {
+            dx = this.locked.mind.x - this.player.x;
+            dy = this.locked.mind.y - this.player.y;
+        }
+        else
+        {
+            const v = LOOK_VECTORS[this.player.look];
+            dx = v.x;
+            dy = v.y;
+        }
+        const baseAngle = Math.atan2(dy, dx);
+        this.player.aimToward(dx, dy);
+        this.player.lock(240);
+        sfx.play('swing');
+        sfx.play('dodged', 0.55);
+
+        const bowDef = { damage: 18, reach: 160, cooldown: 420, style: 'ranged' as const };
+        const counter = consumeCounter(this.combo, this.scene.time.now);
+        const base = Math.round(attackDamage(bowDef, progress.stat('strength')) * stats.attackFactor);
+        const crit = counter || Math.random() < skills.rangedCritBonus;
+        const damage = crit ? Math.round(base * 1.5) : base;
+        const speed = ARROW.speed * skills.arrowSpeedFactor;
+        const pierce = counter && skills.hasPiercingCounter;
+
+        for (const spreadDeg of [-15, 0, 15])
+        {
+            const a = baseAngle + PMath.DegToRad(spreadDeg);
+            this.spawnArrow(Math.cos(a), Math.sin(a), damage, crit, speed, pierce);
+        }
+        burst(this.scene, this.player.x + Math.cos(baseAngle) * 8, this.player.y - 6 + Math.sin(baseAngle) * 8, [0x8ce06c, 0xffe066, 0xffffff], 10);
+        EventBus.emit(GameEvent.Toast, free ? 'Twin Volley! (Free Arrow!)' : 'Twin Volley!');
+    }
+
+    private castAegisPulse ()
+    {
+        const px = this.player.x;
+        const py = this.player.y - 4;
+        const radius = 50;
+        const durationMs = Math.round(5000 * skills.potionDurationFactor);
+        this.player.lock(240);
+        buffs.apply('ironbark', durationMs);
+        sfx.play('levelup', 0.7);
+
+        const ring = this.scene.add.graphics({ x: px, y: py }).setDepth(11.3);
+        ring.lineStyle(3.5, 0x74c8ff, 0.95).strokeCircle(0, 0, radius);
+        ring.lineStyle(2, 0xffffff, 0.85).strokeCircle(0, 0, radius - 8);
+        ring.fillStyle(0x4cc9f0, 0.22).fillCircle(0, 0, radius);
+        this.scene.tweens.add({
+            targets: ring,
+            scale: { from: 0.25, to: 1.2 },
+            alpha: 0,
+            duration: 320,
+            ease: 'Quad.easeOut',
+            onComplete: () => ring.destroy(),
+        });
+
+        const hits = this.beasts.living().filter(b => PMath.Distance.Between(px, py + 4, b.mind.x, b.mind.y) <= radius + 8);
+        for (const prey of hits)
+        {
+            this.applyHit(prey, 14, false, false);
+        }
+        burst(this.scene, px, py, [0x74c8ff, 0xffe066, 0xffffff], 14);
+        EventBus.emit(GameEvent.Toast, `Aegis Pulse! +Ironbark Shield (${Math.round(durationMs / 1000)}s)`);
+    }
+
+    private spawnArrow (dx: number, dy: number, damage: number, crit: boolean, speed: number, pierce = false)
+    {
+        const body = createProjectile({ x: this.player.x, y: this.player.y - 6 }, { x: dx, y: dy }, damage, crit, speed);
+        const reused = this.arrowPool.pop();
+        const sprite = (reused ?? this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow').setScale(0.75).setDepth(11.2))
+            .setPosition(body.x, body.y)
+            .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4)
+            .clearTint()
+            .setActive(true)
+            .setVisible(true);
+        if (pierce) { sprite.setTint(0x74f0ff); }
+        else if (crit) { sprite.setTint(0xffe066); }
+        this.arrows.push({ body, sprite, pierce, hitIds: pierce ? new Set<string>() : undefined });
     }
 
     /** Toggle enemy target lock-on (Q): locks nearest enemy in range, or releases current lock. */
@@ -321,38 +510,85 @@ export class Combat
     {
         const weapon = this.weapon!;
         const itemId = hotbar.selectedItem()!.id;
-        const step = nextStep(this.combo, this.scene.time.now, weapon.cooldown);
+        const sword = this.isSword(itemId);
+        const cooldown = Math.round(weapon.cooldown * (sword ? skills.swordCooldownFactor : 1));
+        const reach = weapon.reach + (sword ? skills.swordReachBonus : 0);
+        const step = nextStep(this.combo, this.scene.time.now, cooldown);
         const reverse = step === 2;
         const heavy = step === COMBO.steps;
         const critArmed = hasCounter(this.combo, this.scene.time.now);
 
-        this.player.lock(weapon.cooldown);
+        this.player.lock(cooldown);
         // Even worn out you can defend yourself.
         energy.spend(itemId === 'axe' || itemId === 'pickaxe' ? 'net' : itemId);
-        const pose = { x: this.player.x, y: this.player.y, facing: this.player.facing, itemId, duration: weapon.cooldown };
+        const pose = { x: this.player.x, y: this.player.y, facing: this.player.facing, itemId, duration: cooldown };
         if (weapon.style === 'thrust') { thrust(this.scene, pose); }
         else { swingTool(this.scene, pose, reverse); }
         sfx.play('swing');
 
-        this.scene.time.delayedCall(weapon.cooldown * IMPACT_AT, () =>
+        this.scene.time.delayedCall(cooldown * IMPACT_AT, () =>
         {
             const vfxPose = { ...pose, x: this.player.x, y: this.player.y };
             if (weapon.style === 'thrust') { thrustTrail(this.scene, vfxPose, { heavy, crit: critArmed }); }
             else { slashArc(this.scene, vfxPose, { reverse, heavy, crit: critArmed }); }
 
+            // Master Forged Blade (T3): 3-Hit Sword Finisher launches a piercing blade shockwave (+28px)!
+            if (sword && heavy && skills.hasFinisherShockwave)
+            {
+                this.castSwordShockwave(weapon);
+                return;
+            }
+
             const struck = aimed && this.beasts.alive(aimed)
-                && PMath.Distance.Between(this.player.x, this.player.y, aimed.mind.x, aimed.mind.y) <= weapon.reach + TILE_SIZE / 2
+                && PMath.Distance.Between(this.player.x, this.player.y, aimed.mind.x, aimed.mind.y) <= reach + TILE_SIZE / 2
                 ? aimed
                 : this.ahead();
             if (struck) { this.land(struck, weapon, step); }
         });
     }
 
+    private castSwordShockwave (weapon: WeaponDef)
+    {
+        const way = FACING_VECTORS[this.player.facing];
+        const px = this.player.x + way.x * 12;
+        const py = this.player.y - 6 + way.y * 12;
+        const angle = Math.atan2(way.y, way.x);
+        const wave = this.scene.add.graphics({ x: px, y: py }).setDepth(11.25).setRotation(angle);
+        wave.lineStyle(3.5, 0xffe066, 0.95).beginPath().arc(0, 0, 14, -0.9, 0.9).strokePath();
+        wave.lineStyle(2, 0x9ad1ff, 0.9).beginPath().arc(-2, 0, 11, -0.8, 0.8).strokePath();
+        this.scene.tweens.add({
+            targets: wave,
+            x: px + way.x * 32,
+            y: py + way.y * 32,
+            scale: 1.35,
+            alpha: 0,
+            duration: 210,
+            ease: 'Quad.easeOut',
+            onComplete: () => wave.destroy(),
+        });
+
+        const counter = consumeCounter(this.combo, this.scene.time.now);
+        const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
+        const { damage, crit, finisher } = strikeDamage(base, COMBO.steps, counter);
+        const maxDist = weapon.reach + skills.swordReachBonus + 28;
+        const hits = this.beasts.living().filter(b =>
+        {
+            const ddx = b.mind.x - this.player.x;
+            const ddy = b.mind.y - this.player.y;
+            const dist = Math.hypot(ddx, ddy);
+            if (dist > maxDist) { return false; }
+            const dot = (ddx * way.x + ddy * way.y) / (dist || 1);
+            return dot >= 0.35;
+        });
+        for (const prey of hits) { this.applyHit(prey, damage, crit, finisher); }
+    }
+
     private land (prey: Prey, weapon: WeaponDef, step: number)
     {
         const counter = consumeCounter(this.combo, this.scene.time.now);
         const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
-        const { damage, crit, finisher } = strikeDamage(base, step, counter);
+        const bonusCrit = weapon.style === 'thrust' && !counter && Math.random() < skills.rangedCritBonus;
+        const { damage, crit, finisher } = strikeDamage(base, step, counter || bonusCrit);
         this.applyHit(prey, damage, crit, finisher);
     }
 
@@ -390,27 +626,21 @@ export class Combat
         this.player.aimToward(dx, dy);
         this.player.lock(lockMs);
         this.player.pose(true);
-        hotbar.remove('arrow', 1);
-        energy.spend('bow');
+        if (Math.random() >= skills.freeArrowChance) { hotbar.remove('arrow', 1); }
+        if (Math.random() < skills.bowEnergyFactor) { energy.spend('bow'); }
 
         const counter = consumeCounter(this.combo, this.scene.time.now);
         const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
-        const { damage, crit } = strikeDamage(base, 1, counter);
+        const deadeyeCrit = !counter && Math.random() < skills.rangedCritBonus;
+        const { damage, crit } = strikeDamage(base, 1, counter || deadeyeCrit);
+        const speed = ARROW.speed * skills.arrowSpeedFactor;
+        const pierce = counter && skills.hasPiercingCounter;
 
         drawBow(this.scene, { x: this.player.x, y: this.player.y, angle, duration: lockMs, crit }, () =>
         {
             if (!this.scene.sys.isActive()) { return; }
             sfx.play('swing');
-            const body = createProjectile({ x: this.player.x, y: this.player.y - 6 }, { x: dx, y: dy }, damage, crit);
-            const reused = this.arrowPool.pop();
-            const sprite = (reused ?? this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow').setScale(0.75).setDepth(11.2))
-                .setPosition(body.x, body.y)
-                .setRotation(Math.atan2(body.vy, body.vx) + Math.PI / 4)
-                .clearTint()
-                .setActive(true)
-                .setVisible(true);
-            if (crit) { sprite.setTint(0xffe066); }
-            this.arrows.push({ body, sprite });
+            this.spawnArrow(dx, dy, damage, crit, speed, pierce);
         });
         this.scene.time.delayedCall(lockMs, () => this.player.pose(false));
     }
@@ -418,7 +648,7 @@ export class Combat
     private updateArrows (ms: number)
     {
         if (this.arrows.length === 0) { return; }
-        const targets = this.beasts.living().map(prey => ({ id: prey.id, x: prey.mind.x, y: prey.mind.y - 4, prey }));
+        const living = this.beasts.living();
         const blocked = (x: number, y: number) =>
         {
             const t = this.level.worldToTile(x, y);
@@ -428,6 +658,9 @@ export class Combat
         for (let i = this.arrows.length - 1; i >= 0; i--)
         {
             const arrow = this.arrows[i];
+            const targets = living
+                .filter(prey => !arrow.hitIds?.has(prey.id))
+                .map(prey => ({ id: prey.id, x: prey.mind.x, y: prey.mind.y - 4, prey }));
             const out = stepProjectile(arrow.body, ms, blocked, targets);
             arrow.sprite.setPosition(arrow.body.x, arrow.body.y);
             if (out.kind === 'flying') { continue; }
@@ -435,6 +668,11 @@ export class Combat
             if (out.kind === 'hit')
             {
                 this.applyHit(out.target.prey, arrow.body.damage, arrow.body.crit, false);
+                if (arrow.pierce && arrow.hitIds)
+                {
+                    arrow.hitIds.add(out.target.prey.id);
+                    continue;
+                }
             }
             else if (out.kind === 'wall')
             {
@@ -465,7 +703,24 @@ export class Combat
         }
         EventBus.emit(GameEvent.Struck, x, y - 14, damage, crit ? 'crit' : finisher ? 'finisher' : undefined);
         this.onAttack?.(prey);
-        if (!this.beasts.strike(prey, damage)) { return; }
+        const died = this.beasts.strike(prey, damage);
+
+        // Bloodsteel Executioner (T4): Crit or Kill heals +8 HP & reduces [V] skill CD by 2.5s!
+        if ((crit || died) && skills.hasVanguardSustain)
+        {
+            health.heal(8);
+            skills.reduceCooldown(2500);
+            burst(this.scene, this.player.x, this.player.y - 10, [0xff5a6b, 0xffe066], 5);
+        }
+
+        if (!died) { return; }
+
+        // Boss kill milestone: +1 permanent Bonus Skill Point!
+        let bonusNote = '';
+        if (prey.def.boss && skills.awardMilestone(prey.def.id))
+        {
+            bonusNote = ' · +1 Bonus SP!';
+        }
 
         const got: string[] = [];
         for (const { item, count } of rollDrops(prey.def.id, stats.luckChance))
@@ -476,6 +731,6 @@ export class Combat
             got.push(`+${count} ${getItem(item)!.name}`);
         }
         growth.gain(prey.def.xp);
-        EventBus.emit(GameEvent.Toast, `Defeated the ${prey.def.name}${got.length ? `: ${got.join(', ')}` : ''}`);
+        EventBus.emit(GameEvent.Toast, `Defeated the ${prey.def.name}${got.length ? `: ${got.join(', ')}` : ''}${bonusNote}`);
     }
 }

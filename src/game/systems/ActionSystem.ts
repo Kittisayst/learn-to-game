@@ -20,6 +20,7 @@ import { house } from '../state/house';
 import { livestock, MAX_BARN_ANIMALS, MAX_HAY } from '../state/livestock';
 import { nature } from '../state/nature';
 import { placed } from '../state/placed';
+import { skills } from '../state/skills';
 import { soil } from '../state/soil';
 import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
@@ -520,6 +521,17 @@ export class ActionSystem
             sfx.play('deny');
             this.toast('Inventory full');
             return;
+        }
+
+        if (outcome.effect === 'place' && item)
+        {
+            const gate = skills.gateReason(item.id);
+            if (gate)
+            {
+                sfx.play('deny');
+                this.toast(gate);
+                return;
+            }
         }
 
         // Real work with a tool takes energy; swinging at nothing and picking things back up don't.

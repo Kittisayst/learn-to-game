@@ -8,6 +8,7 @@ export const OVERLAY_TEXT = { fontFamily: 'Arial', color: '#fff6e8' };
 const MENU_TABS: { key: string; label: string }[] = [
     { key: SceneKey.Inventory, label: 'Bag' },
     { key: SceneKey.Character, label: 'Stats' },
+    { key: SceneKey.Skills,    label: 'Skills' },
     { key: SceneKey.Crafting,  label: 'Craft' },
     { key: SceneKey.Pets,      label: 'Pets' },
     { key: SceneKey.Map,       label: 'Map' },
@@ -59,9 +60,9 @@ export abstract class Overlay extends Scene
 
     private drawTabs (startX: number, panelTop: number)
     {
-        const tabW = 64;
+        const tabW = 58;
         const tabH = 28;
-        const gap = 4;
+        const gap = 3;
 
         MENU_TABS.forEach((tab, i) =>
         {

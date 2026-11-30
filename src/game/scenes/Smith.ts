@@ -4,6 +4,7 @@ import { GAME_WIDTH, SceneKey, TextureKey } from '../config';
 import { getItem } from '../items/items';
 import { guardUpgrades } from '../state/guardUpgrades';
 import { hotbar } from '../state/hotbar';
+import { skills } from '../state/skills';
 import { LEVELS, UPGRADABLE, upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
@@ -102,6 +103,13 @@ export class Smith extends Overlay
 
     private improve (tool: string)
     {
+        const nextLevel = upgrades.level(tool) + 1;
+        if (!skills.canUpgradeToolTo(nextLevel))
+        {
+            sfx.play('deny');
+            this.message.setText(`🔒 Requires Skill: ${skills.goldToolSkill().name} (Press [K] to unlock)`).setColor('#ff6b6b');
+            return;
+        }
         const result = upgrades.buy(tool);
         sfx.play(result.ok ? 'break' : 'deny');
         if (result.ok) { sfx.play('coin', 0.15); }
@@ -113,7 +121,9 @@ export class Smith extends Overlay
     {
         this.money.setText(`You have ${wallet.money}g`);
         const owned = hotbar.count(WARES) > 0;
-        this.sword.detail.setText(owned ? 'You have one' : 'For wild places: strikes far harder than any tool');
+        const swordReq = skills.requiredSkillFor(WARES);
+        const swordGate = swordReq && !skills.has(swordReq.id) ? `  ·  🔒 Req Skill: ${swordReq.name} ([K])` : '';
+        this.sword.detail.setText(owned ? 'You have one' : `For wild places: strikes far harder than any tool${swordGate}`);
         this.sword.button.setVisible(!owned);
 
         this.rows.forEach(({ tool, name, detail, button }, i) =>
@@ -128,7 +138,10 @@ export class Smith extends Overlay
 
             const needs = Object.entries(cost.needs)
                 .map(([item, count]) => `${count} ${getItem(item)!.name} (${hotbar.count(item)})`);
-            detail.setText(`${cost.name}: ${UPGRADABLE[tool][level]}  ·  ${cost.money}g, ${needs.join(', ')}`);
+            const goldLocked = !skills.canUpgradeToolTo(level + 1);
+            const lockTag = goldLocked ? `  ·  🔒 Req: ${skills.goldToolSkill().name}` : '';
+            detail.setText(`${cost.name}: ${UPGRADABLE[tool][level]}  ·  ${cost.money}g, ${needs.join(', ')}${lockTag}`);
+            button.setAlpha(goldLocked ? 0.45 : 1);
         });
 
         const cur = guardUpgrades.current;

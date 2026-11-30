@@ -19,6 +19,7 @@ import { hotbar, type Slot } from './hotbar.ts';
 import { livestock } from './livestock.ts';
 import { nature, type Spot } from './nature.ts';
 import { pets } from './pets.ts';
+import { skills } from './skills.ts';
 import { placed, type Placed } from './placed.ts';
 import { levelFor, MAX_XP, progress, STAT_CAP, STATS, type Points } from './progress.ts';
 import { BASE_ENERGY, maxEnergyFor, maxHealthFor } from './stats.ts';
@@ -200,6 +201,7 @@ export const saveGame = {
         animals.reset();
         livestock.reset();
         pets.reset();
+        skills.reset();
         economy.reset();
         equipment.reset();
         upgrades.reset();

@@ -13,6 +13,7 @@ import { BAR_WIDTH, BAR_X, BAR_Y, GAP, SLOT, slotIndexAt } from '../state/hotbar
 import { pets } from '../state/pets';
 import { progress } from '../state/progress';
 import { seasonFor, seasonLabel } from '../state/seasons';
+import { skills } from '../state/skills';
 import { upgrades } from '../state/upgrades';
 import { wallet } from '../state/wallet';
 import { weather } from '../state/weather';
@@ -35,6 +36,7 @@ export class UI extends Scene
     private slotGraphics: GameObjects.Graphics;
     private icons: GameObjects.Image[] = [];
     private counts: GameObjects.Text[] = [];
+    private locks: GameObjects.Text[] = [];
     private dialGfx: GameObjects.Graphics;
     private calendar: GameObjects.Text;
     private timeText: GameObjects.Text;
@@ -60,6 +62,12 @@ export class UI extends Scene
     private petSkillTimer: GameObjects.Text;
     private petSkillHover = false;
     private lastPetSkillState = '';
+    private combatSkillGfx: GameObjects.Graphics;
+    private combatSkillIcon: GameObjects.Image;
+    private combatSkillKey: GameObjects.Text;
+    private combatSkillTimer: GameObjects.Text;
+    private combatSkillHover = false;
+    private lastCombatSkillState = '';
     private lastDialKey = '';
     private lastCalendar = '';
     private lastTime = '';
@@ -75,6 +83,7 @@ export class UI extends Scene
     create ()
     {
         this.lastPetSkillState = '';
+        this.lastCombatSkillState = '';
         this.lastDialKey = '';
         this.lastCalendar = '';
         this.lastTime = '';
@@ -88,6 +97,7 @@ export class UI extends Scene
             stroke: '#000000', strokeThickness: 3,
         }).setVisible(false);
 
+        this.createCombatSkillButton();
         this.createPetSkillButton();
         this.createClockPanel();
         this.createQuickButtons();
@@ -224,6 +234,12 @@ export class UI extends Scene
             this.refreshHotbar();
         });
         const unsubscribeUpgrades = upgrades.subscribe(() => this.refreshHotbar());
+        const unsubscribeSkills = skills.subscribe(() =>
+        {
+            this.refreshHotbar();
+            this.lastCombatSkillState = '';
+            this.refreshCombatSkillButton();
+        });
         const unsubscribeEnergy = energy.subscribe(() => this.drawBars());
         const unsubscribeHealth = health.subscribe(() => this.drawBars());
         const onHurt = (lost: number) => this.growthHud.float(`-${lost} HP`, '#ff7a6b');
@@ -246,6 +262,7 @@ export class UI extends Scene
         {
             unsubscribe();
             unsubscribeUpgrades();
+            unsubscribeSkills();
             unsubscribeEnergy();
             unsubscribeHealth();
             EventBus.off(GameEvent.Hurt, onHurt);
@@ -256,6 +273,109 @@ export class UI extends Scene
             unsubscribeProgress();
             EventBus.off(GameEvent.Toast, onToast);
         });
+    }
+
+    /** Clickable bottom-right [V] Combat Active Skill button (or [K] Skill Tree shortcut when none unlocked yet). */
+    private createCombatSkillButton ()
+    {
+        const x = 816;
+        const y = 408;
+        const size = 56;
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        this.combatSkillGfx = this.add.graphics();
+        this.combatSkillIcon = this.add.image(cx, cy - 3, TextureKey.Items, 'sword').setScale(2);
+        this.combatSkillKey = this.add.text(x + 4, y + 3, 'K', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffe57f',
+            backgroundColor: '#3a1f0d', padding: { x: 4, y: 1 },
+        });
+        this.combatSkillTimer = this.add.text(cx, y + size - 7, '', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffffff',
+            stroke: '#241206', strokeThickness: 3,
+        }).setOrigin(0.5);
+
+        const hit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
+        hit.on('pointerover', () => { this.combatSkillHover = true; });
+        hit.on('pointerout', () => { this.combatSkillHover = false; });
+        hit.on('pointerdown', () =>
+        {
+            const game = this.scene.get(SceneKey.Game) as Game;
+            if (this.scene.isPaused(SceneKey.Game)) { return; }
+            if (!skills.activeSkillDef)
+            {
+                sfx.play('select');
+                game.scene.pause();
+                this.scene.launch(SceneKey.Skills);
+                return;
+            }
+            game.activateCombatSkill();
+        });
+        this.refreshCombatSkillButton();
+    }
+
+    private refreshCombatSkillButton ()
+    {
+        const def = skills.activeSkillDef;
+        const sp = skills.availablePoints;
+        const cdMs = skills.cooldownRemainingMs;
+        const stateKey = `${def?.id ?? 'none'}|${sp}|${this.combatSkillHover ? 1 : 0}|${Math.ceil(cdMs / 250)}`;
+        if (stateKey === this.lastCombatSkillState) { return; }
+        this.lastCombatSkillState = stateKey;
+
+        const x = 816;
+        const y = 408;
+        const size = 56;
+        const g = this.combatSkillGfx.clear();
+
+        const ready = !!def && cdMs <= 0;
+        const borderCol = !def && sp > 0
+            ? 0xffe066
+            : ready && this.combatSkillHover
+            ? 0xffe57f
+            : ready
+            ? 0xd68c45
+            : 0x7a563b;
+
+        g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 3, y - 3, size + 6, size + 6, 10);
+        g.fillStyle(borderCol, 1).fillRoundedRect(x - 1, y - 1, size + 2, size + 2, 8);
+
+        const bgCol = !def
+            ? (sp > 0 ? 0x523b16 : 0x3b2a1e)
+            : def.branch === 'blade'
+            ? 0x6b221c
+            : def.branch === 'ranger'
+            ? 0x225c2e
+            : 0x224c78;
+        g.fillStyle(bgCol, 1).fillRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+
+        if (!def)
+        {
+            this.combatSkillIcon.setFrame('sword').setScale(1.85).setAlpha(sp > 0 ? 1 : 0.65);
+            this.combatSkillKey.setText('K');
+            this.combatSkillTimer.setText(sp > 0 ? `+${sp} SP` : 'SKILLS').setColor(sp > 0 ? '#ffe066' : '#d6c2a8');
+            if (sp > 0)
+            {
+                g.lineStyle(1.5, 0xffe066, this.combatSkillHover ? 1 : 0.75).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+            }
+            return;
+        }
+
+        this.combatSkillKey.setText('V');
+        this.combatSkillIcon.setFrame(def.icon).setScale(2).setAlpha(cdMs > 0 ? 0.52 : 1);
+
+        if (cdMs > 0 && def.active)
+        {
+            const pct = Math.min(1, cdMs / def.active.cooldownMs);
+            const h = Math.round((size - 4) * pct);
+            g.fillStyle(0x0f1118, 0.62).fillRect(x + 2, y + 2 + (size - 4 - h), size - 4, h);
+            this.combatSkillTimer.setText(`${Math.ceil(cdMs / 1000)}s`).setColor('#d0d6e0');
+        }
+        else
+        {
+            g.lineStyle(1.5, 0x9ef0b0, this.combatSkillHover ? 0.95 : 0.65).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+            this.combatSkillTimer.setText('READY').setColor('#9ef0b0');
+        }
     }
 
     /** Clickable bottom-right [R] Companion Skill action button beside the hotbar and H/E bars. */
@@ -434,10 +554,11 @@ export class UI extends Scene
         }).setOrigin(1, 0.5);
     }
 
-    /** Small Stardew-style wooden icon buttons under the Gold box: Bag (I), Map (M), Keys (?). */
+    /** Small Stardew-style wooden icon buttons under the Gold box: Skills (K), Bag (I), Map (M), Keys (?). */
     private createQuickButtons ()
     {
         const buttons: { label: string; scene: string; x: number }[] = [
+            { label: 'K', scene: SceneKey.Skills,    x: GAME_WIDTH - 130 },
             { label: 'I', scene: SceneKey.Inventory, x: GAME_WIDTH - 96 },
             { label: 'M', scene: SceneKey.Map,       x: GAME_WIDTH - 62 },
             { label: '?', scene: SceneKey.Controls,  x: GAME_WIDTH - 28 },
@@ -474,6 +595,7 @@ export class UI extends Scene
         const game = this.scene.get(SceneKey.Game) as Game;
         const { x, y } = game.player;
         this.growthHud.update();
+        this.refreshCombatSkillButton();
         this.refreshPetSkillButton();
 
         const season = seasonFor(clock.day);
@@ -626,6 +748,7 @@ export class UI extends Scene
         this.slotGraphics = this.add.graphics();
         this.icons = [];
         this.counts = [];
+        this.locks = [];
 
         for (let i = 0; i < HOTBAR_SIZE; i++)
         {
@@ -639,6 +762,11 @@ export class UI extends Scene
             this.counts.push(
                 this.add.text(x + SLOT - 3, BAR_Y + SLOT - 1, '', { ...TEXT_STYLE, fontSize: 12, strokeThickness: 3 })
                     .setOrigin(1, 1)
+            );
+            this.locks.push(
+                this.add.text(x + SLOT - 2, BAR_Y + 1, '🔒', { fontFamily: 'Arial', fontSize: 10 })
+                    .setOrigin(1, 0)
+                    .setVisible(false)
             );
         }
 
@@ -681,12 +809,22 @@ export class UI extends Scene
                 g.fillRect(x + SLOT - 11, BAR_Y + 4, 7, 7);
             }
 
-            this.icons[i].setVisible(!!item);
+            const locked = !!item && !skills.canUseItem(item.id);
+            this.icons[i].setVisible(!!item).setAlpha(locked ? 0.55 : 1);
             if (item) { this.icons[i].setFrame(item.id); }
             this.counts[i].setText(item && item.kind !== 'tool' ? String(hotbar.slots[i]?.count) : '');
+            this.locks[i].setVisible(locked);
         }
 
         const held = hotbar.selectedItem();
-        this.itemName.setText(held ? held.name : '');
+        const req = held ? skills.requiredSkillFor(held.id) : null;
+        if (held && req && !skills.has(req.id))
+        {
+            this.itemName.setText(`${held.name}  ·  🔒 Requires Skill: ${req.name} ([K])`).setColor('#ff9e8a');
+        }
+        else
+        {
+            this.itemName.setText(held ? held.name : '').setColor('#ffffff');
+        }
     }
 }

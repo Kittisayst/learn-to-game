@@ -31,6 +31,7 @@ import {
 import { clock } from '../state/clock';
 import { growth } from '../state/growth';
 import { guardUpgrades } from '../state/guardUpgrades';
+import { skills } from '../state/skills';
 import { wallet } from '../state/wallet';
 import type { Level } from '../world/Level';
 import type { Beasts } from './Beasts';
@@ -342,10 +343,11 @@ export class Guards
         markRaidCleared(day);
         wallet.earn(RAID_REWARD_GOLD);
         growth.gain(RAID_REWARD_XP);
+        const bonusSp = skills.awardMilestone('raid_clear');
         sfx.play('levelup');
         this.victoryTimer = VICTORY_BANNER_MS;
         burst(this.scene, this.player.x, this.player.y - 12, [0xffe066, 0x74b2e0, 0xffffff], 18);
-        EventBus.emit(GameEvent.Toast, `🏆 Village Defended! +${RAID_REWARD_GOLD}g & +${RAID_REWARD_XP} XP!`);
+        EventBus.emit(GameEvent.Toast, `🏆 Village Defended! +${RAID_REWARD_GOLD}g, +${RAID_REWARD_XP} XP${bonusSp ? ' & +1 Bonus SP!' : '!'}`);
     }
 
     private spawnWave (waveNumber: number)

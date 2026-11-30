@@ -13,6 +13,7 @@ import { PET_DEFS, pets } from '../state/pets';
 import { placed } from '../state/placed';
 import { progress } from '../state/progress';
 import { seasonFor } from '../state/seasons';
+import { skills } from '../state/skills';
 import { storage } from '../state/storage';
 import { wallet } from '../state/wallet';
 import type { Game } from './Game';
@@ -62,7 +63,7 @@ export class Inventory extends Overlay
     private trashHover = false;
     private panelRect: Rect = { left: 0, top: 0, width: 0, height: 0 };
     private trashRect: Rect = { left: 0, top: 0, width: 0, height: 0 };
-    private cells: (SlotRef & { x: number; y: number; icon: GameObjects.Image; count: GameObjects.Text })[] = [];
+    private cells: (SlotRef & { x: number; y: number; icon: GameObjects.Image; count: GameObjects.Text; lock: GameObjects.Text })[] = [];
     private equipGfx: GameObjects.Graphics | null = null;
     private equipSlots: { slot: EquipSlot; x: number; y: number; icon: GameObjects.Image; emptyMark: GameObjects.Text }[] = [];
     private equipSummary: GameObjects.Text | null = null;
@@ -318,8 +319,11 @@ export class Inventory extends Overlay
             const count = this.add.text(x + SIZE - 3, y + SIZE - 1, '', {
                 ...OVERLAY_TEXT, fontSize: 13, stroke: '#000000', strokeThickness: 3
             }).setOrigin(1, 1);
+            const lock = this.add.text(x + SIZE - 2, y + 1, '🔒', {
+                fontFamily: 'Arial', fontSize: 11,
+            }).setOrigin(1, 0).setVisible(false);
 
-            this.cells.push({ side, index, x, y, icon, count });
+            this.cells.push({ side, index, x, y, icon, count, lock });
         }
     }
 
@@ -428,6 +432,14 @@ export class Inventory extends Overlay
         if (!slot) { return; }
         const gear = getGear(slot.id);
         if (!gear) { return; }
+
+        const gate = skills.gateReason(slot.id);
+        if (gate)
+        {
+            sfx.play('deny');
+            this.hint.setText(gate);
+            return;
+        }
 
         const previous = equipment.get(gear.slot);
         if (slot.count > 1 && previous && !hotbar.canAdd(previous))
@@ -638,6 +650,8 @@ export class Inventory extends Overlay
         const slot = ref ? this.slot(ref) : null;
         const item = slot ? getItem(slot.id) : undefined;
         const gear = item ? getGear(item.id) : undefined;
+        const req = item ? skills.requiredSkillFor(item.id) : null;
+        const lockedNote = req && !skills.has(req.id) ? `  ·  🔒 Req Skill: ${req.name} ([K])` : '';
         const worth = gear
             ? `  —  ${gear.summary}  (Right-click to equip)`
             : item?.sellPrice
@@ -645,7 +659,7 @@ export class Inventory extends Overlay
             : '';
 
         this.hint.setText(item
-            ? `${item.name}${worth}`
+            ? `${item.name}${worth}${lockedNote}`
             : 'Click: move  •  Right-click: send across / equip gear  •  Trash: delete  •  Click outside: drop');
     }
 
@@ -690,9 +704,11 @@ export class Inventory extends Overlay
             this.frames.lineStyle(held ? 3 : selected ? 3 : 1.5, held ? 0x2d8cff : selected ? 0xd93829 : 0xb97b42, 1);
             this.frames.strokeRoundedRect(cell.x, cell.y, SIZE, SIZE, 5);
 
-            cell.icon.setVisible(!!slot).setAlpha(held ? 0.35 : 1);
+            const locked = !!slot && !skills.canUseItem(slot.id);
+            cell.icon.setVisible(!!slot).setAlpha(held ? 0.35 : locked ? 0.58 : 1);
             if (slot) { cell.icon.setFrame(slot.id); }
             cell.count.setText(slot && getItem(slot.id)?.kind !== 'tool' ? String(slot.count) : '').setAlpha(held ? 0.35 : 1);
+            cell.lock.setVisible(locked && !held);
         }
 
         const heldSlot = this.held ? this.slot(this.held) : null;

@@ -1796,3 +1796,81 @@ test('world art overhaul: market stalls, waterfalls, stone bridges, greenhouse &
 
     expect(errors).toEqual([]);
 });
+
+test('combat skill tree, skill-gated weapons, hotbar locks & [V] active skill', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // Give player locked Sword, Bow & bonus SP so we can see hotbar lock badges before unlocking
+    await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        const { growth } = await import('/src/game/state/growth.ts');
+        const { wallet } = await import('/src/game/state/wallet.ts');
+        hotbar.add('sword', 1);
+        hotbar.add('bow', 1);
+        hotbar.add('arrow', 10);
+        growth.gain(250); // Lv 3 -> 3 SP total
+        wallet.earn(400);
+        // Select the locked Sword slot to show the lock message above the hotbar
+        const idx = hotbar.slots.findIndex(s => s?.id === 'sword');
+        if (idx >= 0) { hotbar.select(idx); }
+    });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'test-results/75-hotbar-locked-weapons.png' });
+
+    // Open Combat Skill Tree via [K]
+    await page.keyboard.press('k');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Skills'));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/76-skill-tree-initial.png' });
+
+    // Press Enter to unlock Blade Initiate (T1, 1 SP), then ArrowDown + Enter to unlock Whirlwind Cleave (T2, 1 SP)
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/77-skill-tree-unlocked-whirlwind.png' });
+
+    const treeState = await page.evaluate(async () =>
+    {
+        const { skills } = await import('/src/game/state/skills.ts');
+        return {
+            hasSword: skills.canUseItem('sword'),
+            hasBow: skills.canUseItem('bow'),
+            active: skills.activeSkillId,
+            spent: skills.spentPoints,
+        };
+    });
+    expect(treeState.hasSword).toBe(true);
+    expect(treeState.hasBow).toBe(false);
+    expect(treeState.active).toBe('whirlwind_slash');
+    expect(treeState.spent).toBe(2);
+
+    // Close Skill Tree via [K] -> verify Sword unlocked on hotbar while Bow stays locked, and [V] HUD button is READY
+    await page.keyboard.press('k');
+    await page.waitForFunction(() =>
+        !(window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Skills'));
+    await page.waitForTimeout(250);
+
+    // Trigger [V] Whirlwind Cleave right in the farm yard and capture the 360° spin FX + HUD cooldown!
+    await page.keyboard.press('v');
+    await page.waitForTimeout(90);
+    await page.screenshot({ path: 'test-results/78-whirlwind-active-cast-hud.png' });
+
+    const cdAfterCast = await page.evaluate(async () =>
+    {
+        const { skills } = await import('/src/game/state/skills.ts');
+        return skills.cooldownRemainingMs;
+    });
+    expect(cdAfterCast).toBeGreaterThan(5000);
+
+    expect(errors).toEqual([]);
+});

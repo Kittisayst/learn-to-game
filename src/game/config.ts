@@ -68,6 +68,7 @@ export const SceneKey = {
     Controls: 'Controls',
     Book: 'Book',
     Character: 'Character',
+    Skills: 'Skills',
     Pets: 'Pets',
 } as const;
 

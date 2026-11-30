@@ -14,6 +14,7 @@ import { Pets } from './scenes/Pets';
 import { Preloader } from './scenes/Preloader';
 import { Quests } from './scenes/Quests';
 import { Shop } from './scenes/Shop';
+import { Skills } from './scenes/Skills';
 import { Smith } from './scenes/Smith';
 import { Town } from './scenes/Town';
 import { UI } from './scenes/UI';
@@ -58,6 +59,7 @@ const config: Phaser.Types.Core.GameConfig = {
         Inventory,
         Crafting,
         Character,
+        Skills,
         Pets
     ]
 };

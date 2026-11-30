@@ -2,7 +2,7 @@ import { GAME_WIDTH, SceneKey } from '../config';
 import { Overlay, OVERLAY_TEXT } from './Overlay';
 
 const WIDTH = 640;
-const HEIGHT = 390;
+const HEIGHT = 420;
 
 const GROUPS: { title: string; rows: [string, string][] }[] = [
     {
@@ -21,8 +21,8 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
             ['Right Click / E', 'Use tool, talk, forage'],
             ['1–9, 0, -, =', 'Select hotbar slot'],
             ['Mouse Wheel', 'Cycle hotbar'],
-            ['Q', 'Lock onto enemy'],
-            ['Tab', 'Cycle locked target'],
+            ['Q / Tab', 'Lock onto / cycle enemy'],
+            ['V', 'Active combat skill'],
             ['R', 'Pet active skill & call pet'],
         ],
     },
@@ -30,6 +30,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
         title: 'MENUS & SHORTCUTS',
         rows: [
             ['I', 'Backpack / Inventory'],
+            ['K', 'Combat Skill Tree'],
             ['C', 'Crafting'],
             ['M', 'World Map & Radar'],
             ['N', 'Town & Villagers'],
