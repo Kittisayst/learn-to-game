@@ -38,10 +38,10 @@ there directly).
 
 ### Pictures with no source here
 
-These are images only; edit the PNG (and its `.json`) in `public/assets/`: `anvil`, `beach`, `berry_bush`, `bg`,
-`cauldron`, `cheese_press`, `dummy`, `fruit_trees`, `furnace`, `goblins`, `guards`, `livestock`, `logo`, `loom`,
+These are images only; edit the PNG (and its `.json`) in `public/assets/`: `anvil`, `beach`, `berry_bush`,
+`cauldron`, `cheese_press`, `dummy`, `fruit_trees`, `furnace`, `goblins`, `guards`, `livestock`, `loom`,
 `mine_entrance`, `mine_items`, `mine_nodes`, `obsidian_golem`, `ocean_caustics`, `ocean_ripples`, `pets`,
-`quest_board`, `sawhorse`, `slime_king`, `spike_barricade`, `star`, `tanning_rack`, `watchtower`, `waterfall`,
+`quest_board`, `sawhorse`, `slime_king`, `spike_barricade`, `tanning_rack`, `watchtower`, `waterfall`,
 `world_props`.
 
 ## Player
