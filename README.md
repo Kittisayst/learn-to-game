@@ -1,4 +1,4 @@
-# learn-to-game: ເກມຟາມມຸມມອງຈາກເທິງ
+# Learn to Game: ເກມຟາມມຸມມອງຈາກເທິງ
 
 ເກມປູກຝັງ ແລະຜະຈົນໄພແບບ top-down (ແນວ Stardew Valley) ສ້າງດ້ວຍ [Phaser 4](https://phaser.io), React 19, Vite ແລະ
 TypeScript. ຫຼິ້ນໃນ browser.
@@ -88,7 +88,7 @@ npm run dev
 ## ເຄຣດິດ ແລະສັນຍາອະນຸຍາດ
 
 - ເລີ່ມຈາກ [Phaser React TypeScript template](https://github.com/phaserjs/template-react-ts) ຂອງ Phaser Studio Inc
-  (MIT). ເບິ່ງ [`LICENSE`](LICENSE).
+  (MIT). ໂຄດຂອງເກມໃຊ້ MIT ເຊັ່ນກັນ: ເບິ່ງ [`LICENSE`](LICENSE).
 - ຮູບ: ສ່ວນໃຫຍ່ແຕ້ມເປັນໂຄດ; ບາງສ່ວນສ້າງດ້ວຍ AI image generation. ເບິ່ງ [`art/README.md`](art/README.md).
 - ສຽງ: ສັງເຄາະດ້ວຍ WebAudio ຍົກເວັ້ນສຽງຍ່າງເທິງຫຍ້າ ດັດແປງຈາກ "Walk On Grass 1" ຂອງ joentnt (Pixabay Content License).
   ຢ່າເອົາໄຟລ໌ສຽງນີ້ໄປແຈກຕ່າງຫາກ; ເບິ່ງ [`docs/credits.md`](docs/credits.md).

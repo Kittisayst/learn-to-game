@@ -57,6 +57,10 @@ direction, e.g. `walk_down_right_2`; build with `npm run art -- build player`). 
 
 `art/out/_preview/board.png` shows ground tiles repeated and objects side by side.
 
+## Browser tab icon
+
+`favicon.px.js` → `public/favicon.png` (a 16×16 turnip, scaled up 4×).
+
 ## Torch
 
 `torch.px.js` → `public/assets/torch.png` (16×16 frames: held a, b, standing a, b). Held a is repeated as the `torch`

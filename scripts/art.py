@@ -45,6 +45,10 @@ TARGETS["decor"] = [("decor.png", "decor.png")] + [
 ]
 TARGETS["shop"] = [("sprites/stall.png", "shop.png")]
 TARGETS["workbench"] = [("sprites/workbench.png", "workbench.png")]
+TARGETS["favicon"] = [("sprites/favicon.png", "../favicon.png")]  # public/favicon.png
+
+# Pictures shown larger than they are drawn, without smoothing.
+SCALE = {"favicon": 4}
 
 # Sheet layout (frames per row, gap) for the sheets that are put together here.
 LAYOUT = {"beasts": (None, 0), "furniture": (6, 1), "items": (5, 0), "npcs": (12, 0), "props": (None, 1), "tiles": (8, 0)}
@@ -195,6 +199,8 @@ def results(name: str) -> list[tuple[str, Image.Image, dict | None]]:
         image = load_image(OUT / source)
         if (IMPORTED / target).exists():
             image = load_image(IMPORTED / target)
+        if name in SCALE:
+            image = image.resize((image.width * SCALE[name], image.height * SCALE[name]), Image.Resampling.NEAREST)
         beside = (OUT / source).with_suffix(".json")
         # Only the files the game has a JSON for.
         wanted = (ASSETS / target).with_suffix(".json").exists() and beside.exists()

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-A top-down, Stardew-style farming game: Phaser 4 + React 19 + Vite + TypeScript. The project owner writes in Lao
+**Learn to Game**, a top-down, Stardew-style farming game: Phaser 4 + React 19 + Vite + TypeScript. The project owner writes in Lao
 and has Claude do the implementation, including maps and pixel art.
 
 `README.md` introduces the game to visitors (the repository is public): keep its features, keys and commands

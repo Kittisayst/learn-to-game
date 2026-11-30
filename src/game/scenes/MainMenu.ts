@@ -17,7 +17,7 @@ export class MainMenu extends Scene
     {
         this.cameras.main.setBackgroundColor('#1a1c2c');
 
-        this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40, 'TOP-DOWN GAME', {
+        this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40, 'LEARN TO GAME', {
             fontFamily: 'Arial Black', fontSize: 52, color: '#ffffff',
             stroke: '#000000', strokeThickness: 8
         }).setOrigin(0.5);
