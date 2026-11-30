@@ -163,7 +163,7 @@ export class Inventory extends Overlay
         g.fillStyle(0x59a84a, 1).fillRect(px, py + 50, pw, ph - 50);
         g.fillStyle(0x74c25e, 1).fillRect(px, py + 50, pw, 6);
 
-        this.add.image(px + pw / 2, py + ph / 2 + 4, TextureKey.Player, standFrame('down')).setScale(2.7);
+        this.add.image(px + pw / 2, py + ph / 2 + 4, TextureKey.Player, standFrame('down')).setScale(2.15);
         this.add.text(px + pw / 2, py + ph + 10, `Farmer  Lv ${progress.level}`, {
             fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: '#4a220c',
         }).setOrigin(0.5);

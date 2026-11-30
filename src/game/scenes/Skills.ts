@@ -5,6 +5,7 @@ import { getItem } from '../items/items';
 import {
     BRANCHES,
     BRANCH_ORDER,
+    BUFF_SKILLS,
     nodesInBranch,
     SKILL_BY_ID,
     type SkillBranchId,
@@ -216,7 +217,7 @@ export class Skills extends Overlay
         this.detailGfx = this.add.graphics();
         this.detailIcon = this.add.image(x + 34, y + 34, TextureKey.Items, 'sword').setScale(2.15);
         this.detailTitle = this.add.text(x + 68, y + 10, '', {
-            ...OVERLAY_TEXT, fontSize: 15, fontStyle: 'bold', color: '#ffe484',
+            ...OVERLAY_TEXT, fontSize: 13.5, fontStyle: 'bold', color: '#ffe484',
         });
         this.detailDesc = this.add.text(x + 68, y + 30, '', {
             ...OVERLAY_TEXT, fontSize: 12, color: '#efe2ce',
@@ -241,6 +242,12 @@ export class Skills extends Overlay
                 skills.equipActive(node.active.id);
                 sfx.play('levelup', 0.55);
                 this.refresh(`Equipped [V] Active Skill: ${node.name}`);
+            }
+            else if (node.buffSkill && skills.activeBuffSkillId !== node.buffSkill)
+            {
+                skills.equipBuff(node.buffSkill);
+                sfx.play('levelup', 0.55);
+                this.refresh(`Equipped [B] Power Buff: ${BUFF_SKILLS[node.buffSkill].name}`);
             }
             return;
         }
@@ -302,7 +309,9 @@ export class Skills extends Overlay
             const branch = BRANCHES[node.branch];
             const unlocked = skills.has(node.id);
             const canUnlock = !unlocked && skills.canUnlock(node.id).ok;
-            const equipped = !!node.active && skills.activeSkillId === node.active.id;
+            const equippedActive = !!node.active && skills.activeSkillId === node.active.id;
+            const equippedBuff = !!node.buffSkill && skills.activeBuffSkillId === node.buffSkill;
+            const equipped = equippedActive || equippedBuff;
             const selected = col === this.selectedCol && row === this.selectedRow;
 
             const fill = unlocked ? 0x3b2c1d : canUnlock ? 0x2c2b1f : 0x1b1513;
@@ -326,13 +335,17 @@ export class Skills extends Overlay
             view.nameText.setColor(unlocked ? '#fff4d2' : canUnlock ? '#e9f7df' : '#9c8c7e');
             view.subText.setColor(unlocked ? '#d8c29e' : canUnlock ? '#b8d6a8' : '#7a6c60');
 
-            if (equipped)
+            if (equippedActive)
             {
                 view.badgeText.setText('★ [V]').setColor('#ffe066');
             }
+            else if (equippedBuff)
+            {
+                view.badgeText.setText('★ [B]').setColor('#ffe066');
+            }
             else if (unlocked)
             {
-                view.badgeText.setText(node.active ? '✓ [V]' : '✓').setColor('#9ef0b0');
+                view.badgeText.setText(node.active ? '✓ [V]' : node.buffSkill ? '✓ [B]' : '✓').setColor('#9ef0b0');
             }
             else if (canUnlock)
             {
@@ -352,7 +365,7 @@ export class Skills extends Overlay
         }
         else
         {
-            this.statusText.setText('Arrows / Click: select node  •  Enter / Double-click: unlock or equip [V]  •  K / ESC: close')
+            this.statusText.setText('Arrows / Click: select node  •  Enter / Double-click: unlock or equip [V]/[B]  •  K / ESC: close')
                 .setColor('#c8b094');
         }
     }
@@ -363,7 +376,9 @@ export class Skills extends Overlay
         const branch = BRANCHES[node.branch];
         const unlocked = skills.has(node.id);
         const check = skills.canUnlock(node.id);
-        const equipped = !!node.active && skills.activeSkillId === node.active.id;
+        const equippedActive = !!node.active && skills.activeSkillId === node.active.id;
+        const equippedBuff = !!node.buffSkill && skills.activeBuffSkillId === node.buffSkill;
+        const buffMeta = node.buffSkill ? BUFF_SKILLS[node.buffSkill] : null;
 
         const x = this.left + 20;
         const y = this.top + 346;
@@ -378,8 +393,12 @@ export class Skills extends Overlay
 
         this.detailIcon.setFrame(node.icon).setAlpha(unlocked || check.ok ? 1 : 0.6);
 
-        const activeTag = node.active ? `  ·  Active [V] (${node.active.cooldownMs / 1000}s CD, ${node.active.energyCost} EN)` : '';
-        this.detailTitle.setText(`${node.name}  (Tier ${node.tier} · ${branch.name})${activeTag}`).setColor(branch.hex);
+        const activeTag = node.active
+            ? `  ·  [V] ${node.active.label} (${node.active.cooldownMs / 1000}s CD)`
+            : buffMeta
+            ? `  ·  [B] ${buffMeta.name} (${buffMeta.durationMs / 1000}s / ${buffMeta.cooldownMs / 1000}s CD)`
+            : '';
+        this.detailTitle.setText(`${node.name} (T${node.tier} · ${branch.name})${activeTag}`).setColor(branch.hex);
         this.detailDesc.setText(node.detail);
 
         // Render unlocked item badges inside detailUnlocks container
@@ -423,15 +442,25 @@ export class Skills extends Overlay
         }
 
         // Primary Action button state
-        if (equipped)
+        if (equippedActive)
         {
             this.actionBtn.setText('★ Active [V]').setBackgroundColor('#805d16').setColor('#ffe57f').setAlpha(1);
             this.actionHint.setText('Press [V] in world to cast').setColor('#ffe484');
+        }
+        else if (equippedBuff)
+        {
+            this.actionBtn.setText('★ Active [B]').setBackgroundColor('#805d16').setColor('#ffe57f').setAlpha(1);
+            this.actionHint.setText('Press [B] in world to unleash').setColor('#ffe484');
         }
         else if (unlocked && node.active)
         {
             this.actionBtn.setText('Equip to [V]').setBackgroundColor('#246a73').setColor('#ffffff').setAlpha(1);
             this.actionHint.setText('Bind to [V] skill slot').setColor('#8ce8f0');
+        }
+        else if (unlocked && node.buffSkill)
+        {
+            this.actionBtn.setText('Equip to [B]').setBackgroundColor('#6b3b7a').setColor('#ffffff').setAlpha(1);
+            this.actionHint.setText('Bind to [B] buff aura slot').setColor('#e6b8ff');
         }
         else if (unlocked)
         {

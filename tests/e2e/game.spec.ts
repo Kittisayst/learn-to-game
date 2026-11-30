@@ -1477,10 +1477,10 @@ test('companion pets: adopt, upgrade, dog scent tracker, bird eagle eye zoom, an
     await page.keyboard.press('Escape');
     await page.waitForTimeout(160);
 
-    // 2. Click the bottom-right [R] Pet Skill button to activate Dog's Scent Tracker on Farm -> verify forage radar pings & Pet HUD badge
+    // 2. Click the far-left [R] Pet Skill button to activate Dog's Scent Tracker on Farm -> verify forage radar pings & Pet HUD badge
     const box = await page.locator('canvas').boundingBox();
     expect(box).not.toBeNull();
-    await page.mouse.click(box!.x + (844 / 960) * box!.width, box!.y + (500 / 540) * box!.height);
+    await page.mouse.click(box!.x + (44 / 960) * box!.width, box!.y + (500 / 540) * box!.height);
     await page.waitForTimeout(350);
     const dogState = await page.evaluate(() =>
     {
@@ -1871,6 +1871,170 @@ test('combat skill tree, skill-gated weapons, hotbar locks & [V] active skill', 
         return skills.cooldownRemainingMs;
     });
     expect(cdAfterCast).toBeGreaterThan(5000);
+
+    expect(errors).toEqual([]);
+});
+
+test('power buff & aura release [B]: Inner Focus, Crimson Berserk & Skill Tree equip', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Trigger Lv 1 base [B] Inner Focus and wait past the 160ms wind-up to capture the sustained golden aura + HUD
+    await page.keyboard.press('b');
+    await page.waitForTimeout(260);
+    const focusActive = await page.evaluate(async () =>
+    {
+        const { buffs } = await import('/src/game/state/buffs.ts');
+        return buffs.activePowerBuff?.kind ?? null;
+    });
+    expect(focusActive).toBe('focus_aura');
+    await page.screenshot({ path: 'test-results/79-buff-inner-focus-release.png' });
+
+    // 2. Grant SP to unlock Blade T3 (Crimson Berserk) & Artificer T3 (Solar Aegis) and inspect [K] Skill Tree
+    await page.evaluate(async () =>
+    {
+        const { growth } = await import('/src/game/state/growth.ts');
+        const { skills } = await import('/src/game/state/skills.ts');
+        const { buffs } = await import('/src/game/state/buffs.ts');
+        growth.gain(6000);
+        skills.unlock('sword_mastery');
+        skills.unlock('whirlwind_slash');
+        skills.unlock('iridium_edge');
+        skills.unlock('warden_craft');
+        skills.unlock('aegis_pulse');
+        skills.unlock('siege_architect');
+        buffs.clear();
+        skills.equipBuff('crimson_berserk');
+    });
+
+    await page.keyboard.press('k');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Skills'));
+    // Move selection down to Tier 3 (Master Forged Blade) so the detail bar shows ★ Active [B]
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: 'test-results/80-skill-tree-tier3-buff-equip.png' });
+
+    // Close Skill Tree and unleash [B] Crimson Berserk!
+    await page.keyboard.press('k');
+    await page.waitForFunction(() =>
+        !(window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Skills'));
+    await page.waitForTimeout(150);
+
+    await page.keyboard.press('b');
+    await page.waitForTimeout(240);
+    const berserkState = await page.evaluate(async () =>
+    {
+        const { buffs } = await import('/src/game/state/buffs.ts');
+        const { stats } = await import('/src/game/state/stats.ts');
+        return {
+            kind: buffs.activePowerBuff?.kind ?? null,
+            atkFactor: stats.attackFactor,
+        };
+    });
+    expect(berserkState.kind).toBe('crimson_berserk');
+    expect(berserkState.atkFactor).toBeGreaterThanOrEqual(1.39);
+    await page.screenshot({ path: 'test-results/81-buff-crimson-berserk-aura.png' });
+
+    expect(errors).toEqual([]);
+});
+
+test('player steampunk adventurer atlas & 7-state animations (idle, walk, swing, roll, cast, portrait)', async ({ page }) =>
+{
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => { if (msg.type() === 'error') { errors.push(`console.error: ${msg.text()}`); } });
+
+    await startFreshFarm(page);
+
+    // 1. Verify Idle animation is running on the 24x28 hero atlas
+    const idleCheck = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { width: number; height: number; anims: { currentAnim?: { key: string } } } } } };
+        }).__game;
+        const p = g.scene.getScene('Game').player;
+        return { w: p.width, h: p.height, anim: p.anims.currentAnim?.key ?? '' };
+    });
+    expect(idleCheck.w).toBe(24);
+    expect(idleCheck.h).toBe(28);
+    expect(idleCheck.anim).toBe('player-idle-down');
+    await page.screenshot({ path: 'test-results/82-hero-idle-hud-portrait.png' });
+
+    // 2. Diagonal Walk (S + D -> down_right) -> verify walk anim plays
+    await page.keyboard.down('s');
+    await page.keyboard.down('d');
+    await page.waitForTimeout(220);
+    const walkAnim = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { anims: { currentAnim?: { key: string } } } } } };
+        }).__game;
+        return g.scene.getScene('Game').player.anims.currentAnim?.key ?? '';
+    });
+    expect(walkAnim).toBe('player-walk-down_right');
+    await page.screenshot({ path: 'test-results/83-hero-walk-diagonal.png' });
+    await page.keyboard.up('s');
+    await page.keyboard.up('d');
+
+    // 3. Somersault Dodge Roll (Space) -> verify dedicated roll animation plays
+    await page.keyboard.down('d');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(140);
+    const rollAnim = await page.evaluate(() =>
+    {
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { anims: { currentAnim?: { key: string } } } } } };
+        }).__game;
+        return g.scene.getScene('Game').player.anims.currentAnim?.key ?? '';
+    });
+    expect(rollAnim).toBe('player-roll-right');
+    await page.screenshot({ path: 'test-results/84-hero-dodge-roll.png' });
+    await page.keyboard.up('d');
+    await page.waitForTimeout(300);
+
+    // 4. Equip Sword on open ground and inspect held weapon grip in right & up directions
+    await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        hotbar.add('sword', 1);
+        const idx = hotbar.slots.findIndex(s => s?.id === 'sword');
+        if (idx >= 0) { hotbar.select(idx); }
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { setPosition: (x: number, y: number) => void; setFacing: (f: string) => void } } } };
+        }).__game;
+        const p = g.scene.getScene('Game').player;
+        p.setPosition(15 * 16, 13 * 16);
+        p.setFacing('right');
+    });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/86-hero-held-sword-right.png' });
+
+    await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        hotbar.add('bow', 1);
+        const idx = hotbar.slots.findIndex(s => s?.id === 'bow');
+        if (idx >= 0) { hotbar.select(idx); }
+        const g = (window as unknown as {
+            __game: { scene: { getScene: (k: string) => { player: { setFacing: (f: string) => void } } } };
+        }).__game;
+        g.scene.getScene('Game').player.setFacing('left');
+    });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: 'test-results/87-hero-held-bow-left.png' });
+
+    // 5. Open [I] Backpack to inspect the upgraded hero portrait inside the farmer card
+    await page.keyboard.press('i');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: 'test-results/85-hero-backpack-portrait.png' });
 
     expect(errors).toEqual([]);
 });

@@ -52,6 +52,7 @@ import { Lighting } from '../systems/Lighting';
 import { Livestock } from '../systems/Livestock';
 import { NetCatching } from '../systems/NetCatching';
 import { PetCompanion } from '../systems/PetCompanion';
+import { PlayerAura } from '../systems/PlayerAura';
 import { Rain } from '../systems/Rain';
 import { Seasons } from '../systems/Seasons';
 import { InputController } from '../systems/InputController';
@@ -102,6 +103,7 @@ export class Game extends Scene
     private guards: Guards;
     private defenses: Defenses;
     pet: PetCompanion;
+    private aura: PlayerAura;
     private combat: Combat;
     private wilds: Wilds;
     private bed: Bed;
@@ -269,8 +271,9 @@ export class Game extends Scene
                 else { this.guards.hurtGuard(id, dmg, from); }
             }
         );
-        this.lighting.setExtraLights(() => [...this.guards.lights(), ...this.pet.lights()]);
         this.combat = new Combat(this, this.level, this.player, this.beasts, prey => this.pet.assist(prey.id));
+        this.aura = new PlayerAura(this, this.player, (x, y, r) => this.combat.applySolarPulse(x, y, r));
+        this.lighting.setExtraLights(() => [...this.guards.lights(), ...this.pet.lights(), ...this.aura.lights()]);
         this.wilds = new Wilds(this, this.level, this.player, damage => this.hurt(damage), () => this.endDay('faint'));
         this.sneakKey = this.input.keyboard?.addKey(Input.Keyboard.KeyCodes.SHIFT, false);
 
@@ -317,6 +320,13 @@ export class Game extends Scene
         {
             const typing = event.target instanceof HTMLInputElement;
             if (!event.repeat && !typing && !this.busy && !this.bed.occupied && !this.fishing.active) { this.combat.activateSkill(); }
+        });
+
+        // B: trigger equipped [B] Power-Release Buff Aura (Inner Focus, Crimson Berserk, Tempest Focus, or Solar Aegis).
+        this.input.keyboard?.on('keydown-B', (event: KeyboardEvent) =>
+        {
+            const typing = event.target instanceof HTMLInputElement;
+            if (!event.repeat && !typing && !this.busy && !this.bed.occupied && !this.fishing.active) { this.activatePowerBuff(); }
         });
 
         // Q: toggle enemy lock-on; Tab: cycle locked enemy.
@@ -630,6 +640,7 @@ export class Game extends Scene
         this.fishing.cancel();
         const lost = health.damage(damage);
         sfx.play('hurt');
+        this.player.playAction('hurt', 220);
         this.player.setTint(0xff7a6b);
         this.time.delayedCall(220, () => this.player.clearTint());
         if (!settings.reduceMotion) { this.cameras.main.shake(140, 0.004); }
@@ -766,6 +777,7 @@ export class Game extends Scene
         this.hens.update(delta);
         this.livestock.update(delta);
         this.fishing.update(delta);
+        this.aura.update(delta);
         this.lighting.update(time);
         this.seasons.update(delta);
         this.rain.update(delta);
@@ -939,8 +951,10 @@ export class Game extends Scene
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
-        // Ignore clicks on the bottom-right [V] Combat Skill and [R] Pet Skill buttons (handled by UI scene).
-        if (pointer.x >= 812 && pointer.x <= 876 && pointer.y >= 404 && pointer.y <= 532) { return; }
+        // Ignore clicks on the top-left Status Medallion, far-left [R] Pet button, and bottom-right [B]/[V] buttons.
+        if (pointer.x >= 8 && pointer.x <= 78 && pointer.y >= 6 && pointer.y <= 78) { return; }
+        if (pointer.x >= 12 && pointer.x <= 76 && pointer.y >= 468 && pointer.y <= 532) { return; }
+        if (pointer.x >= 884 && pointer.x <= 948 && pointer.y >= 404 && pointer.y <= 532) { return; }
 
         this.pointerInside = true;
         if (this.bed.occupied)
@@ -1013,6 +1027,13 @@ export class Game extends Scene
     {
         if (this.busy || this.bed.occupied || this.fishing.active) { return; }
         this.combat.activateSkill();
+    }
+
+    /** Trigger the equipped [B] Power-Release Buff Aura (also callable from the HUD button). */
+    activatePowerBuff ()
+    {
+        if (this.busy || this.bed.occupied || this.fishing.active) { return; }
+        this.combat.activatePowerBuff(this.aura, () => this.wilds.curePoison());
     }
 
     private teleport (tx: number, ty: number)

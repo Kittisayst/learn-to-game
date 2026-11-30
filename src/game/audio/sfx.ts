@@ -61,6 +61,9 @@ export const SOUNDS = {
     bark: { vary: true, layers: [tone('sawtooth', 320, 0.09, 0.14, { to: 180 }), noise('bandpass', 900, 0.08, 0.25, { q: 1.1 }), tone('sawtooth', 360, 0.08, 0.12, { at: 0.11, to: 200 })] },
     meow: { vary: true, layers: [tone('triangle', 680, 0.14, 0.13, { to: 980 }), tone('triangle', 980, 0.2, 0.11, { at: 0.12, to: 520 })] },
     screech: { vary: true, layers: [tone('sawtooth', 2200, 0.22, 0.09, { to: 1350 }), noise('bandpass', 2800, 0.2, 0.16, { to: 1500, q: 1.5 })] },
+    powerup_charge: { layers: [tone('triangle', 220, 0.16, 0.15, { to: 660 }), noise('bandpass', 600, 0.16, 0.18, { to: 2200, q: 1.4 })] },
+    powerup_burst: { layers: [tone('sine', 120, 0.28, 0.32, { to: 42 }), tone('triangle', 523, 0.22, 0.16, { to: 784 }), tone('sine', 1047, 0.32, 0.12, { at: 0.03 }), noise('bandpass', 1600, 0.22, 0.28, { to: 420, q: 0.8 })] },
+    aura_pulse: { vary: true, layers: [tone('sine', 660, 0.14, 0.11, { to: 990 }), tone('triangle', 330, 0.18, 0.09, { to: 220 }), noise('highpass', 2400, 0.12, 0.09)] },
     newday: { layers: [tone('triangle', 523, 0.25, 0.2), tone('triangle', 659, 0.25, 0.2, { at: 0.18 }), tone('triangle', 784, 0.5, 0.2, { at: 0.36 })] },
 } satisfies Record<string, SoundDef>;
 

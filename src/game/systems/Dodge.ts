@@ -57,19 +57,19 @@ export function isSafe (dodge: Dodge, now: number): boolean
     return t >= DODGE.safeFrom && t < DODGE.safeTo;
 }
 
-export function phase (dodge: Dodge, now: number): DodgePhase
+export function phase (dodge: Dodge, now: number, cooldownFactor = 1): DodgePhase
 {
     const t = progress(dodge, now);
-    if (t < 0 || now - dodge.startedAt >= DODGE.duration + DODGE.cooldown) { return 'ready'; }
+    if (t < 0 || now - dodge.startedAt >= DODGE.duration + DODGE.cooldown * cooldownFactor) { return 'ready'; }
     if (t >= 1) { return 'cooldown'; }
     if (t < DODGE.safeFrom) { return 'windup'; }
     return t < DODGE.safeTo ? 'safe' : 'recovery';
 }
 
 /** Is a new roll allowed (the last one is over and its wait has passed)? */
-export function canStart (dodge: Dodge, now: number): boolean
+export function canStart (dodge: Dodge, now: number, cooldownFactor = 1): boolean
 {
-    return phase(dodge, now) === 'ready';
+    return phase(dodge, now, cooldownFactor) === 'ready';
 }
 
 /** The key went down. It is remembered briefly, so a press just before a roll is allowed still fires. */

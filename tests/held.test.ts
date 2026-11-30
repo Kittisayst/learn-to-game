@@ -5,7 +5,7 @@ import { heldPose } from '../src/game/entities/held.ts';
 import { ITEMS } from '../src/game/items/items.ts';
 import { facing8FromVector } from '../src/game/systems/Targeting.ts';
 
-const { hoe, axe, watering_can: can, turnip, torch } = ITEMS;
+const { hoe, axe, watering_can: can, scythe, bow, turnip, torch } = ITEMS;
 
 describe('the thing in hand', () =>
 {
@@ -24,13 +24,20 @@ describe('the thing in hand', () =>
         }
     });
 
-    test('points away from the body, the watering can included', () =>
+    test('points away from the body, including left-drawn tools (watering can, scythe, bow)', () =>
     {
-        // A hoe is drawn pointing right, a watering can pointing left.
+        // A hoe is drawn pointing right; watering can, scythe, and bow are drawn pointing left.
         assert.equal(heldPose(hoe, 'right', false).flip, false);
         assert.equal(heldPose(hoe, 'left', false).flip, true);
-        assert.equal(heldPose(can, 'right', false).flip, true);
-        assert.equal(heldPose(can, 'left', false).flip, false);
+        for (const leftTool of [can, scythe, bow])
+        {
+            assert.equal(heldPose(leftTool, 'right', false).flip, true, `${leftTool.id} should flip when facing right`);
+            assert.equal(heldPose(leftTool, 'left', false).flip, false, `${leftTool.id} should not flip when facing left`);
+        }
+        // Bow rotates ±45° to stand upright at hand height instead of leaning diagonally
+        assert.ok(heldPose(bow, 'right', false).angle > 0);
+        assert.ok(heldPose(bow, 'left', false).angle < 0);
+        assert.equal(heldPose(hoe, 'right', false).angle, 0);
     });
 
     test('is smaller and further out when it is not a tool', () =>

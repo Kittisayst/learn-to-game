@@ -5,6 +5,7 @@ import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
 import { GameEvent, TextureKey } from '../config';
 import type { Player } from '../entities/Player';
+import { buffs } from '../state/buffs';
 import { skills } from '../state/skills';
 import * as roll from './Dodge';
 import { burst } from './Effects';
@@ -87,7 +88,7 @@ export class Dodging
         {
             // Mid-swing or mid-wait the press is kept until it can start, or goes stale.
             if (!this.hooks.allowed()) { roll.takeBuffered(this.state, now); }
-            else if (roll.canStart(this.state, now) && !this.player.isLocked) { this.begin(now); }
+            else if (roll.canStart(this.state, now, buffs.dodgeCooldownFactor) && !this.player.isLocked) { this.begin(now); }
             else if (now - this.state.pressedAt > roll.DODGE.buffer) { roll.takeBuffered(this.state, now); }
         }
 

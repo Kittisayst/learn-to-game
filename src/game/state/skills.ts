@@ -1,14 +1,18 @@
 // Player Combat Skill Tree state, Skill Points (SP), Respec, Active Skill [V] cooldowns & Skill-Gated Item checks.
 // Pure (no Phaser) so Node tests verify all progression & balance rules. Persisted in `social.flags`.
 import {
+    BUFF_SKILLS,
     GOLD_TOOL_SKILL_ID,
     ITEM_SKILL_GATE,
     SKILL_BY_ID,
     SKILL_NODES,
     type ActiveSkillId,
+    type BuffSkillDef,
+    type BuffSkillId,
     type SkillId,
     type SkillNodeDef,
 } from '../skills/skillTree.ts';
+import { buffs } from './buffs.ts';
 import { equipment, type EquipSlot } from './equipment.ts';
 import { hotbar } from './hotbar.ts';
 import { progress } from './progress.ts';
@@ -20,11 +24,13 @@ export const RESPEC_COST = 250;
 
 const PREFIX = 'skill:';
 const ACTIVE_PREFIX = 'skill_active:';
+const BUFF_PREFIX = 'skill_buff:';
 const BONUS_PREFIX = 'skill_bonus:';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
 let cooldownMs = 0;
+let buffCooldownMs = 0;
 
 function emit ()
 {
@@ -75,6 +81,30 @@ function writeActive (id: ActiveSkillId | null)
     const snap = social.snapshot();
     const next = snap.flags.filter(f => !f.startsWith(ACTIVE_PREFIX));
     if (id) { next.push(`${ACTIVE_PREFIX}${id}`); }
+    social.restore(next, snap.friends);
+}
+
+function readBuff (): BuffSkillId
+{
+    const unlocked = readUnlocked();
+    for (const flag of social.snapshot().flags)
+    {
+        if (!flag.startsWith(BUFF_PREFIX)) { continue; }
+        const id = flag.slice(BUFF_PREFIX.length) as BuffSkillId;
+        const def = BUFF_SKILLS[id];
+        if (def && (!def.requiresSkill || unlocked.has(def.requiresSkill)))
+        {
+            return id;
+        }
+    }
+    return 'focus_aura';
+}
+
+function writeBuff (id: BuffSkillId)
+{
+    const snap = social.snapshot();
+    const next = snap.flags.filter(f => !f.startsWith(BUFF_PREFIX));
+    if (id !== 'focus_aura') { next.push(`${BUFF_PREFIX}${id}`); }
     social.restore(next, snap.friends);
 }
 
@@ -149,6 +179,11 @@ export const skills = {
         {
             writeActive(node.active.id);
         }
+        // Auto-equip the player's first specialized [B] Power Buff when replacing base Inner Focus
+        if (node.buffSkill && readBuff() === 'focus_aura')
+        {
+            writeBuff(node.buffSkill);
+        }
         emit();
         return { ok: true, message: `Unlocked ${node.name}!` };
     },
@@ -178,11 +213,53 @@ export const skills = {
         return Math.max(0, cooldownMs);
     },
 
+    get activeBuffSkillId (): BuffSkillId
+    {
+        return readBuff();
+    },
+
+    get activeBuffSkillDef (): BuffSkillDef
+    {
+        return BUFF_SKILLS[readBuff()];
+    },
+
+    canUseBuff (id: BuffSkillId): boolean
+    {
+        const def = BUFF_SKILLS[id];
+        return !!def && (!def.requiresSkill || this.has(def.requiresSkill));
+    },
+
+    equipBuff (id: BuffSkillId): boolean
+    {
+        if (!this.canUseBuff(id)) { return false; }
+        writeBuff(id);
+        buffCooldownMs = 0;
+        emit();
+        return true;
+    },
+
+    get buffCooldownRemainingMs (): number
+    {
+        return Math.max(0, buffCooldownMs);
+    },
+
+    startBuffCooldown (): boolean
+    {
+        if (buffCooldownMs > 0) { return false; }
+        buffCooldownMs = this.activeBuffSkillDef.cooldownMs;
+        emit();
+        return true;
+    },
+
     tick (deltaMs: number)
     {
         if (cooldownMs > 0)
         {
             cooldownMs = Math.max(0, cooldownMs - deltaMs);
+        }
+        if (buffCooldownMs > 0)
+        {
+            buffCooldownMs = Math.max(0, buffCooldownMs - deltaMs);
         }
     },
 
@@ -211,9 +288,13 @@ export const skills = {
 
         wallet.earn(-RESPEC_COST);
         const snap = social.snapshot();
-        const nextFlags = snap.flags.filter(f => !f.startsWith(PREFIX) && !f.startsWith(ACTIVE_PREFIX));
+        const nextFlags = snap.flags.filter(
+            f => !f.startsWith(PREFIX) && !f.startsWith(ACTIVE_PREFIX) && !f.startsWith(BUFF_PREFIX)
+        );
         social.restore(nextFlags, snap.friends);
         cooldownMs = 0;
+        buffCooldownMs = 0;
+        buffs.clear();
 
         // Unequip any worn gear whose required skill was just refunded
         for (const slot of ['boots', 'ring'] as EquipSlot[])
@@ -284,9 +365,10 @@ export const skills = {
     reset ()
     {
         cooldownMs = 0;
+        buffCooldownMs = 0;
         const snap = social.snapshot();
         const nextFlags = snap.flags.filter(
-            f => !f.startsWith(PREFIX) && !f.startsWith(ACTIVE_PREFIX) && !f.startsWith(BONUS_PREFIX)
+            f => !f.startsWith(PREFIX) && !f.startsWith(ACTIVE_PREFIX) && !f.startsWith(BUFF_PREFIX) && !f.startsWith(BONUS_PREFIX)
         );
         social.restore(nextFlags, snap.friends);
         emit();

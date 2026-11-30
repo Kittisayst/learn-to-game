@@ -33,6 +33,7 @@ import {
 import { burst, drawBow, hitStop, IMPACT_AT, popItem, slashArc, swingTool, thrust, thrustTrail } from './Effects';
 import { cycleLockTarget, pickLockTarget, shouldKeepLock } from './LockOn';
 import { findPath } from './Pathfinder';
+import type { PlayerAura } from './PlayerAura';
 import { ARROW, createProjectile, stepProjectile, type Projectile } from './Projectiles';
 import { FACING_VECTORS, facingFromVector, type Facing8 } from './Targeting';
 
@@ -220,6 +221,7 @@ export class Combat
         const py = this.player.y - 4;
         const radius = 44;
         this.player.lock(320);
+        this.player.playAction('cast', 320);
         sfx.play('swing');
         sfx.play('dodged', 0.65);
 
@@ -297,6 +299,7 @@ export class Combat
         const radius = 50;
         const durationMs = Math.round(5000 * skills.potionDurationFactor);
         this.player.lock(240);
+        this.player.playAction('cast', 240);
         buffs.apply('ironbark', durationMs);
         sfx.play('levelup', 0.7);
 
@@ -320,6 +323,69 @@ export class Combat
         }
         burst(this.scene, px, py, [0x74c8ff, 0xffe066, 0xffffff], 14);
         EventBus.emit(GameEvent.Toast, `Aegis Pulse! +Ironbark Shield (${Math.round(durationMs / 1000)}s)`);
+    }
+
+    /** Trigger the equipped [B] Power-Release Buff Aura (3-phase wind-up -> burst -> sustained aura). */
+    activatePowerBuff (aura: PlayerAura, onCurePoison?: () => boolean)
+    {
+        if (this.player.isLocked || aura.isCharging) { return; }
+        const def = skills.activeBuffSkillDef;
+        if (skills.buffCooldownRemainingMs > 0)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, `${def.name} recharging (${Math.ceil(skills.buffCooldownRemainingMs / 1000)}s)`);
+            return;
+        }
+
+        skills.startBuffCooldown();
+        energy.spend('net');
+
+        aura.release(def.id, () =>
+        {
+            buffs.apply(def.id, def.durationMs);
+            const px = this.player.x;
+            const py = this.player.y;
+            const radius = def.id === 'focus_aura' ? 42 : 56;
+            const nearby = this.beasts.living().filter(b => PMath.Distance.Between(px, py, b.mind.x, b.mind.y) <= radius);
+
+            if (def.id === 'crimson_berserk')
+            {
+                const weapon = this.weapon ?? getWeapon('iron_sword')!;
+                const burstDmg = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
+                for (const prey of nearby) { this.applyHit(prey, burstDmg, false, true); }
+                EventBus.emit(GameEvent.Toast, `🔥 ${def.name}! +40% ATK · +25% Speed (${def.durationMs / 1000}s)`);
+            }
+            else if (def.id === 'tempest_focus')
+            {
+                const gained = energy.restoreBy(25);
+                for (const prey of nearby) { this.applyHit(prey, 10, false, false); }
+                EventBus.emit(GameEvent.Toast, `🌪️ ${def.name}! +${gained} EN · +35% Crit (${def.durationMs / 1000}s)`);
+            }
+            else if (def.id === 'solar_aegis')
+            {
+                const healed = health.heal(Math.round(health.max * 0.2));
+                const cured = skills.has('arcane_alchemist') && onCurePoison?.();
+                for (const prey of nearby) { this.applyHit(prey, 16, false, false); }
+                const extra = `${healed > 0 ? ` +${healed} HP` : ''}${cured ? ' · Poison Cured' : ''}`;
+                EventBus.emit(GameEvent.Toast, `🛡️ ${def.name}! +12 DEF${extra} (${def.durationMs / 1000}s)`);
+            }
+            else
+            {
+                for (const prey of nearby) { this.applyHit(prey, 8, false, false); }
+                EventBus.emit(GameEvent.Toast, `✨ ${def.name}! +15% ATK · +12% Speed (${def.durationMs / 1000}s)`);
+            }
+        });
+    }
+
+    /** Periodic AoE holy shock emitted by Solar Aegis every 2.5s. */
+    applySolarPulse (px: number, py: number, radius: number)
+    {
+        const dmg = Math.max(10, Math.round(14 * stats.attackFactor));
+        const hits = this.beasts.living().filter(b => PMath.Distance.Between(px, py, b.mind.x, b.mind.y) <= radius + 6);
+        for (const prey of hits)
+        {
+            this.applyHit(prey, dmg, false, false);
+        }
     }
 
     private spawnArrow (dx: number, dy: number, damage: number, crit: boolean, speed: number, pierce = false)
@@ -511,7 +577,7 @@ export class Combat
         const weapon = this.weapon!;
         const itemId = hotbar.selectedItem()!.id;
         const sword = this.isSword(itemId);
-        const cooldown = Math.round(weapon.cooldown * (sword ? skills.swordCooldownFactor : 1));
+        const cooldown = Math.round(weapon.cooldown * (sword ? skills.swordCooldownFactor : 1) * buffs.attackCooldownFactor);
         const reach = weapon.reach + (sword ? skills.swordReachBonus : 0);
         const step = nextStep(this.combo, this.scene.time.now, cooldown);
         const reverse = step === 2;
@@ -519,6 +585,7 @@ export class Combat
         const critArmed = hasCounter(this.combo, this.scene.time.now);
 
         this.player.lock(cooldown);
+        this.player.playAction('swing', cooldown);
         // Even worn out you can defend yourself.
         energy.spend(itemId === 'axe' || itemId === 'pickaxe' ? 'net' : itemId);
         const pose = { x: this.player.x, y: this.player.y, facing: this.player.facing, itemId, duration: cooldown };
@@ -587,7 +654,8 @@ export class Combat
     {
         const counter = consumeCounter(this.combo, this.scene.time.now);
         const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
-        const bonusCrit = weapon.style === 'thrust' && !counter && Math.random() < skills.rangedCritBonus;
+        const critChance = (weapon.style === 'thrust' ? skills.rangedCritBonus : 0) + buffs.critBonus;
+        const bonusCrit = !counter && critChance > 0 && Math.random() < critChance;
         const { damage, crit, finisher } = strikeDamage(base, step, counter || bonusCrit);
         this.applyHit(prey, damage, crit, finisher);
     }
@@ -621,26 +689,32 @@ export class Combat
             dy = v.y;
         }
 
-        const lockMs = Math.round(weapon.cooldown * 0.65);
+        const lockMs = Math.round(weapon.cooldown * 0.65 * buffs.attackCooldownFactor);
         const angle = Math.atan2(dy, dx);
         this.player.aimToward(dx, dy);
         this.player.lock(lockMs);
-        this.player.pose(true);
+        this.player.playAction('bow', lockMs);
         if (Math.random() >= skills.freeArrowChance) { hotbar.remove('arrow', 1); }
         if (Math.random() < skills.bowEnergyFactor) { energy.spend('bow'); }
 
         const counter = consumeCounter(this.combo, this.scene.time.now);
         const base = Math.round(attackDamage(weapon, progress.stat('strength')) * stats.attackFactor);
-        const deadeyeCrit = !counter && Math.random() < skills.rangedCritBonus;
+        const deadeyeCrit = !counter && Math.random() < (skills.rangedCritBonus + buffs.critBonus);
         const { damage, crit } = strikeDamage(base, 1, counter || deadeyeCrit);
         const speed = ARROW.speed * skills.arrowSpeedFactor;
         const pierce = counter && skills.hasPiercingCounter;
+        const tempestWindBolt = buffs.has('tempest_focus');
 
         drawBow(this.scene, { x: this.player.x, y: this.player.y, angle, duration: lockMs, crit }, () =>
         {
             if (!this.scene.sys.isActive()) { return; }
             sfx.play('swing');
             this.spawnArrow(dx, dy, damage, crit, speed, pierce);
+            if (tempestWindBolt)
+            {
+                const windAngle = angle + 0.09;
+                this.spawnArrow(Math.cos(windAngle), Math.sin(windAngle), Math.max(4, Math.round(damage * 0.6)), crit, speed * 1.15, true);
+            }
         });
         this.scene.time.delayedCall(lockMs, () => this.player.pose(false));
     }
@@ -705,12 +779,22 @@ export class Combat
         this.onAttack?.(prey);
         const died = this.beasts.strike(prey, damage);
 
-        // Bloodsteel Executioner (T4): Crit or Kill heals +8 HP & reduces [V] skill CD by 2.5s!
+        // Bloodsteel Executioner (T4): Crit or Kill heals +8 HP, -2.5s [V] CD, and extends Crimson Berserk on kill!
         if ((crit || died) && skills.hasVanguardSustain)
         {
             health.heal(8);
             skills.reduceCooldown(2500);
+            if (died && buffs.has('crimson_berserk'))
+            {
+                buffs.extend('crimson_berserk', 2500, 5000);
+            }
             burst(this.scene, this.player.x, this.player.y - 10, [0xff5a6b, 0xffe066], 5);
+        }
+
+        // Eagle Deadeye (T4): Crits during Tempest Focus reduce [V] cooldown by 2s!
+        if (crit && buffs.has('tempest_focus') && skills.has('deadeye_focus'))
+        {
+            skills.reduceCooldown(2000);
         }
 
         if (!died) { return; }

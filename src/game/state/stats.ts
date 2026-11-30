@@ -27,6 +27,6 @@ export const stats = {
     get fewerSwings (): number { return Math.floor(progress.stat('strength') / 5) + skills.extraFewerSwings; },
     /** Chance of one item more when gathering or harvesting. */
     get luckChance (): number { return 0.03 * progress.stat('luck') + equipment.luckBonus; },
-    /** Multiplies weapon damage from equipped rings (e.g. Iridium Band). */
-    get attackFactor (): number { return equipment.attackFactor; },
+    /** Multiplies weapon damage from equipped rings (e.g. Iridium Band) and active [B] Power Buffs. */
+    get attackFactor (): number { return equipment.attackFactor * buffs.attackFactor; },
 };

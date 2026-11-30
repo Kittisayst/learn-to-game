@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
     BRANCH_ORDER,
+    BUFF_SKILLS,
     ITEM_SKILL_GATE,
     nodesInBranch,
     SKILL_BY_ID,
     SKILL_NODES,
 } from '../src/game/skills/skillTree.ts';
+import { buffs } from '../src/game/state/buffs.ts';
 import { equipment } from '../src/game/state/equipment.ts';
 import { growth } from '../src/game/state/growth.ts';
 import { hotbar } from '../src/game/state/hotbar.ts';
@@ -24,6 +26,7 @@ function resetAll ()
     hotbar.reset();
     wallet.reset();
     skills.reset();
+    buffs.clear();
 }
 
 describe('Combat Skill Tree & Skill-Gated Equipment', () =>
@@ -190,5 +193,84 @@ describe('Combat Skill Tree & Skill-Gated Equipment', () =>
         assert.equal(hotbar.count('iridium_band'), 1);
         assert.equal(stats.fewerSwings, baselineSwings);
         assert.equal(stats.damageFrom(30), baselineIncoming);
+    });
+
+    it('provides Inner Focus at Lv 1 and unlocks/equips Tier 3 [B] Power-Release Buff Auras', () =>
+    {
+        // Lv 1 starts with Inner Focus usable & equipped on [B]
+        assert.equal(skills.activeBuffSkillId, 'focus_aura');
+        assert.equal(skills.canUseBuff('focus_aura'), true);
+        assert.equal(skills.canUseBuff('crimson_berserk'), false);
+        assert.equal(skills.equipBuff('crimson_berserk'), false);
+
+        // Unlock Blade T3 -> auto-equips Crimson Berserk
+        growth.gain(6000);
+        assert.equal(skills.unlock('sword_mastery').ok, true);
+        assert.equal(skills.unlock('whirlwind_slash').ok, true);
+        assert.equal(skills.unlock('iridium_edge').ok, true);
+        assert.equal(skills.activeBuffSkillId, 'crimson_berserk');
+
+        // Start [B] cooldown and verify tick
+        assert.equal(skills.startBuffCooldown(), true);
+        assert.equal(skills.buffCooldownRemainingMs, BUFF_SKILLS.crimson_berserk.cooldownMs);
+        assert.equal(skills.startBuffCooldown(), false);
+        skills.tick(4000);
+        assert.equal(skills.buffCooldownRemainingMs, BUFF_SKILLS.crimson_berserk.cooldownMs - 4000);
+
+        // Unlock Artificer T3 -> can switch [B] to Solar Aegis (clears CD)
+        assert.equal(skills.unlock('warden_craft').ok, true);
+        assert.equal(skills.unlock('aegis_pulse').ok, true);
+        assert.equal(skills.unlock('siege_architect').ok, true);
+        assert.equal(skills.equipBuff('solar_aegis'), true);
+        assert.equal(skills.activeBuffSkillId, 'solar_aegis');
+        assert.equal(skills.buffCooldownRemainingMs, 0);
+
+        // Respec reverts [B] back to base Inner Focus
+        wallet.earn(RESPEC_COST);
+        assert.equal(skills.respec().ok, true);
+        assert.equal(skills.activeBuffSkillId, 'focus_aura');
+    });
+
+    it('applies pure Power Buff stat modifiers, caps kill extensions, and reverts cleanly on expiry', () =>
+    {
+        const baseAtk = stats.attackFactor;
+        const baseWalk = stats.walkFactor;
+        const baseIncoming = stats.damageFrom(40);
+
+        // Crimson Berserk boosts ATK (+40%), swing speed (-25% CD), and Move Speed (+20%)
+        buffs.apply('crimson_berserk', 10000);
+        assert.equal(buffs.activePowerBuff?.kind, 'crimson_berserk');
+        assert.ok(Math.abs(stats.attackFactor - baseAtk * 1.4) < 0.001);
+        assert.equal(buffs.attackCooldownFactor, 0.75);
+        assert.ok(stats.walkFactor > baseWalk);
+
+        // Kill extension caps cleanly at +5000ms total bonus
+        assert.equal(buffs.extend('crimson_berserk', 2500, 5000), true);
+        assert.equal(buffs.extend('crimson_berserk', 2500, 5000), true);
+        assert.equal(buffs.extend('crimson_berserk', 2500, 5000), false);
+        assert.equal(buffs.remaining('crimson_berserk'), 15000);
+
+        // Applying Solar Aegis replaces Crimson Berserk while keeping potions stackable
+        buffs.apply('ironbark', 8000);
+        buffs.apply('solar_aegis', 12000);
+        assert.equal(buffs.has('crimson_berserk'), false);
+        assert.equal(buffs.has('ironbark'), true);
+        assert.equal(buffs.defenseBonus, 16); // +4 Ironbark + 12 Solar Aegis
+        assert.equal(buffs.towerDamageFactor, 1.35);
+        assert.ok(stats.damageFrom(40) < baseIncoming);
+
+        // Tempest Focus boosts crit & halves dodge cooldown
+        buffs.apply('tempest_focus', 10000);
+        assert.equal(buffs.critBonus, 0.35);
+        assert.equal(buffs.dodgeCooldownFactor, 0.5);
+
+        // Tick past expiry -> every stat returns to exact baseline
+        buffs.tick(20000);
+        assert.equal(buffs.activePowerBuff, null);
+        assert.equal(stats.attackFactor, baseAtk);
+        assert.equal(stats.walkFactor, baseWalk);
+        assert.equal(stats.damageFrom(40), baseIncoming);
+        assert.equal(buffs.critBonus, 0);
+        assert.equal(buffs.dodgeCooldownFactor, 1);
     });
 });

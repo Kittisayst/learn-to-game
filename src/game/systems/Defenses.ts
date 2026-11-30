@@ -2,6 +2,7 @@
 import { GameObjects, Scene } from 'phaser';
 import { sfx } from '../audio/sfx';
 import { TextureKey, TILE_SIZE } from '../config';
+import { buffs } from '../state/buffs';
 import { placed } from '../state/placed';
 import { skills } from '../state/skills';
 import type { Level } from '../world/Level';
@@ -93,7 +94,8 @@ export class Defenses
     private fireArrow (fromX: number, fromY: number, toX: number, toY: number)
     {
         sfx.play('swing', 0.7);
-        const body = createProjectile({ x: fromX, y: fromY }, { x: toX - fromX, y: toY - fromY }, WATCHTOWER_DAMAGE, false);
+        const dmg = Math.round(WATCHTOWER_DAMAGE * buffs.towerDamageFactor);
+        const body = createProjectile({ x: fromX, y: fromY }, { x: toX - fromX, y: toY - fromY }, dmg, false);
         const reused = this.arrowPool.pop();
         const sprite = (reused ?? this.scene.add.image(body.x, body.y, TextureKey.Items, 'arrow').setScale(0.75).setDepth(12))
             .setPosition(body.x, body.y)

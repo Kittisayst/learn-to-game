@@ -3,7 +3,7 @@
 import { GameObjects, Math as PMath, Physics, Scene } from 'phaser';
 import { SHADOW_DEPTH, TextureKey, TILE_SIZE } from '../config';
 import { actorDepth, type Player } from '../entities/Player';
-import { PLAYER_FRAME } from '../entities/playerSprite';
+import { VILLAGER_FRAME } from '../entities/playerSprite';
 import { getItem } from '../items/items';
 import { NPCS, stopsAt, type NpcActivity, type NpcDef, type Stop } from '../npcs/npcs';
 import { applyMaliChore, pickMaliChore, type FarmChore } from '../npcs/npcFarm';
@@ -172,7 +172,7 @@ export class Villagers
     {
         const { x, y } = this.level.tileCenter(tile.x, tile.y);
         const sprite = this.scene.add.image(x, y, TextureKey.Npcs, `${def.id}_${stop.facing}`)
-            .setOrigin(0.5, 20 / PLAYER_FRAME.height) // same anchor as the player
+            .setOrigin(0.5, 20 / VILLAGER_FRAME.height)
             .setDepth(actorDepth(y));
 
         const shadow = this.scene.add.image(x, y + 3, TextureKey.ShadowActor).setDepth(SHADOW_DEPTH);

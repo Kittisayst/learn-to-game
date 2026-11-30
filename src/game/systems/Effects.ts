@@ -78,10 +78,10 @@ interface Swing
 }
 
 const SWINGS: Record<Facing, Swing> = {
-    right: { hand: [3, -5], raised: -120, hit: 20 },
-    left: { hand: [-3, -5], raised: -60, hit: -200 },
-    down: { hand: [4, -5], raised: -100, hit: 95 },
-    up: { hand: [-4, -8], raised: -20, hit: -105 },
+    right: { hand: [4, -7], raised: -120, hit: 20 },
+    left: { hand: [-4, -7], raised: -60, hit: -200 },
+    down: { hand: [5, -7], raised: -100, hit: 95 },
+    up: { hand: [-5, -10], raised: -20, hit: -105 },
 };
 
 export interface ToolPose
@@ -102,14 +102,16 @@ export function swingTool (scene: Scene, pose: ToolPose, reverse = false)
     const start = reverse ? hit : raised;
     const end = reverse ? raised : hit;
     const mirrored = pose.facing === 'left';
+    const leftDrawn = pose.itemId === 'scythe';
+    const flipX = leftDrawn ? !mirrored : mirrored;
 
-    // The icons are drawn with the grip bottom-left and the head up-right (-45 degrees).
+    // Normal tool icons have the grip bottom-left and head up-right (-45°); left-drawn icons (scythe) are mirrored.
     const drawnAt = mirrored ? -135 : -45;
     const rotation = (degrees: number) => PMath.DegToRad(degrees - drawnAt);
 
     const tool = scene.add.image(pose.x + hand[0], pose.y + hand[1], TextureKey.Items, pose.itemId)
         .setOrigin(mirrored ? 0.85 : 0.15, 0.85)
-        .setFlipX(mirrored)
+        .setFlipX(flipX)
         .setScale(0.8)
         .setDepth(pose.facing === 'up' ? FX_DEPTH - 2 : FX_DEPTH) // behind the player when facing away
         .setRotation(rotation((start + end) / 2));

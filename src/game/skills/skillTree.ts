@@ -18,6 +18,89 @@ export type SkillId =
 
 export type ActiveSkillId = 'whirlwind_slash' | 'twin_volley' | 'aegis_pulse';
 
+export type BuffSkillId = 'focus_aura' | 'crimson_berserk' | 'tempest_focus' | 'solar_aegis';
+
+export interface BuffSkillDef
+{
+    id: BuffSkillId;
+    name: string;
+    shortLabel: string;
+    branch: SkillBranchId | 'base';
+    /** Skill node required to unlock this buff; null = unlocked from Level 1. */
+    requiresSkill: SkillId | null;
+    icon: string;
+    color: number;
+    accentColor: number;
+    hex: string;
+    durationMs: number;
+    cooldownMs: number;
+    energyCost: number;
+    summary: string;
+}
+
+export const BUFF_SKILLS: Record<BuffSkillId, BuffSkillDef> = {
+    focus_aura: {
+        id: 'focus_aura',
+        name: 'Inner Focus',
+        shortLabel: 'Focus',
+        branch: 'base',
+        requiresSkill: null,
+        icon: 'honey',
+        color: 0xf6cb67,
+        accentColor: 0xfff4c2,
+        hex: '#ffe484',
+        durationMs: 6000,
+        cooldownMs: 18000,
+        energyCost: 10,
+        summary: '+15% ATK · +12% Move Speed · Golden Spirit Pulse',
+    },
+    crimson_berserk: {
+        id: 'crimson_berserk',
+        name: 'Crimson Berserk',
+        shortLabel: 'Berserk',
+        branch: 'blade',
+        requiresSkill: 'iridium_edge',
+        icon: 'iridium_sword',
+        color: 0xe63928,
+        accentColor: 0xff9a52,
+        hex: '#ff7a6b',
+        durationMs: 10000,
+        cooldownMs: 24000,
+        energyCost: 14,
+        summary: 'Fire Shockwave + +40% ATK · +25% Swing Speed · +20% Move Speed',
+    },
+    tempest_focus: {
+        id: 'tempest_focus',
+        name: 'Tempest Focus',
+        shortLabel: 'Tempest',
+        branch: 'ranger',
+        requiresSkill: 'shadow_step',
+        icon: 'ocean_striders',
+        color: 0x3ec96b,
+        accentColor: 0x8ef5d0,
+        hex: '#8ce06c',
+        durationMs: 10000,
+        cooldownMs: 22000,
+        energyCost: 12,
+        summary: 'Gale Burst (+25 EN) + +35% Crit · +25% ATK SPD · +30% Move · -50% Dodge CD',
+    },
+    solar_aegis: {
+        id: 'solar_aegis',
+        name: 'Solar Aegis',
+        shortLabel: 'Aegis',
+        branch: 'artificer',
+        requiresSkill: 'siege_architect',
+        icon: 'iridium_band',
+        color: 0x4ca6ff,
+        accentColor: 0xffe484,
+        hex: '#74c8ff',
+        durationMs: 12000,
+        cooldownMs: 26000,
+        energyCost: 14,
+        summary: 'Radiant Dome (+20% HP) + +12 DEF · Pulsing AoE Shock · +35% Tower DMG',
+    },
+};
+
 export interface BranchDef
 {
     id: SkillBranchId;
@@ -53,6 +136,8 @@ export interface SkillNodeDef
     unlocksGoldTools?: boolean;
     /** If set, grants an equippable Active Combat Skill bound to [V]. */
     active?: ActiveSkillMeta;
+    /** If set, grants an equippable Power Buff / Aura Skill bound to [B]. */
+    buffSkill?: BuffSkillId;
 }
 
 export const BRANCHES: Record<SkillBranchId, BranchDef> = {
@@ -118,9 +203,10 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
         cost: 2,
         requires: 'whirlwind_slash',
         icon: 'iridium_sword',
-        summary: 'Unlocks Iridium Sword & Iron Greaves · Combo Wave',
-        detail: 'Unlocks Iridium Sword & Iron Greaves. Your 3-Hit Combo Finisher fires a piercing blade shockwave (+28px).',
+        summary: 'Unlocks Iridium Sword, Greaves & [B] Crimson Berserk',
+        detail: 'Unlocks Iridium Sword, Iron Greaves, 3-Hit Combo Wave, and [B] Crimson Berserk (+40% ATK, +25% ATK SPD, Fire Shockwave).',
         unlocksItems: ['iridium_sword', 'iron_greaves'],
+        buffSkill: 'crimson_berserk',
     },
     {
         id: 'crimson_vanguard',
@@ -130,8 +216,8 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
         cost: 2,
         requires: 'iridium_edge',
         icon: 'goblin_banner',
-        summary: 'Keystone: Crit/Kill heals +8 HP & -2.5s [V] CD',
-        detail: 'Landing a Critical Hit or defeating a foe restores +8 HP and reduces your Active Combat Skill [V] cooldown by 2.5s.',
+        summary: 'Keystone: Crit/Kill +8 HP, -2.5s [V] CD & +2.5s Berserk',
+        detail: 'Crit or kill heals +8 HP and cuts [V] CD by 2.5s. Kills during [B] Crimson Berserk extend its aura by +2.5s (up to +5s).',
     },
 
     // ---------- RANGER & SPEARMAN ----------
@@ -167,9 +253,10 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
         cost: 2,
         requires: 'twin_volley',
         icon: 'ocean_striders',
-        summary: 'Unlocks Ocean Striders & Pearl Ring · Pierce Roll',
-        detail: 'Unlocks Ocean Striders & Pearl Luck Ring. Dodge rolls go 25% farther, and Perfect Dodge counter shots pierce foes.',
+        summary: 'Unlocks Striders, Pearl Ring & [B] Tempest Focus',
+        detail: 'Unlocks Ocean Striders, Pearl Luck Ring, piercing Perfect Dodge shots, and [B] Tempest Focus (+35% Crit, +30% Move, Wind Bolt).',
         unlocksItems: ['ocean_striders', 'lucky_pearl_ring'],
+        buffSkill: 'tempest_focus',
     },
     {
         id: 'deadeye_focus',
@@ -179,8 +266,8 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
         cost: 2,
         requires: 'shadow_step',
         icon: 'diamond',
-        summary: 'Keystone: +25% Ranged/Spear Crit · 35% Free Arrow',
-        detail: 'Grants +25% Critical Hit chance with Bow and Spear attacks, plus a 35% chance to preserve your arrow on shot.',
+        summary: 'Keystone: +25% Crit, 35% Free Arrow & Tempest -2s [V]',
+        detail: '+25% Crit with Bow & Spear, 35% chance to keep arrows, and Crits during [B] Tempest Focus reduce [V] cooldown by 2s.',
     },
 
     // ---------- ARTIFICER & WARDEN ----------
@@ -216,10 +303,11 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
         cost: 2,
         requires: 'aegis_pulse',
         icon: 'watchtower',
-        summary: 'Unlocks Watchtower, Iridium Band & Gold Tools',
-        detail: 'Unlocks Arrow Watchtower, Iridium Band & Gold Tool upgrades (Lv 3). Watchtowers fire 30% faster; Spikes deal +50% DMG.',
+        summary: 'Unlocks Tower, Iridium Band, Gold Tools & [B] Solar Aegis',
+        detail: 'Unlocks Watchtower, Iridium Band, Gold Tools (Lv 3), faster Towers/Spikes, and [B] Solar Aegis (+12 DEF, Radiant Shock Aura).',
         unlocksItems: ['watchtower', 'iridium_band'],
         unlocksGoldTools: true,
+        buffSkill: 'solar_aegis',
     },
     {
         id: 'arcane_alchemist',
@@ -229,8 +317,8 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
         cost: 2,
         requires: 'siege_architect',
         icon: 'greater_elixir',
-        summary: 'Keystone: Potions +35% Power/+50% Dur · -1 Swing',
-        detail: 'Potions restore +35% more HP/EN and buffs last +50% longer. Chopping trees & mining rocks takes 1 fewer swing.',
+        summary: 'Keystone: Potions +, -1 Swing & Solar Aegis Regen',
+        detail: 'Potions +35% power/+50% dur, -1 gather swing, and [B] Solar Aegis restores +5 HP/s while curing Poison on cast.',
     },
 ];
 

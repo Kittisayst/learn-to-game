@@ -1,8 +1,9 @@
 import { GameObjects, Input, Scene } from 'phaser';
 import { EventBus } from '../EventBus';
 import { sfx } from '../audio/sfx';
-import { DAY_END_MINUTES, DAY_START_MINUTES, GAME_HEIGHT, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
+import { DAY_END_MINUTES, DAY_START_MINUTES, GAME_WIDTH, GameEvent, HOTBAR_KEYS, HOTBAR_SIZE, SceneKey, TextureKey, TILE_SIZE } from '../config';
 import { debugStore } from '../debug/debugStore';
+import { standFrame } from '../entities/playerSprite';
 import type { RaidHudState } from '../guards/raid';
 import { buffs } from '../state/buffs';
 import { clock } from '../state/clock';
@@ -44,8 +45,10 @@ export class UI extends Scene
     private forecast: GameObjects.Text;
     private buffLabel: GameObjects.Text;
     private energyBar: GameObjects.Graphics;
-    private energyText: GameObjects.Text;
+    private levelText: GameObjects.Text;
     private healthText: GameObjects.Text;
+    private xpText: GameObjects.Text;
+    private energyText: GameObjects.Text;
     private itemName: GameObjects.Text;
     private selected = hotbar.selected;
     private toast: GameObjects.Text;
@@ -68,6 +71,12 @@ export class UI extends Scene
     private combatSkillTimer: GameObjects.Text;
     private combatSkillHover = false;
     private lastCombatSkillState = '';
+    private buffSkillGfx: GameObjects.Graphics;
+    private buffSkillIcon: GameObjects.Image;
+    private buffSkillKey: GameObjects.Text;
+    private buffSkillTimer: GameObjects.Text;
+    private buffSkillHover = false;
+    private lastBuffSkillState = '';
     private lastDialKey = '';
     private lastCalendar = '';
     private lastTime = '';
@@ -84,6 +93,7 @@ export class UI extends Scene
     {
         this.lastPetSkillState = '';
         this.lastCombatSkillState = '';
+        this.lastBuffSkillState = '';
         this.lastDialKey = '';
         this.lastCalendar = '';
         this.lastTime = '';
@@ -92,11 +102,13 @@ export class UI extends Scene
         this.lastBuffs = '';
 
         // Debug telemetry (hidden unless a debug visual toggle is enabled in F2 panel).
-        this.info = this.add.text(12, 54, '', {
+        this.info = this.add.text(12, 84, '', {
             fontFamily: 'monospace', fontSize: 12, color: '#9ad1ff',
             stroke: '#000000', strokeThickness: 3,
         }).setVisible(false);
 
+        this.createStatusCluster();
+        this.createBuffSkillButton();
         this.createCombatSkillButton();
         this.createPetSkillButton();
         this.createClockPanel();
@@ -106,16 +118,6 @@ export class UI extends Scene
             .setOrigin(1, 0);
         this.buffLabel = this.add.text(GAME_WIDTH - 14, 170, '', { ...TEXT_STYLE, fontSize: 12, color: '#74d6ff' })
             .setOrigin(1, 0);
-
-        this.energyBar = this.add.graphics();
-        this.healthText = this.add.text(GAME_WIDTH - 56, GAME_HEIGHT - 16, '', { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 }).setOrigin(0.5, 1);
-        this.energyText = this.add.text(GAME_WIDTH - 24, GAME_HEIGHT - 16, '', { ...TEXT_STYLE, fontSize: 11, strokeThickness: 2 }).setOrigin(0.5, 1);
-        for (const [x, label, col] of [[GAME_WIDTH - 56, 'H', '#ff6b6b'], [GAME_WIDTH - 24, 'E', '#8ce06c']] as const)
-        {
-            this.add.text(x, GAME_HEIGHT - 163, label, {
-                fontFamily: 'Arial', fontSize: 12, fontStyle: 'bold', color: col, stroke: '#3a1b08', strokeThickness: 3,
-            }).setOrigin(0.5);
-        }
 
         this.selected = hotbar.selected;
         this.createHotbar();
@@ -238,7 +240,9 @@ export class UI extends Scene
         {
             this.refreshHotbar();
             this.lastCombatSkillState = '';
+            this.lastBuffSkillState = '';
             this.refreshCombatSkillButton();
+            this.refreshBuffSkillButton();
         });
         const unsubscribeEnergy = energy.subscribe(() => this.drawBars());
         const unsubscribeHealth = health.subscribe(() => this.drawBars());
@@ -275,11 +279,104 @@ export class UI extends Scene
         });
     }
 
+    /** Clickable bottom-right [B] Power-Release Buff Aura button (above [V] Combat Skill). */
+    private createBuffSkillButton ()
+    {
+        const x = GAME_WIDTH - 72;
+        const y = 408;
+        const size = 56;
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        this.buffSkillGfx = this.add.graphics();
+        this.buffSkillIcon = this.add.image(cx, cy - 3, TextureKey.Items, 'honey').setScale(1.9);
+        this.buffSkillKey = this.add.text(x + 4, y + 3, 'B', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffe57f',
+            backgroundColor: '#3a1f0d', padding: { x: 4, y: 1 },
+        });
+        this.buffSkillTimer = this.add.text(cx, y + size - 7, '', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffffff',
+            stroke: '#241206', strokeThickness: 3,
+        }).setOrigin(0.5);
+
+        const hit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
+        hit.on('pointerover', () => { this.buffSkillHover = true; });
+        hit.on('pointerout', () => { this.buffSkillHover = false; });
+        hit.on('pointerdown', () =>
+        {
+            const game = this.scene.get(SceneKey.Game) as Game;
+            if (this.scene.isPaused(SceneKey.Game)) { return; }
+            game.activatePowerBuff();
+        });
+        this.refreshBuffSkillButton();
+    }
+
+    private refreshBuffSkillButton ()
+    {
+        const def = skills.activeBuffSkillDef;
+        const active = buffs.activePowerBuff;
+        const activeMs = active && active.kind === def.id ? active.remainingMs : 0;
+        const cdMs = skills.buffCooldownRemainingMs;
+        const stateKey = `${def.id}|${this.buffSkillHover ? 1 : 0}|${Math.ceil(activeMs / 250)}|${Math.ceil(cdMs / 250)}`;
+        if (stateKey === this.lastBuffSkillState) { return; }
+        this.lastBuffSkillState = stateKey;
+
+        const x = GAME_WIDTH - 72;
+        const y = 408;
+        const size = 56;
+        const g = this.buffSkillGfx.clear();
+
+        const ready = activeMs <= 0 && cdMs <= 0;
+        const borderCol = activeMs > 0
+            ? 0xffdf59
+            : ready && this.buffSkillHover
+            ? 0xffe57f
+            : ready
+            ? 0xd68c45
+            : 0x7a563b;
+        g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 3, y - 3, size + 6, size + 6, 10);
+        g.fillStyle(borderCol, 1).fillRoundedRect(x - 1, y - 1, size + 2, size + 2, 8);
+
+        const bgCol = activeMs > 0
+            ? 0x614414
+            : def.branch === 'blade'
+            ? 0x6b1d1b
+            : def.branch === 'ranger'
+            ? 0x1e5c34
+            : def.branch === 'artificer'
+            ? 0x1c4775
+            : 0x543c1a;
+        g.fillStyle(bgCol, 1).fillRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+
+        this.buffSkillKey.setText('B');
+        this.buffSkillIcon.setFrame(def.icon).setScale(1.9).setAlpha(cdMs > 0 && activeMs <= 0 ? 0.52 : 1);
+
+        if (activeMs > 0 && active)
+        {
+            const pct = Math.min(1, activeMs / Math.max(1, active.durationMs));
+            g.lineStyle(2.5, 0xfff099, 0.95).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+            g.fillStyle(def.color, 0.26).fillRect(x + 3, y + size - 5, Math.round((size - 6) * pct), 3);
+            this.buffSkillTimer.setText(`★ ${Math.ceil(activeMs / 1000)}s`).setColor('#ffe066');
+        }
+        else if (cdMs > 0)
+        {
+            const pct = Math.min(1, cdMs / def.cooldownMs);
+            const h = Math.round((size - 4) * pct);
+            g.fillStyle(0x0f1118, 0.62).fillRect(x + 2, y + 2 + (size - 4 - h), size - 4, h);
+            this.buffSkillTimer.setText(`${Math.ceil(cdMs / 1000)}s`).setColor('#d0d6e0');
+        }
+        else
+        {
+            g.lineStyle(1.5, def.accentColor, this.buffSkillHover ? 0.95 : 0.65).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
+            this.buffSkillTimer.setText(def.shortLabel.toUpperCase()).setColor('#ffe484');
+        }
+    }
+
     /** Clickable bottom-right [V] Combat Active Skill button (or [K] Skill Tree shortcut when none unlocked yet). */
     private createCombatSkillButton ()
     {
-        const x = 816;
-        const y = 408;
+        const x = GAME_WIDTH - 72;
+        const y = 472;
         const size = 56;
         const cx = x + size / 2;
         const cy = y + size / 2;
@@ -323,8 +420,8 @@ export class UI extends Scene
         if (stateKey === this.lastCombatSkillState) { return; }
         this.lastCombatSkillState = stateKey;
 
-        const x = 816;
-        const y = 408;
+        const x = GAME_WIDTH - 72;
+        const y = 472;
         const size = 56;
         const g = this.combatSkillGfx.clear();
 
@@ -378,10 +475,10 @@ export class UI extends Scene
         }
     }
 
-    /** Clickable bottom-right [R] Companion Skill action button beside the hotbar and H/E bars. */
+    /** Clickable bottom-left [R] Companion Skill action button on the far left of the HUD. */
     private createPetSkillButton ()
     {
-        const x = 816;
+        const x = 16;
         const y = 472;
         const size = 56;
         const cx = x + size / 2;
@@ -427,7 +524,7 @@ export class UI extends Scene
         if (stateKey === this.lastPetSkillState) { return; }
         this.lastPetSkillState = stateKey;
 
-        const x = 816;
+        const x = 16;
         const y = 472;
         const size = 56;
         const g = this.petSkillGfx.clear();
@@ -595,6 +692,7 @@ export class UI extends Scene
         const game = this.scene.get(SceneKey.Game) as Game;
         const { x, y } = game.player;
         this.growthHud.update();
+        this.refreshBuffSkillButton();
         this.refreshCombatSkillButton();
         this.refreshPetSkillButton();
 
@@ -621,9 +719,17 @@ export class UI extends Scene
         if (forecastText !== this.lastForecast) { this.lastForecast = forecastText; this.forecast.setText(forecastText); }
 
         const activeBuffs = buffs.list();
+        const buffNames: Record<string, string> = {
+            swift: 'Swift',
+            ironbark: 'Ironbark',
+            focus_aura: 'Focus',
+            crimson_berserk: 'Berserk',
+            tempest_focus: 'Tempest',
+            solar_aegis: 'Solar Aegis',
+        };
         const buffText = activeBuffs.length === 0
             ? ''
-            : activeBuffs.map(b => `${b.kind === 'swift' ? 'Swift' : 'Ironbark'} ${Math.ceil(b.remainingMs / 1000)}s`).join('  ');
+            : activeBuffs.map(b => `${buffNames[b.kind] ?? b.kind} ${Math.ceil(b.remainingMs / 1000)}s`).join('  ');
         if (buffText !== this.lastBuffs) { this.lastBuffs = buffText; this.buffLabel.setText(buffText); }
 
         const dbg = debugStore.getState();
@@ -704,43 +810,191 @@ export class UI extends Scene
         return { x: (x - camera.worldView.x) * camera.zoom, y: (y - camera.worldView.y) * camera.zoom };
     }
 
-    /** Stardew-style wooden Health (H) and Energy (E) vertical tubes in the bottom-right corner. */
+    /**
+     * Unified top-left Character Status Cluster (anchored to top-left safe area, event-driven):
+     * Riveted copper-brass portrait/level medallion connected to 3 segmented horizontal glass tubes
+     * (Red = HP, Blue = XP / Level, Green = Energy). Clicking the medallion opens Character Stats [P].
+     */
+    private createStatusCluster ()
+    {
+        const cx = 42;
+        const cy = 40;
+        const barX = 82;
+        const barW = 144;
+        const barH = 14;
+        const rows = [14, 33, 52];
+
+        const frame = this.add.graphics();
+        const OUTLINE = 0x261509;
+        const BRASS_DARK = 0x994e14;
+        const BRASS_MID = 0xd67d28;
+        const BRASS_HI = 0xf7be59;
+        const SLATE = 0x454347;
+        const SLATE_DARK = 0x302e32;
+
+        // 1. Connecting dark ribbed pipes & brass collars behind the bars
+        for (const y of rows)
+        {
+            const midY = y + barH / 2;
+            // Ribbed connector pipe linking circular medallion to left brass collar
+            frame.fillStyle(OUTLINE, 1).fillRect(62, y, 18, barH);
+            frame.fillStyle(SLATE, 1).fillRect(62, y + 2, 18, barH - 4);
+            frame.fillStyle(0x636068, 1).fillRect(62, y + 3, 18, 2);
+            for (let rx = 65; rx <= 75; rx += 4)
+            {
+                frame.fillStyle(OUTLINE, 0.7).fillRect(rx, y + 2, 1, barH - 4);
+            }
+
+            // Tube outer dark steel casing
+            frame.fillStyle(OUTLINE, 1).fillRect(barX - 2, y - 1, barW + 4, barH + 2);
+
+            // Right connector stub before colored end-cap
+            frame.fillStyle(OUTLINE, 1).fillRect(barX + barW + 2, y, 14, barH);
+            frame.fillStyle(SLATE, 1).fillRect(barX + barW + 2, y + 2, 12, barH - 4);
+
+            // Left & right brass collars around the glass tube
+            for (const colX of [barX - 7, barX + barW + 1, barX + barW + 12])
+            {
+                frame.fillStyle(OUTLINE, 1).fillRoundedRect(colX - 1, y - 2, 8, barH + 4, 2);
+                frame.fillStyle(BRASS_DARK, 1).fillRect(colX, y - 1, 6, barH + 2);
+                frame.fillStyle(BRASS_MID, 1).fillRect(colX + 1, y, 4, barH);
+                frame.fillStyle(BRASS_HI, 1).fillRect(colX + 1, y + 1, 4, 3);
+            }
+
+            // Rightmost colored bulb end-cap outline
+            frame.fillStyle(OUTLINE, 1).fillCircle(barX + barW + 20, midY, 6.5);
+        }
+
+        // Colored glass bulb end-caps (Red HP, Blue XP, Green Energy)
+        const caps = [
+            { y: rows[0] + barH / 2, col: 0xc92c3c, hi: 0xff808c },
+            { y: rows[1] + barH / 2, col: 0x2f75ba, hi: 0x82d0ff },
+            { y: rows[2] + barH / 2, col: 0x52b52c, hi: 0xb4f288 },
+        ];
+        for (const cap of caps)
+        {
+            frame.fillStyle(cap.col, 1).fillCircle(barX + barW + 20, cap.y, 4.8);
+            frame.fillStyle(cap.hi, 0.9).fillCircle(barX + barW + 21, cap.y - 1.5, 1.8);
+        }
+
+        // 2. Left Circular Riveted Copper-Brass Medallion
+        frame.fillStyle(OUTLINE, 1).fillCircle(cx, cy, 30);
+        frame.fillStyle(BRASS_DARK, 1).fillCircle(cx, cy, 28);
+        frame.fillStyle(BRASS_MID, 1).fillCircle(cx, cy, 26.5);
+        frame.lineStyle(2, BRASS_HI, 0.85).strokeCircle(cx, cy, 25);
+
+        // Dark recessed interior plate with horizontal metallic grooves (matching reference style)
+        frame.fillStyle(OUTLINE, 1).fillCircle(cx, cy, 21);
+        frame.fillStyle(SLATE, 1).fillCircle(cx, cy, 19.5);
+        frame.fillStyle(SLATE_DARK, 0.55).fillRect(cx - 17, cy - 6, 34, 2);
+        frame.fillStyle(SLATE_DARK, 0.55).fillRect(cx - 18, cy + 4, 36, 2);
+        frame.lineStyle(1.5, 0x211e24, 0.85).strokeCircle(cx, cy, 19.5);
+
+        // 4 Corner brass screw rivets around the medallion ring
+        for (const [dx, dy] of [[-17, -17], [17, -17], [-17, 17], [17, 17]] as const)
+        {
+            const rx = cx + dx;
+            const ry = cy + dy;
+            frame.fillStyle(OUTLINE, 1).fillCircle(rx, ry, 6.2);
+            frame.fillStyle(BRASS_MID, 1).fillCircle(rx, ry, 5);
+            frame.fillStyle(BRASS_HI, 0.9).fillCircle(rx - 1, ry - 1, 2);
+            frame.fillStyle(OUTLINE, 1).fillCircle(rx, ry, 3.2);
+            frame.fillStyle(SLATE, 1).fillCircle(rx, ry, 2.2);
+            frame.lineStyle(1, OUTLINE, 1).lineBetween(rx - 1.5, ry + 1.5, rx + 1.5, ry - 1.5);
+        }
+
+        // Character pixel portrait centered inside the medallion
+        this.add.image(cx, cy - 1, TextureKey.Player, standFrame('down')).setScale(1.32);
+
+        // Compact wooden/gold Level pill tucked cleanly at bottom of the medallion
+        frame.fillStyle(OUTLINE, 1).fillRoundedRect(cx - 21, cy + 17, 42, 16, 5);
+        frame.fillStyle(BRASS_MID, 1).fillRoundedRect(cx - 19, cy + 18, 38, 14, 4);
+        frame.fillStyle(0x3b1f0c, 1).fillRoundedRect(cx - 17, cy + 20, 34, 10, 3);
+        this.levelText = this.add.text(cx, cy + 25, 'Lv 1', {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffe57f',
+        }).setOrigin(0.5);
+
+        // Clickable medallion -> opens Character Stats [P]
+        const hit = this.add.zone(cx, cy, 62, 66).setInteractive({ useHandCursor: true });
+        hit.on('pointerdown', () =>
+        {
+            const game = this.scene.get(SceneKey.Game) as Game;
+            if (this.scene.isPaused(SceneKey.Game)) { return; }
+            sfx.play('select');
+            game.scene.pause();
+            this.scene.launch(SceneKey.Character);
+        });
+
+        // Dynamic bar fills graphics & high-contrast centered value labels
+        this.energyBar = this.add.graphics();
+        const labelStyle = {
+            fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffffff',
+            stroke: '#1a0e06', strokeThickness: 2.5,
+        };
+        const tx = barX + barW / 2;
+        this.healthText = this.add.text(tx, rows[0] + barH / 2, '', labelStyle).setOrigin(0.5);
+        this.xpText = this.add.text(tx, rows[1] + barH / 2, '', labelStyle).setOrigin(0.5);
+        this.energyText = this.add.text(tx, rows[2] + barH / 2, '', labelStyle).setOrigin(0.5);
+    }
+
+    /** Event-driven redraw of the 3 segmented glass bars (HP / XP / Energy) and Level badge. */
     private drawBars ()
     {
-        const top = GAME_HEIGHT - 152;
-        const height = 118;
+        const barX = 82;
+        const barW = 144;
+        const barH = 14;
+        const segments = 12;
+        const segW = barW / segments;
+        const rows = [14, 33, 52];
         const g = this.energyBar.clear();
 
-        const bar = (cx: number, part: number, colour: number, shine: number) =>
+        const drawSegmentedTube = (y: number, part: number, topCol: number, botCol: number, hiCol: number) =>
         {
-            const x = cx - 12;
-            // Wooden cap for H / E letter
-            g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 1, top - 22, 26, 22, 5);
-            g.fillStyle(WOOD_MID, 1).fillRoundedRect(x + 1, top - 20, 22, 18, 4);
-            g.fillStyle(PARCHMENT, 1).fillRoundedRect(x + 3, top - 18, 18, 14, 3);
+            const pct = Math.max(0, Math.min(1, part));
+            const fillW = Math.round(barW * pct);
 
-            // Wooden vertical tube
-            g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 1, top - 2, 26, height + 10, 6);
-            g.fillStyle(WOOD_MID, 1).fillRoundedRect(x + 1, top, 22, height + 6, 5);
-            g.fillStyle(0x2a1a10, 1).fillRoundedRect(x + 4, top + 3, 16, height, 3);
+            // Empty dark glass interior
+            g.fillStyle(0x2d2b30, 1).fillRect(barX, y + 1, barW, barH - 2);
+            g.fillStyle(0x434048, 0.7).fillRect(barX, y + 1, barW, 5);
 
-            const fillH = Math.round(height * Math.max(0, Math.min(1, part)));
-            if (fillH > 0)
+            // Filled liquid with upper highlight + lower depth shade
+            if (fillW > 0)
             {
-                const fy = top + 3 + (height - fillH);
-                g.fillStyle(colour, 1).fillRect(x + 5, fy, 14, fillH);
-                g.fillStyle(shine, 0.45).fillRect(x + 6, fy, 4, fillH);
+                g.fillStyle(botCol, 1).fillRect(barX, y + 1, fillW, barH - 2);
+                g.fillStyle(topCol, 1).fillRect(barX, y + 1, fillW, Math.floor((barH - 2) * 0.58));
+                g.fillStyle(hiCol, 0.55).fillRect(barX, y + 2, fillW, 2);
+            }
+
+            // Crisp 12-segment vertical glass dividers (matching the riveted segmented gauge look)
+            g.lineStyle(1, 0x1e130c, 0.72);
+            for (let s = 1; s < segments; s++)
+            {
+                const sx = Math.round(barX + s * segW);
+                g.lineBetween(sx, y + 1, sx, y + barH - 1);
             }
         };
 
-        const rested = energy.value / energy.max;
-        const enCol = rested > 0.5 ? 0x69c94a : rested > 0.2 ? 0xf2c94c : 0xd9432f;
-        const enShine = rested > 0.5 ? 0xb4f299 : rested > 0.2 ? 0xfff0a6 : 0xff9a8a;
-        bar(GAME_WIDTH - 56, health.value / health.max, 0xd9432f, 0xff9a8a);
-        bar(GAME_WIDTH - 24, rested, enCol, enShine);
+        // Row 1: Red Health (HP)
+        drawSegmentedTube(rows[0], health.value / Math.max(1, health.max), 0xe64353, 0x991c2b, 0xff9ea8);
 
-        this.healthText.setText(`${health.value}`);
-        this.energyText.setText(`${energy.value}`);
+        // Row 2: Blue XP / Level Progress
+        const nextXp = progress.next;
+        const xpPart = nextXp === null ? 1 : progress.into / Math.max(1, nextXp);
+        drawSegmentedTube(rows[1], xpPart, 0x3fa8d8, 0x24568a, 0x99e0ff);
+
+        // Row 3: Green Energy (shifts amber/red when low)
+        const rested = energy.value / Math.max(1, energy.max);
+        const [enTop, enBot, enHi] = rested > 0.45
+            ? [0x76d63c, 0x3b8a22, 0xc2ff99]
+            : rested > 0.2
+            ? [0xf2c94c, 0xa87c18, 0xfff0a6]
+            : [0xe64b3c, 0x99241b, 0xffa69e];
+        drawSegmentedTube(rows[2], rested, enTop, enBot, enHi);
+
+        this.levelText.setText(`Lv ${progress.level}`);
+        this.healthText.setText(`HP ${health.value}/${health.max}`);
+        this.xpText.setText(nextXp === null ? 'XP MAX' : `XP ${progress.into}/${nextXp}`);
+        this.energyText.setText(`EN ${energy.value}/${energy.max}`);
     }
 
     private createHotbar ()

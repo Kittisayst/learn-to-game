@@ -35,7 +35,9 @@ export class HeldItem
         if (!item || !shown) { return; }
 
         const { x, y, look } = this.player;
-        const stepping = Number(this.player.frame.name) % 3 !== 0; // columns: stand, step A, step B
+        const frameName = String(this.player.frame.name);
+        // Stride frames 0 and 2 dip the torso 1px in the 24x28 hero atlas.
+        const stepping = frameName.startsWith('walk_') && (frameName.endsWith('_0') || frameName.endsWith('_2'));
         const pose = heldPose(item, look, stepping);
 
         // The torch has its own sheet, for the flame.
@@ -50,6 +52,7 @@ export class HeldItem
             .setScale(pose.scale)
             .setPosition(x + pose.x, y + pose.y)
             .setFlipX(pose.flip)
+            .setRotation(pose.angle)
             .setDepth(actorDepth(y) + (pose.behind ? -LAYER : LAYER));
     }
 }

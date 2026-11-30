@@ -15,28 +15,32 @@ export interface HeldPose
     scale: number;
     /** Mirror the icon so that its business end points away from the body. */
     flip: boolean;
+    /** Rotation in radians (0 for standard tools; ±45° to hold the diagonal bow upright). */
+    angle: number;
     /** Drawn behind the player. */
     behind: boolean;
 }
 
-/** At the waist, on the side of the screen that hand is on. */
+/** At the hero's gloved hand (waist height inside the 24x28 sprite, ANCHOR_Y=24). */
 const HANDS: Record<Facing8, { x: number; y: number; behind: boolean }> = {
-    down: { x: 7, y: -3, behind: false },
-    left: { x: -8, y: -3, behind: false },
-    right: { x: 8, y: -3, behind: false },
-    up: { x: -7, y: -4, behind: true },
-    down_left: { x: -7, y: -3, behind: false },
-    down_right: { x: 7, y: -3, behind: false },
-    up_left: { x: -7, y: -4, behind: true },
-    up_right: { x: 7, y: -4, behind: true },
+    down: { x: 8, y: -7, behind: false },
+    left: { x: -7, y: -7, behind: false },
+    right: { x: 7, y: -7, behind: false },
+    up: { x: -8, y: -8, behind: true },
+    down_left: { x: -8, y: -7, behind: false },
+    down_right: { x: 8, y: -7, behind: false },
+    up_left: { x: -8, y: -8, behind: true },
+    up_right: { x: 8, y: -8, behind: true },
 };
 
 /** Icons drawn pointing left; the others point right. */
-const POINTS_LEFT: readonly string[] = ['watering_can'];
+const POINTS_LEFT: readonly string[] = ['watering_can', 'scythe', 'bow'];
 
 /** Held up and at full size, so the flame clears the shoulder. */
 const RAISED: readonly string[] = ['torch', 'lantern'];
 const LIFT = 5;
+/** Diagonal tools/weapons have their grip at the bottom-left corner (+4px below icon centre). */
+const TOOL_GRIP_LIFT = 3;
 
 /** `stepping`: on a walking frame in which the body dips 1px. */
 export function heldPose (item: { id: string; kind: ItemKind }, facing: Facing8, stepping: boolean): HeldPose
@@ -46,13 +50,19 @@ export function heldPose (item: { id: string; kind: ItemKind }, facing: Facing8,
     const points = POINTS_LEFT.includes(item.id) ? -1 : 1;
     const tool = item.kind === 'tool';
     const raised = RAISED.includes(item.id);
+    const isBow = item.id === 'bow';
+
+    // The bow icon is drawn diagonally (-135°), so rotating ±45° stands it upright in the hero's hand.
+    const angle = isBow ? outward * (Math.PI / 4) : 0;
+    const xOffset = isBow ? -outward * 2 : (tool ? 0 : outward);
+    const yLift = raised ? LIFT : (tool && !isBow) ? TOOL_GRIP_LIFT : 0;
 
     return {
-        // Goods are held a touch further out than a tool's handle.
-        x: hand.x + (tool ? 0 : outward),
-        y: hand.y + (stepping ? 1 : 0) - (raised ? LIFT : 0),
+        x: hand.x + xOffset,
+        y: hand.y + (stepping ? 1 : 0) - yLift,
         scale: tool || raised ? TOOL_SCALE : GOODS_SCALE,
         flip: points !== outward,
+        angle,
         behind: hand.behind,
     };
 }

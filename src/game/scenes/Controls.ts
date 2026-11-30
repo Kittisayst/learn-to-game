@@ -22,7 +22,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
             ['1–9, 0, -, =', 'Select hotbar slot'],
             ['Mouse Wheel', 'Cycle hotbar'],
             ['Q / Tab', 'Lock onto / cycle enemy'],
-            ['V', 'Active combat skill'],
+            ['V / B', 'Combat skill / Power buff aura'],
             ['R', 'Pet active skill & call pet'],
         ],
     },

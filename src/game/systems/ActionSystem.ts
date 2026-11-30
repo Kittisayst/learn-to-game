@@ -581,6 +581,7 @@ export class ActionSystem
 
         if (item.id === 'watering_can') { pourWater(this.scene, pose, { x, y }, effect === 'water'); }
         else { swingTool(this.scene, pose); }
+        this.player.playAction('swing', item.useMs);
 
         this.scene.time.delayedCall(item.useMs * IMPACT_AT, () =>
         {

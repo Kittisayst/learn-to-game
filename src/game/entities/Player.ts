@@ -4,12 +4,24 @@ import { PLAYER_SPEED, SHADOW_DEPTH, SNEAK, TextureKey } from '../config';
 import { stats } from '../state/stats';
 import { LOCK_ON } from '../systems/LockOn';
 import { facing8FromVector, facingFromVector, type Facing, type Facing8 } from '../systems/Targeting';
-import { PLAYER_FRAME, standFrame, walkKey } from './playerSprite';
+import {
+    bowKey,
+    castKey,
+    fishKey,
+    hurtKey,
+    idleKey,
+    PLAYER_FRAME,
+    rollKey,
+    standFrame,
+    swingKey,
+    walkKey,
+    type PlayerActionAnim,
+} from './playerSprite';
 
 /** Collision box, centred on the sprite's position (which is near the feet). */
 const BODY = 10;
-/** The sprite's position within its frame, measured from the top. */
-const ANCHOR_Y = 20;
+/** The sprite's position within its 24x28 frame, measured from the top (feet sit on y=24). */
+const ANCHOR_Y = 24;
 
 /** Draw depth of a character standing at world y: between 10 and 10.5, below effects and roofs. */
 export function actorDepth (y: number): number
@@ -36,6 +48,7 @@ export class Player extends Physics.Arcade.Sprite
 
     private readonly heading = new PMath.Vector2();
     private lockedUntil = 0;
+    private actionUntil = 0;
     private shadow: Phaser.GameObjects.Image;
     /** Knocked back by a blow: this velocity until then. */
     private shoved = { until: 0, x: 0, y: 0 };
@@ -65,11 +78,13 @@ export class Player extends Physics.Arcade.Sprite
         this.once('destroy', () => scene.events.off('postupdate', follow));
         scene.events.once('shutdown', () => scene.events.off('postupdate', follow));
 
-        // Walk cycle frames 1 and 3 are the two footfalls.
-        this.on(Animations.Events.ANIMATION_UPDATE, (_anim: unknown, frame: Animations.AnimationFrame) =>
+        // Walk cycle frames 1 and 3 are the two footfalls (ignore idle/swing/roll/cast).
+        this.on(Animations.Events.ANIMATION_UPDATE, (anim: Animations.Animation, frame: Animations.AnimationFrame) =>
         {
-            if (frame.index % 2 === 1) { sfx.play('step'); }
+            if (anim.key.startsWith('player-walk-') && frame.index % 2 === 1) { sfx.play('step'); }
         });
+
+        this.anims.play(idleKey('down'), true);
     }
 
     get isFollowingPath (): boolean
@@ -134,10 +149,31 @@ export class Player extends Physics.Arcade.Sprite
         this.shadow.setVisible(!hidden);
     }
 
-    /** While standing still: dip into the step frame (the effort of a tool swing), or straighten up. */
+    /** Play a dedicated action animation (swing, bow, roll, cast, hurt, fish) for `durationMs`. */
+    playAction (kind: PlayerActionAnim, durationMs = 280)
+    {
+        this.actionUntil = this.scene.time.now + durationMs;
+        this.anims.timeScale = 1;
+        const key = kind === 'swing' ? swingKey(this.facing)
+            : kind === 'bow' ? bowKey(this.facing)
+            : kind === 'roll' ? rollKey(this.facing)
+            : kind === 'cast' ? castKey(this.facing)
+            : kind === 'fish' ? fishKey(this.facing)
+            : hurtKey();
+        this.anims.play(key, false);
+    }
+
+    /** While standing still: trigger a short swing pose, or return to breathing idle. */
     pose (bent: boolean)
     {
-        if (!this.anims.isPlaying) { this.setFrame(standFrame(this.look) + (bent ? 1 : 0)); }
+        if (bent)
+        {
+            if (this.scene.time.now >= this.actionUntil) { this.playAction('swing', 220); }
+        }
+        else if (this.scene.time.now >= this.actionUntil)
+        {
+            this.stand();
+        }
     }
 
     /** Turn to face a side right away. */
@@ -158,8 +194,9 @@ export class Player extends Physics.Arcade.Sprite
 
     private stand ()
     {
-        this.anims.stop();
-        this.setFrame(standFrame(this.look));
+        if (this.scene.time.now < this.actionUntil) { return; }
+        this.anims.timeScale = 1;
+        this.anims.play(idleKey(this.look), true);
     }
 
     /**
@@ -186,8 +223,8 @@ export class Player extends Physics.Arcade.Sprite
                 this.setVelocity(velocity.x, velocity.y);
                 this.facing = facingFromVector(velocity.x, velocity.y, this.facing);
                 this.look = facing8FromVector(velocity.x, velocity.y, this.look);
-                this.anims.play(walkKey(this.look), true);
-                this.anims.timeScale = 2;
+                this.anims.timeScale = 1;
+                this.anims.play(rollKey(this.facing), true);
                 return;
             }
             // The roll is over: carry on as usual from here.

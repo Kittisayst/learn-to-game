@@ -103,6 +103,7 @@ export class Fishing
         this.player.clearPath();
         this.player.setVelocity(0, 0);
         this.player.setFacing(facingFromVector(this.target.x - this.player.x, this.target.y - this.player.y, this.player.facing));
+        this.player.playAction('fish', 600);
 
         this.phase = 'waiting';
         this.age = 0;
