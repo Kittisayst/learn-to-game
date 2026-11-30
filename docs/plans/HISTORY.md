@@ -6,5 +6,4 @@
 | 2026-11-27 | [2026-11-27-health-xp-stats.md](2026-11-27-health-xp-stats.md) | done | ເລືອດ, XP, level, stat, ອາວຸດ, ເຜິ້ງ ແລະປ່າມີສັດຮ້າຍ (3 ໄລຍະ) |
 | 2026-11-27 | [2026-11-27-house-interiors.md](2026-11-27-house-interiors.md) | done | ພາຍໃນບ້ານ 3 ຫຼັງ, ຕຽງໃຫຍ່ ແລະການນອນທີ່ເຫັນໄດ້ |
 | 2026-11-27 | [2026-11-27-combat-dodge.md](2026-11-27-combat-dodge.md) | ໄລຍະ A, B done; C ເປັນຂໍ້ສະເໜີ | ຫຼົບ (Space) + ສັນຍານເຕືອນກ່ອນສັດກັດ, hit-stop/shake ແລະຕັ້ງຄ່າຫຼຸດການສັ່ນ |
-
-| 2026-11-27 | [2026-11-27-combat-dodge.md](2026-11-27-combat-dodge.md) | ໄລຍະ A, B done; C ເປັນຂໍ້ສະເໜີ | ຫຼົບ (Space) + ສັນຍານເຕືອນກ່ອນສັດກັດ, hit-stop/shake ແລະຕັ້ງຄ່າຫຼຸດການສັ່ນ |
+| 2026-11-30 | [2026-11-30-github-pages.md](2026-11-30-github-pages.md) | done | ເຜີຍແຜ່ຂຶ້ນ GitHub Pages ໃຫ້ຄົນທົດສອບ |

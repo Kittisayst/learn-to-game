@@ -6,7 +6,9 @@ A top-down, Stardew-style farming game: Phaser 4 + React 19 + Vite + TypeScript.
 and has Claude do the implementation, including maps and pixel art.
 
 `README.md` introduces the game to visitors (the repository is public): keep its features, keys and commands
-current. The project's own docs are `docs/MAPS.md` (maps, tiles,
+current. **Pushing to `main` publishes the game** to https://kittisayst.github.io/learn-to-game/ for testers
+(`.github/workflows/pages.yml`, which skips the e2e tests, so run them first); their saves live in their browsers and
+must keep loading. The project's own docs are `docs/MAPS.md` (maps, tiles,
 farming, money, saving) and `art/README.md` (art sources and rebuilding). `docs/adr/` records why the main architectural
 choices were made (read before changing them), `docs/plans/` the feature plans. `docs/game/` lists what is in the
 game with its numbers (tools and weapons, animals and beasts, combat moves, `skills.md`, and `village.md` for

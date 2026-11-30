@@ -8,6 +8,13 @@ in-game text is in English; the project's documents are mostly in Lao.*
 
 ![ໜ້າຟາມໃນເກມ](screenshot.png)
 
+## ▶ ລອງຫຼິ້ນ
+
+**https://kittisayst.github.io/learn-to-game/** (ໃຊ້ຄອມທີ່ມີແປ້ນພິມ ແລະເມົາສ໌; ຍັງຢູ່ລະຫວ່າງທົດສອບ)
+
+ພົບບັນຫາ ຫຼືມີຄຳແນະນຳ: [ເປີດ issue](https://github.com/Kittisayst/learn-to-game/issues/new) ແລ້ວບອກເລກລຸ້ນທີ່ຢູ່ມຸມຂວາລຸ່ມ
+ຂອງໜ້າເມນູ.
+
 ## ມີຫຍັງໃນເກມ
 
 - **ຟາມ:** ຂຸດດິນ, ຫົດນ້ຳ, ປູກຜັກ, ຕົ້ນໝາກໄມ້, ເຮືອນແກ້ວ; ມີກາງເວັນ-ກາງຄືນ, ຝົນ ແລະ 4 ລະດູ.
@@ -19,7 +26,7 @@ in-game text is in English; the project's documents are mostly in Lao.*
 
 ຕົວເລກທັງໝົດຂອງເກມຢູ່ໃນ [`docs/game/`](docs/game/).
 
-## ວິທີຫຼິ້ນ
+## ເປີດໃນເຄື່ອງຂອງທ່ານ
 
 ຕ້ອງມີ [Node.js](https://nodejs.org) 22.18 ຂຶ້ນໄປ.
 
@@ -47,7 +54,7 @@ npm run dev
 | I · K · C · P | ກະເປົາ · skill tree · ສ້າງຂອງ · ຄ່າຕົວລະຄອນ |
 | M · N · J | ແຜນທີ່ · ຊາວບ້ານ · ປຶ້ມສະສົມ |
 | H · Esc | ລາຍການປຸ່ມ · ພັກເກມ |
-| F2 | ເຄື່ອງມື debug (ຂ້າມມື້, ວາບ, ເສກຂອງ); ຍັງຕິດໄປກັບ build ຈິງ |
+| F2 | ປິດ-ເປີດເຄື່ອງມື debug (ຂ້າມມື້, ວາບ, ເສກຂອງ); ເປີດຢູ່ຕອນເຂົ້າເກມ |
 
 ## ສຳລັບນັກພັດທະນາ
 
@@ -59,6 +66,8 @@ npm run dev
 | `npx tsc --noEmit` | ກວດ type |
 | `npm run map:check` | ກວດແຜນທີ່, tile ແລະ icon |
 | `npm run art -- check` | ກວດວ່າຕົ້ນສະບັບຮູບຍັງຕົງກັບເກມ |
+
+ການ push ເຂົ້າ `main` ຈະອັບເດດເວັບທົດສອບອັດຕະໂນມັດ ([workflow](.github/workflows/pages.yml)).
 
 ການ build ຮູບໃໝ່ຕ້ອງມີ Python ກັບ Pillow ແລະເຄື່ອງມື `pxl` ຊຶ່ງ**ບໍ່ໄດ້ຢູ່ໃນ repo ນີ້** (ຄາດວ່າຢູ່
 `../ai-assets/claude-pxl` ຫຼືກຳນົດດ້ວຍຕົວແປ `PXL`). ການຫຼິ້ນ ແລະ build ເກມບໍ່ຕ້ອງໃຊ້.
@@ -81,5 +90,5 @@ npm run dev
 - ເລີ່ມຈາກ [Phaser React TypeScript template](https://github.com/phaserjs/template-react-ts) ຂອງ Phaser Studio Inc
   (MIT). ເບິ່ງ [`LICENSE`](LICENSE).
 - ຮູບ: ສ່ວນໃຫຍ່ແຕ້ມເປັນໂຄດ; ບາງສ່ວນສ້າງດ້ວຍ AI image generation. ເບິ່ງ [`art/README.md`](art/README.md).
-- ສຽງ: ສັງເຄາະດ້ວຍ WebAudio ຍົກເວັ້ນສຽງຍ່າງເທິງຫຍ້າ ຊຶ່ງ**ຍັງບໍ່ໄດ້ຢືນຢັນສັນຍາອະນຸຍາດ**. ເບິ່ງ
-  [`docs/credits.md`](docs/credits.md) ກ່ອນນຳໄປໃຊ້ຕໍ່.
+- ສຽງ: ສັງເຄາະດ້ວຍ WebAudio ຍົກເວັ້ນສຽງຍ່າງເທິງຫຍ້າ ດັດແປງຈາກ "Walk On Grass 1" ຂອງ joentnt (Pixabay Content License).
+  ຢ່າເອົາໄຟລ໌ສຽງນີ້ໄປແຈກຕ່າງຫາກ; ເບິ່ງ [`docs/credits.md`](docs/credits.md).

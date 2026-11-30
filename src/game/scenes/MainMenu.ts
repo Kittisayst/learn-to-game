@@ -1,6 +1,6 @@
-import { GameObjects, Scene } from 'phaser';
+import { GameObjects, Input, Scene, Types } from 'phaser';
 import { EventBus } from '../EventBus';
-import { GAME_HEIGHT, GAME_WIDTH, SceneKey, START_MAP } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, ISSUES_URL, SceneKey, START_MAP } from '../config';
 import { saveGame } from '../state/save';
 import type { GameSceneData } from './Game';
 
@@ -71,7 +71,30 @@ export class MainMenu extends Scene
             });
         }
 
+        this.forTesters();
+
         EventBus.emit('current-scene-ready', this);
+    }
+
+    /** For people trying the published game: what it needs, which build this is and where to report a problem. */
+    private forTesters ()
+    {
+        const small = { fontFamily: 'Arial', fontSize: 14, color: '#9aa0b8' };
+        const bottom = GAME_HEIGHT - 24;
+
+        this.add.text(GAME_WIDTH / 2, bottom - 28, 'Play on a computer with a keyboard and mouse', small).setOrigin(0.5);
+        this.add.text(GAME_WIDTH - 16, bottom, __BUILD__, small).setOrigin(1, 0.5);
+
+        this.add.text(GAME_WIDTH / 2, bottom, 'Report a bug (GitHub)', { ...small, color: '#74c8ff' })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true })
+            .on('pointerdown', (_pointer: Input.Pointer, _x: number, _y: number, event: Types.Input.EventData) =>
+            {
+                // a click anywhere else starts the game
+                event.stopPropagation();
+                const body = `Version: ${__BUILD__}\nBrowser: \n\nWhat happened:\n\nHow to make it happen again:\n`;
+                window.open(`${ISSUES_URL}?body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+            });
     }
 
     private option (offsetY: number, text: string): GameObjects.Text

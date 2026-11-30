@@ -171,3 +171,6 @@ export const TextureKey = {
     /** Atlas of villagers, frames "<npc id>_<facing>". */
     Npcs: 'npcs',
 } as const;
+
+/** Where testers of the published game report problems. */
+export const ISSUES_URL = 'https://github.com/Kittisayst/learn-to-game/issues/new';
