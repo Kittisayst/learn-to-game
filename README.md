@@ -1,198 +1,85 @@
-# Phaser React TypeScript Template
+# learn-to-game: ເກມຟາມມຸມມອງຈາກເທິງ
 
-This is a Phaser project template that uses the React framework and Vite for bundling. It includes a bridge for React to Phaser game communication, hot-reloading for quick development workflow and scripts to generate production-ready builds.
+ເກມປູກຝັງ ແລະຜະຈົນໄພແບບ top-down (ແນວ Stardew Valley) ສ້າງດ້ວຍ [Phaser 4](https://phaser.io), React 19, Vite ແລະ
+TypeScript. ຫຼິ້ນໃນ browser.
 
-**[This Template is also available as a JavaScript version.](https://github.com/phaserjs/template-react)**
+*A top-down farming and adventure game in the browser, built with Phaser 4, React, Vite and TypeScript. The
+in-game text is in English; the project's documents are mostly in Lao.*
 
-### Versions
+![ໜ້າຟາມໃນເກມ](screenshot.png)
 
-This template has been updated for:
+## ມີຫຍັງໃນເກມ
 
-- [Phaser 4](https://github.com/phaserjs/phaser)
-- [React 19.0.0](https://github.com/facebook/react)
-- [Vite 6.3.1](https://github.com/vitejs/vite)
-- [TypeScript 5.7.2](https://github.com/microsoft/TypeScript)
+- **ຟາມ:** ຂຸດດິນ, ຫົດນ້ຳ, ປູກຜັກ, ຕົ້ນໝາກໄມ້, ເຮືອນແກ້ວ; ມີກາງເວັນ-ກາງຄືນ, ຝົນ ແລະ 4 ລະດູ.
+- **ສັດ:** ລ້ຽງໄກ່, ງົວ ແລະແກະ; pet 3 ຊະນິດ; ຕົກປາ ແລະຈັບແມງໄມ້.
+- **ສ້າງຂອງ:** ວາງຮົ້ວ, ຫີບ, ໂຕະຊ່າງ ແລະເຕົາຫຼອມ; ເຮັດອາຫານ, ປຸງຢາ, ເຮັດ cheese ແລະຜ້າ; ອັບເກຣດເຄື່ອງມື.
+- **ໝູ່ບ້ານ:** ຊາວບ້ານ 8 ຄົນມີຕາຕະລາງຊີວິດ, ບົດສົນທະນາ, ຮ້ານຄ້າ ແລະປ້າຍວຽກປະຈຳມື້.
+- **ຜະຈົນໄພ:** ປ່າ, ຫາດຊາຍ ແລະເໝືອງຫຼາຍຊັ້ນ; ສັດຮ້າຍ ແລະ boss; ດາບ, ຫອກ, ທະນູ, ການ roll ຫຼົບ ແລະ skill tree.
+- **ປ້ອງກັນບ້ານ:** goblin ບຸກໃນຄືນທີ່ກຳນົດ; ມີຍາມ, ຫໍສັງເກດ ແລະຮົ້ວໜາມ.
 
-![screenshot](screenshot.png)
+ຕົວເລກທັງໝົດຂອງເກມຢູ່ໃນ [`docs/game/`](docs/game/).
 
-## Requirements
+## ວິທີຫຼິ້ນ
 
-[Node.js](https://nodejs.org) is required to install dependencies and run scripts via `npm`.
+ຕ້ອງມີ [Node.js](https://nodejs.org) 22.18 ຂຶ້ນໄປ.
 
-## Available Commands
-
-| Command | Description |
-|---------|-------------|
-| `npm install` | Install project dependencies |
-| `npm run dev` | Launch a development web server |
-| `npm run build` | Create a production build in the `dist` folder |
-
-## Writing Code
-
-After cloning the repo, run `npm install` from your project directory. Then, you can start the local development server by running `npm run dev`.
-
-The local development server runs on `http://localhost:8080` by default. Please see the Vite documentation if you wish to change this, or add SSL support.
-
-Once the server is running you can edit any of the files in the `src` folder. Vite will automatically recompile your code and then reload the browser.
-
-## Template Project Structure
-
-We have provided a default project structure to get you started. This is as follows:
-
-| Path                          | Description                                                                 |
-|-------------------------------|-----------------------------------------------------------------------------|
-| `index.html`                  | A basic HTML page to contain the game.                                     |
-| `src`                         | Contains the React client source code.                                     |
-| `src/main.tsx`                | The main **React** entry point. This bootstraps the React application.      |
-| `src/PhaserGame.tsx`          | The React component that initializes the Phaser Game and acts as a bridge between React and Phaser. |
-| `src/vite-env.d.ts`           | Global TypeScript declarations, providing type information.                |
-| `src/App.tsx`                 | The main React component.                                                  |
-| `src/game/EventBus.ts`        | A simple event bus to communicate between React and Phaser.                |
-| `src/game`                    | Contains the game source code.                                             |
-| `src/game/main.tsx`           | The main **game** entry point. This contains the game configuration and starts the game. |
-| `src/game/scenes/`            | The folder where Phaser Scenes are located.                                |
-| `public/style.css`            | Some simple CSS rules to help with page layout.                            |
-| `public/assets`               | Contains the static assets used by the game.                               |
-
-## React Bridge
-
-The `PhaserGame.tsx` component is the bridge between React and Phaser. It initializes the Phaser game and passes events between the two.
-
-To communicate between React and Phaser, you can use the **EventBus.js** file. This is a simple event bus that allows you to emit and listen for events from both React and Phaser.
-
-```js
-// In React
-import { EventBus } from './EventBus';
-
-// Emit an event
-EventBus.emit('event-name', data);
-
-// In Phaser
-// Listen for an event
-EventBus.on('event-name', (data) => {
-    // Do something with the data
-});
+```powershell
+npm install
 ```
 
-In addition to this, the `PhaserGame` component exposes the Phaser game instance along with the most recently active Phaser Scene using React forwardRef.
-
-Once exposed, you can access them like any regular react reference.
-
-## Phaser Scene Handling
-
-In Phaser, the Scene is the lifeblood of your game. It is where you sprites, game logic and all of the Phaser systems live. You can also have multiple scenes running at the same time. This template provides a way to obtain the current active scene from React.
-
-You can get the current Phaser Scene from the component event `"current-active-scene"`. In order to do this, you need to emit the event `"current-scene-ready"` from the Phaser Scene class. This event should be emitted when the scene is ready to be used. You can see this done in all of the Scenes in our template.
-
-**Important**: When you add a new Scene to your game, make sure you expose to React by emitting the `"current-scene-ready"` event via the `EventBus`, like this:
-
-
-```ts
-class MyScene extends Phaser.Scene
-{
-    constructor ()
-    {
-        super('MyScene');
-    }
-
-    create ()
-    {
-        // Your Game Objects and logic here
-
-        // At the end of create method:
-        EventBus.emit('current-scene-ready', this);
-    }
-}
+```powershell
+npm run dev
 ```
 
-You don't have to emit this event if you don't need to access the specific scene from React. Also, you don't have to emit it at the end of `create`, you can emit it at any point. For example, should your Scene be waiting for a network request or API call to complete, it could emit the event once that data is ready.
+ແລ້ວເປີດ http://localhost:8080. ເກມບັນທຶກອັດຕະໂນມັດໄວ້ໃນ browser (`localStorage`); ລ້າງຂໍ້ມູນ browser ຈະເສຍ save.
 
-### React Component Example
+### ປຸ່ມຄວບຄຸມ
 
-Here's an example of how to access Phaser data for use in a React Component:
+| ປຸ່ມ | ເຮັດຫຍັງ |
+|---|---|
+| WASD / ລູກສອນ, ຄລິກຊ້າຍ | ຍ່າງ (ຄລິກ: ຍ່າງໄປຫາ ຫຼືໃຊ້ງານ) |
+| ຄລິກຂວາ / E | ໃຊ້ເຄື່ອງມື, ລົມ, ເກັບຂອງ |
+| Shift · Space | ຍ່ອງ · roll ຫຼົບ |
+| 1–9, 0, -, = ຫຼືລໍ້ເມົາສ໌ | ເລືອກຊ່ອງ hotbar |
+| F | ກິນອາຫານ / ດື່ມຢາ |
+| Q / Tab | ລັອກເປົ້າສັດຕູ |
+| V · B · R | ທ່າຕໍ່ສູ້ · buff · ທ່າຂອງ pet |
+| I · K · C · P | ກະເປົາ · skill tree · ສ້າງຂອງ · ຄ່າຕົວລະຄອນ |
+| M · N · J | ແຜນທີ່ · ຊາວບ້ານ · ປຶ້ມສະສົມ |
+| H · Esc | ລາຍການປຸ່ມ · ພັກເກມ |
+| F2 | ເຄື່ອງມື debug (ຂ້າມມື້, ວາບ, ເສກຂອງ); ຍັງຕິດໄປກັບ build ຈິງ |
 
-```ts
-import { useRef } from 'react';
-import { IRefPhaserGame } from "./game/PhaserGame";
+## ສຳລັບນັກພັດທະນາ
 
-// In a parent component
-const ReactComponent = () => {
+| ຄຳສັ່ງ | ເຮັດຫຍັງ |
+|---|---|
+| `npm run build` | build ໄປ `dist/` (ເປັນເວັບ static) |
+| `npm test` | ທົດສອບກົດຂອງເກມ, save, ແຜນທີ່ ແລະເອກະສານ |
+| `npm run test:e2e` | ທົດສອບໃນ browser ດ້ວຍ Playwright (ຄັ້ງທຳອິດ: `npx playwright install chromium`) |
+| `npx tsc --noEmit` | ກວດ type |
+| `npm run map:check` | ກວດແຜນທີ່, tile ແລະ icon |
+| `npm run art -- check` | ກວດວ່າຕົ້ນສະບັບຮູບຍັງຕົງກັບເກມ |
 
-    const phaserRef = useRef<IRefPhaserGame>(); // you can access to this ref from phaserRef.current
+ການ build ຮູບໃໝ່ຕ້ອງມີ Python ກັບ Pillow ແລະເຄື່ອງມື `pxl` ຊຶ່ງ**ບໍ່ໄດ້ຢູ່ໃນ repo ນີ້** (ຄາດວ່າຢູ່
+`../ai-assets/claude-pxl` ຫຼືກຳນົດດ້ວຍຕົວແປ `PXL`). ການຫຼິ້ນ ແລະ build ເກມບໍ່ຕ້ອງໃຊ້.
 
-    const onCurrentActiveScene = (scene: Phaser.Scene) => {
-    
-        // This is invoked
+### ໂຄງສ້າງ
 
-    }
+| ບ່ອນ | ມີຫຍັງ |
+|---|---|
+| `src/game/` | ໂຄດເກມ: `scenes/`, `systems/`, `state/`, `items/`, `maps/`, `npcs/` |
+| `art/`, `scripts/` | ຕົ້ນສະບັບຮູບ ແລະເຄື່ອງມື build / ກວດ |
+| `public/assets/` | ຮູບ ແລະສຽງທີ່ເກມໃຊ້ |
+| `tests/` | unit test ແລະ `e2e/` |
+| `docs/` | [ແຜນທີ່ ແລະກົດ](docs/MAPS.md), [ຂໍ້ຕັດສິນ](docs/adr/), [ແຜນວຽກ](docs/plans/), [ຕົວເລກເກມ](docs/game/) |
 
-    return (
-        ...
-        <PhaserGame ref={phaserRef} currentActiveScene={onCurrentActiveScene} />
-        ...
-    );
+[`CLAUDE.md`](CLAUDE.md) ອະທິບາຍສະຖາປັດຕະຍະກຳ ແລະຂໍ້ຕົກລົງຂອງໂຄດ. ໂປຣເຈັກນີ້ພັດທະນາໂດຍໃຫ້ AI (Claude) ຂຽນໂຄດ,
+ແຜນທີ່ ແລະ pixel art ຕາມການກຳກັບຂອງເຈົ້າຂອງໂປຣເຈັກ.
 
-}
-```
+## ເຄຣດິດ ແລະສັນຍາອະນຸຍາດ
 
-In the code above, you can get a reference to the current Phaser Game instance and the current Scene by creating a reference with `useRef()` and assign to PhaserGame component.
-
-From this state reference, the game instance is available via `phaserRef.current.game` and the most recently active Scene via `phaserRef.current.scene`.
-
-The `onCurrentActiveScene` callback will also be invoked whenever the the Phaser Scene changes, as long as you emit the event via the EventBus, as outlined above.
-
-## Handling Assets
-
-Vite supports loading assets via JavaScript module `import` statements.
-
-This template provides support for both embedding assets and also loading them from a static folder. To embed an asset, you can import it at the top of the JavaScript file you are using it in:
-
-```js
-import logoImg from './assets/logo.png'
-```
-
-To load static files such as audio files, videos, etc place them into the `public/assets` folder. Then you can use this path in the Loader calls within Phaser:
-
-```js
-preload ()
-{
-    //  This is an example of an imported bundled image.
-    //  Remember to import it at the top of this file
-    this.load.image('logo', logoImg);
-
-    //  This is an example of loading a static image
-    //  from the public/assets folder:
-    this.load.image('background', 'assets/bg.png');
-}
-```
-
-When you issue the `npm run build` command, all static assets are automatically copied to the `dist/assets` folder.
-
-## Deploying to Production
-
-After you run the `npm run build` command, your code will be built into a single bundle and saved to the `dist` folder, along with any other assets your project imported, or stored in the public assets folder.
-
-In order to deploy your game, you will need to upload *all* of the contents of the `dist` folder to a public facing web server.
-
-## Customizing the Template
-
-### Vite
-
-If you want to customize your build, such as adding plugin (i.e. for loading CSS or fonts), you can modify the `vite/config.*.mjs` file for cross-project changes, or you can modify and/or create new configuration files and target them in specific npm tasks inside of `package.json`. Please see the [Vite documentation](https://vitejs.dev/) for more information.
-
-## Join the Phaser Community!
-
-We love to see what developers like you create with Phaser! It really motivates us to keep improving. So please join our community and show-off your work 😄
-
-**Visit:** The [Phaser website](https://phaser.io) and follow on [Phaser Twitter](https://twitter.com/phaser_)<br />
-**Play:** Some of the amazing games [#madewithphaser](https://twitter.com/search?q=%23madewithphaser&src=typed_query&f=live)<br />
-**Learn:** [API Docs](https://newdocs.phaser.io), [Support Forum](https://phaser.discourse.group/) and [StackOverflow](https://stackoverflow.com/questions/tagged/phaser-framework)<br />
-**Discord:** Join us on [Discord](https://discord.gg/phaser)<br />
-**Code:** 2000+ [Examples](https://labs.phaser.io)<br />
-**Read:** The [Phaser World](https://phaser.io/community/newsletter) Newsletter<br />
-
-Created by [Phaser Studio](mailto:support@phaser.io). Powered by coffee, anime, pixels and love.
-
-The Phaser logo and characters are &copy; 2011 - 2025 Phaser Studio Inc.
-
-All rights reserved.
+- ເລີ່ມຈາກ [Phaser React TypeScript template](https://github.com/phaserjs/template-react-ts) ຂອງ Phaser Studio Inc
+  (MIT). ເບິ່ງ [`LICENSE`](LICENSE).
+- ຮູບ: ສ່ວນໃຫຍ່ແຕ້ມເປັນໂຄດ; ບາງສ່ວນສ້າງດ້ວຍ AI image generation. ເບິ່ງ [`art/README.md`](art/README.md).
+- ສຽງ: ສັງເຄາະດ້ວຍ WebAudio ຍົກເວັ້ນສຽງຍ່າງເທິງຫຍ້າ ຊຶ່ງ**ຍັງບໍ່ໄດ້ຢືນຢັນສັນຍາອະນຸຍາດ**. ເບິ່ງ
+  [`docs/credits.md`](docs/credits.md) ກ່ອນນຳໄປໃຊ້ຕໍ່.

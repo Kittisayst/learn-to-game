@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A top-down, Stardew-style farming game: Phaser 4 + React 19 + Vite + TypeScript. The project owner writes in Lao
 and has Claude do the implementation, including maps and pixel art.
 
-`README.md` is still the upstream Phaser React template. The project's own docs are `docs/MAPS.md` (maps, tiles,
+`README.md` introduces the game to visitors (the repository is public): keep its features, keys and commands
+current. The project's own docs are `docs/MAPS.md` (maps, tiles,
 farming, money, saving) and `art/README.md` (art sources and rebuilding). `docs/adr/` records why the main architectural
 choices were made (read before changing them), `docs/plans/` the feature plans. `docs/game/` lists what is in the
 game with its numbers (tools and weapons, animals and beasts, combat moves, `skills.md`, and `village.md` for
