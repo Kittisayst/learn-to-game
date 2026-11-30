@@ -521,6 +521,14 @@ export class Game extends Scene
         const item = hotbar.selectedItem();
         if (!item || this.player.isLocked) { return; }
 
+        const gate = skills.gateReason(item.id);
+        if (gate)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, gate);
+            return;
+        }
+
         const potion = POTIONS[item.id];
         if (potion)
         {
@@ -951,10 +959,12 @@ export class Game extends Scene
     private onPointerDown (pointer: Phaser.Input.Pointer)
     {
         if (this.busy || isOverHotbar(pointer.x, pointer.y)) { return; }
-        // Ignore clicks on the top-left Status Medallion, far-left [R] Pet button, and bottom-right [B]/[V] buttons.
+        // Ignore clicks on the top-left Status Medallion, far-left [R] Pet button, and visible bottom-right [B]/[V] buttons.
         if (pointer.x >= 8 && pointer.x <= 78 && pointer.y >= 6 && pointer.y <= 78) { return; }
         if (pointer.x >= 12 && pointer.x <= 76 && pointer.y >= 468 && pointer.y <= 532) { return; }
-        if (pointer.x >= 884 && pointer.x <= 948 && pointer.y >= 404 && pointer.y <= 532) { return; }
+        const hasV = !!skills.activeSkillDef;
+        const hasB = !!skills.activeBuffSkillDef;
+        if ((hasV || hasB) && pointer.x >= 884 && pointer.x <= 948 && pointer.y >= (hasV && hasB ? 404 : 468) && pointer.y <= 532) { return; }
 
         this.pointerInside = true;
         if (this.bed.occupied)

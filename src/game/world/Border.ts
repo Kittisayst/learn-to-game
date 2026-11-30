@@ -29,9 +29,9 @@ export function createBorder (scene: Scene, data: ParsedMap): GameObjects.Image[
     const outer = { x: BORDER.side * TILE_SIZE, top: BORDER.top * TILE_SIZE, bottom: BORDER.bottom * TILE_SIZE };
     const trees: GameObjects.Image[] = [];
 
-    /** Tile columns (top/bottom) or rows (left/right) where a warp leads out through that side. */
+    /** Tile columns (top/bottom) or rows (left/right) where an outdoor road warp leads out through that side. */
     const gaps: Record<Side, number[]> = {
-        top: data.warps.filter(w => w.y === 0).map(w => w.x),
+        top: data.warps.filter(w => w.y === 0 && w.to !== 'mine').map(w => w.x),
         bottom: data.warps.filter(w => w.y === data.rows - 1).map(w => w.x),
         left: data.warps.filter(w => w.x === 0).map(w => w.y),
         right: data.warps.filter(w => w.x === data.cols - 1).map(w => w.y),

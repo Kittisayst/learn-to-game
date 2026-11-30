@@ -373,11 +373,18 @@ test('foraging spawns wild items, alchemy cauldron brews potions, and drinking a
 
     await startFreshFarm(page);
 
-    // Place an Alchemy Cauldron next to the player and stock ingredients for Swiftness Elixir
+    // Place an Alchemy Cauldron next to the player, unlock Alchemy/Elixir skills, and stock ingredients for Swiftness Elixir
     await page.evaluate(async () =>
     {
+        const { growth } = await import('/src/game/state/growth.ts');
+        const { skills } = await import('/src/game/state/skills.ts');
         const { placed } = await import('/src/game/state/placed.ts');
         const { hotbar } = await import('/src/game/state/hotbar.ts');
+        growth.gain(6000);
+        for (const id of ['wilds_ranch', 'farm_kitchen', 'artisan_craft', 'alchemy_basics', 'elixir_gourmet'] as const)
+        {
+            skills.unlock(id);
+        }
         const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { player: { x: number; y: number } } } } }).__game;
         const p = g.scene.getScene('Game').player;
         const tx = Math.floor(p.x / 16) + 2;
@@ -931,12 +938,18 @@ test('barn livestock & artisan goods: village pasture herd, Kham Ranch shop, far
     await page.keyboard.press('Escape');
     await page.waitForTimeout(120);
 
-    // 3. Return to Farm, buy a Cow & Sheep, place Cheese Press & Loom beside the Farm Barn, and craft Artisan Cheese!
+    // 3. Return to Farm, unlock Artisan Rancher skill, buy a Cow & Sheep, place Cheese Press & Loom beside the Farm Barn, and craft Artisan Cheese!
     await page.evaluate(async () =>
     {
+        const { growth } = await import('/src/game/state/growth.ts');
+        const { skills } = await import('/src/game/state/skills.ts');
         const { wallet } = await import('/src/game/state/wallet.ts');
         const { placed } = await import('/src/game/state/placed.ts');
         const { hotbar } = await import('/src/game/state/hotbar.ts');
+        growth.gain(3000);
+        skills.unlock('wilds_ranch');
+        skills.unlock('farm_kitchen');
+        skills.unlock('artisan_craft');
         wallet.earn(3000);
         wallet.buy('cow', 1);
         wallet.buy('sheep', 1);
@@ -1823,36 +1836,65 @@ test('combat skill tree, skill-gated weapons, hotbar locks & [V] active skill', 
     await page.waitForTimeout(250);
     await page.screenshot({ path: 'test-results/75-hotbar-locked-weapons.png' });
 
-    // Open Combat Skill Tree via [K]
+    // Verify [C] Crafting menu shows 🔒 locked recipes and blocks crafting before unlocking the Skill node
+    await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        hotbar.add('wood', 20);
+        hotbar.add('stone', 20);
+    });
+    await page.keyboard.press('c');
+    await page.waitForFunction(() =>
+        (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Crafting'));
+    await page.waitForTimeout(160);
+    await page.keyboard.press('1'); // Attempt to craft locked recipe #1 -> blocked with red skill requirement message
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'test-results/75b-crafting-locked-recipes.png' });
+    const blockedCraftCount = await page.evaluate(async () =>
+    {
+        const { hotbar } = await import('/src/game/state/hotbar.ts');
+        return hotbar.count('chest') + hotbar.count('campfire');
+    });
+    expect(blockedCraftCount).toBe(0);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+
+    // Open Unified DAG Skill & Tech Tree via [K]
     await page.keyboard.press('k');
     await page.waitForFunction(() =>
         (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Skills'));
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(220);
     await page.screenshot({ path: 'test-results/76-skill-tree-initial.png' });
 
-    // Press Enter to unlock Blade Initiate (T1, 1 SP), then ArrowDown + Enter to unlock Whirlwind Cleave (T2, 1 SP)
+    // Unlock Woodcraft & Camp (default selected Root), then ArrowRight -> Blade & Spear Basics, then ArrowDown -> Whirlwind Cleave
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(140);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(140);
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(100);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(220);
     await page.screenshot({ path: 'test-results/77-skill-tree-unlocked-whirlwind.png' });
 
     const treeState = await page.evaluate(async () =>
     {
         const { skills } = await import('/src/game/state/skills.ts');
         return {
+            hasCampfire: skills.canUseItem('campfire'),
             hasSword: skills.canUseItem('sword'),
             hasBow: skills.canUseItem('bow'),
             active: skills.activeSkillId,
             spent: skills.spentPoints,
         };
     });
+    expect(treeState.hasCampfire).toBe(true);
     expect(treeState.hasSword).toBe(true);
     expect(treeState.hasBow).toBe(false);
     expect(treeState.active).toBe('whirlwind_slash');
-    expect(treeState.spent).toBe(2);
+    expect(treeState.spent).toBe(3);
 
     // Close Skill Tree via [K] -> verify Sword unlocked on hotbar while Bow stays locked, and [V] HUD button is READY
     await page.keyboard.press('k');
@@ -1875,7 +1917,7 @@ test('combat skill tree, skill-gated weapons, hotbar locks & [V] active skill', 
     expect(errors).toEqual([]);
 });
 
-test('power buff & aura release [B]: Inner Focus, Crimson Berserk & Skill Tree equip', async ({ page }) =>
+test('power buff & aura release [B]: clean Lv 1 HUD, Inner Focus unlock, Crimson Berserk & Skill Tree equip', async ({ page }) =>
 {
     const errors: string[] = [];
     page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
@@ -1883,7 +1925,30 @@ test('power buff & aura release [B]: Inner Focus, Crimson Berserk & Skill Tree e
 
     await startFreshFarm(page);
 
-    // 1. Trigger Lv 1 base [B] Inner Focus and wait past the 160ms wind-up to capture the sustained golden aura + HUD
+    // 1. At Lv 1, bottom-right HUD has NO [B] or duplicate [K] button, and pressing [B] is blocked until Inner Focus is unlocked
+    await page.screenshot({ path: 'test-results/79a-clean-lv1-hud.png' });
+    await page.keyboard.press('b');
+    await page.waitForTimeout(180);
+    const lv1Buff = await page.evaluate(async () =>
+    {
+        const { buffs } = await import('/src/game/state/buffs.ts');
+        const { skills } = await import('/src/game/state/skills.ts');
+        return { activeBuff: buffs.activePowerBuff?.kind ?? null, equipped: skills.activeBuffSkillId };
+    });
+    expect(lv1Buff.activeBuff).toBeNull();
+    expect(lv1Buff.equipped).toBeNull();
+
+    // 2. Unlock Inner Focus via the DAG Skill Tree -> [B] HUD button appears and pressing [B] unleashes Inner Focus!
+    await page.evaluate(async () =>
+    {
+        const { growth } = await import('/src/game/state/growth.ts');
+        const { skills } = await import('/src/game/state/skills.ts');
+        growth.gain(1000);
+        skills.unlock('sword_mastery');
+        skills.unlock('whirlwind_slash');
+        skills.unlock('inner_focus');
+    });
+    await page.waitForTimeout(140);
     await page.keyboard.press('b');
     await page.waitForTimeout(260);
     const focusActive = await page.evaluate(async () =>
@@ -1894,19 +1959,31 @@ test('power buff & aura release [B]: Inner Focus, Crimson Berserk & Skill Tree e
     expect(focusActive).toBe('focus_aura');
     await page.screenshot({ path: 'test-results/79-buff-inner-focus-release.png' });
 
-    // 2. Grant SP to unlock Blade T3 (Crimson Berserk) & Artificer T3 (Solar Aegis) and inspect [K] Skill Tree
+    // 3. Grant SP to unlock a multi-branch DAG path down to Row-5 octagonal [B] Power Buffs (Solar Aegis & Crimson Berserk)
     await page.evaluate(async () =>
     {
         const { growth } = await import('/src/game/state/growth.ts');
         const { skills } = await import('/src/game/state/skills.ts');
         const { buffs } = await import('/src/game/state/buffs.ts');
-        growth.gain(6000);
-        skills.unlock('sword_mastery');
-        skills.unlock('whirlwind_slash');
-        skills.unlock('iridium_edge');
-        skills.unlock('warden_craft');
-        skills.unlock('aegis_pulse');
-        skills.unlock('siege_architect');
+        growth.gain(20000);
+        for (const id of [
+            'woodcraft_camp',
+            'stone_builder',
+            'copper_smelting',
+            'explorer_gear',
+            'warden_craft',
+            'sword_mastery',
+            'whirlwind_slash',
+            'inner_focus',
+            'iron_forging',
+            'aegis_pulse',
+            'armor_smith',
+            'siege_architect',
+            'iridium_edge',
+        ] as const)
+        {
+            skills.unlock(id);
+        }
         buffs.clear();
         skills.equipBuff('crimson_berserk');
     });
@@ -1914,10 +1991,10 @@ test('power buff & aura release [B]: Inner Focus, Crimson Berserk & Skill Tree e
     await page.keyboard.press('k');
     await page.waitForFunction(() =>
         (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Skills'));
-    // Move selection down to Tier 3 (Master Forged Blade) so the detail bar shows ★ Active [B]
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(180);
+    // Navigate to Row-5 octagonal Crimson Berserker node so the right Detail Drawer shows ★ Active [B]
+    await page.keyboard.press('ArrowRight');
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowDown'); }
+    await page.waitForTimeout(200);
     await page.screenshot({ path: 'test-results/80-skill-tree-tier3-buff-equip.png' });
 
     // Close Skill Tree and unleash [B] Crimson Berserk!
@@ -2029,7 +2106,21 @@ test('player steampunk adventurer atlas & 7-state animations (idle, walk, swing,
     await page.waitForTimeout(150);
     await page.screenshot({ path: 'test-results/87-hero-held-bow-left.png' });
 
-    // 5. Open [I] Backpack to inspect the upgraded hero portrait inside the farmer card
+    // 5. Inspect the redesigned limestone Mine Entrance in Forest
+    await page.evaluate(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { scene: { restart: (d: object) => void } } } } }).__game;
+        g.scene.getScene('Game').scene.restart({ map: 'forest', spawn: 'from_mine' });
+    });
+    await page.waitForFunction(() =>
+    {
+        const g = (window as unknown as { __game: { scene: { getScene: (k: string) => { mapName?: string } } } }).__game;
+        return g.scene.getScene('Game')?.mapName === 'forest';
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: 'test-results/88-mine-entrance-forest.png' });
+
+    // 6. Open [I] Backpack to inspect the upgraded hero portrait inside the farmer card
     await page.keyboard.press('i');
     await page.waitForFunction(() =>
         (window as unknown as { __game: { scene: { isActive: (k: string) => boolean } } }).__game.scene.isActive('Inventory'));

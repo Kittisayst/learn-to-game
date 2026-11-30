@@ -330,6 +330,12 @@ export class Combat
     {
         if (this.player.isLocked || aura.isCharging) { return; }
         const def = skills.activeBuffSkillDef;
+        if (!def)
+        {
+            sfx.play('deny');
+            EventBus.emit(GameEvent.Toast, '🔒 Unlock Inner Focus [B] in the Skill Tree ([K])!');
+            return;
+        }
         if (skills.buffCooldownRemainingMs > 0)
         {
             sfx.play('deny');

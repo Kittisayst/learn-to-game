@@ -305,11 +305,20 @@ export class Level implements Grid
             if (name === 'mine_entrance')
             {
                 this.objectLayer.getTileAt(x, y).setAlpha(0);
+                // Hide raw flanking cave_wall tiles visually (collision stays intact) so the rocky mound sits cleanly.
+                for (const dx of [-1, 1])
+                {
+                    if (this.tileInfo(x + dx, y)?.objects === 'cave_wall')
+                    {
+                        this.objectLayer.getTileAt(x + dx, y)?.setAlpha(0);
+                    }
+                }
                 const center = this.tileCenter(x, y);
                 const foot = (y + 1) * TILE_SIZE;
-                scene.add.image(center.x, foot, TextureKey.MineEntrance)
+                scene.add.ellipse(center.x, foot + 3, 76, 16, 0x000000, 0.28).setDepth(SHADOW_DEPTH);
+                scene.add.image(center.x, foot + 14, TextureKey.MineEntrance)
                     .setOrigin(0.5, 1)
-                    .setDepth(DEPTH.objects + 0.5);
+                    .setDepth(DEPTH.objects + 0.8);
                 return;
             }
             if (name === 'quest_board')

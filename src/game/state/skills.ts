@@ -6,6 +6,7 @@ import {
     ITEM_SKILL_GATE,
     SKILL_BY_ID,
     SKILL_NODES,
+    TOOL_TIER_SKILL_ID,
     type ActiveSkillId,
     type BuffSkillDef,
     type BuffSkillId,
@@ -19,7 +20,7 @@ import { progress } from './progress.ts';
 import { social } from './social.ts';
 import { wallet } from './wallet.ts';
 
-export const STARTER_SKILL_POINTS = 1;
+export const STARTER_SKILL_POINTS = 2;
 export const RESPEC_COST = 250;
 
 const PREFIX = 'skill:';
@@ -84,7 +85,7 @@ function writeActive (id: ActiveSkillId | null)
     social.restore(next, snap.friends);
 }
 
-function readBuff (): BuffSkillId
+function readBuff (): BuffSkillId | null
 {
     const unlocked = readUnlocked();
     for (const flag of social.snapshot().flags)
@@ -97,14 +98,19 @@ function readBuff (): BuffSkillId
             return id;
         }
     }
-    return 'focus_aura';
+    // Fallback: first unlocked Power Buff node
+    for (const node of SKILL_NODES)
+    {
+        if (node.buffSkill && unlocked.has(node.id)) { return node.buffSkill; }
+    }
+    return null;
 }
 
-function writeBuff (id: BuffSkillId)
+function writeBuff (id: BuffSkillId | null)
 {
     const snap = social.snapshot();
     const next = snap.flags.filter(f => !f.startsWith(BUFF_PREFIX));
-    if (id !== 'focus_aura') { next.push(`${BUFF_PREFIX}${id}`); }
+    if (id) { next.push(`${BUFF_PREFIX}${id}`); }
     social.restore(next, snap.friends);
 }
 
@@ -157,9 +163,10 @@ export const skills = {
         const node = SKILL_BY_ID[id];
         if (!node) { return { ok: false, reason: 'Unknown skill' }; }
         if (this.has(id)) { return { ok: false, reason: 'Already unlocked' }; }
-        if (node.requires && !this.has(node.requires))
+        if (node.requires.length > 0 && !node.requires.some(parent => this.has(parent)))
         {
-            return { ok: false, reason: `Requires ${SKILL_BY_ID[node.requires].name}` };
+            const names = node.requires.map(p => SKILL_BY_ID[p].name).join(' or ');
+            return { ok: false, reason: `Requires ${names}` };
         }
         if (this.availablePoints < node.cost)
         {
@@ -179,10 +186,14 @@ export const skills = {
         {
             writeActive(node.active.id);
         }
-        // Auto-equip the player's first specialized [B] Power Buff when replacing base Inner Focus
-        if (node.buffSkill && readBuff() === 'focus_aura')
+        // Auto-equip the first unlocked [B] Power Buff (or upgrade automatically from base Inner Focus)
+        if (node.buffSkill)
         {
-            writeBuff(node.buffSkill);
+            const currentBuff = readBuff();
+            if (!currentBuff || (currentBuff === 'focus_aura' && node.buffSkill !== 'focus_aura'))
+            {
+                writeBuff(node.buffSkill);
+            }
         }
         emit();
         return { ok: true, message: `Unlocked ${node.name}!` };
@@ -213,14 +224,15 @@ export const skills = {
         return Math.max(0, cooldownMs);
     },
 
-    get activeBuffSkillId (): BuffSkillId
+    get activeBuffSkillId (): BuffSkillId | null
     {
         return readBuff();
     },
 
-    get activeBuffSkillDef (): BuffSkillDef
+    get activeBuffSkillDef (): BuffSkillDef | null
     {
-        return BUFF_SKILLS[readBuff()];
+        const id = readBuff();
+        return id ? BUFF_SKILLS[id] : null;
     },
 
     canUseBuff (id: BuffSkillId): boolean
@@ -245,8 +257,9 @@ export const skills = {
 
     startBuffCooldown (): boolean
     {
-        if (buffCooldownMs > 0) { return false; }
-        buffCooldownMs = this.activeBuffSkillDef.cooldownMs;
+        const def = this.activeBuffSkillDef;
+        if (!def || buffCooldownMs > 0) { return false; }
+        buffCooldownMs = def.cooldownMs;
         emit();
         return true;
     },
@@ -332,10 +345,19 @@ export const skills = {
         return `🔒 Requires Skill: ${req.name} (Press [K] to unlock)`;
     },
 
+    toolTierSkill (nextLevel: number): SkillNodeDef | null
+    {
+        if (nextLevel === 1 || nextLevel === 2 || nextLevel === 3)
+        {
+            return SKILL_BY_ID[TOOL_TIER_SKILL_ID[nextLevel]];
+        }
+        return null;
+    },
+
     canUpgradeToolTo (nextLevel: number): boolean
     {
-        if (nextLevel < 3) { return true; }
-        return this.has(GOLD_TOOL_SKILL_ID);
+        const req = this.toolTierSkill(nextLevel);
+        return !req || this.has(req.id);
     },
 
     goldToolSkill (): SkillNodeDef
@@ -345,7 +367,10 @@ export const skills = {
 
     // ---------- DERIVED COMBAT & UTILITY MODIFIERS (NEVER DRIFT) ----------
 
-    get defenseBonus (): number { return this.has('warden_craft') ? 4 : 0; },
+    get defenseBonus (): number
+    {
+        return (this.has('warden_craft') ? 4 : 0) + (this.has('armor_smith') ? 4 : 0);
+    },
     get extraFewerSwings (): number { return this.has('arcane_alchemist') ? 1 : 0; },
     get swordCooldownFactor (): number { return this.has('sword_mastery') ? 0.88 : 1; },
     get swordReachBonus (): number { return this.has('sword_mastery') ? 4 : 0; },

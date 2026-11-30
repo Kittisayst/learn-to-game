@@ -1,15 +1,22 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
+import { ALCHEMY } from '../src/game/items/alchemy.ts';
+import { CHEESE_RECIPES, LOOM_RECIPES } from '../src/game/items/artisan.ts';
+import { COOKING } from '../src/game/items/cooking.ts';
+import { RECIPES } from '../src/game/items/recipes.ts';
+import { SMELTING } from '../src/game/items/smelting.ts';
 import {
     BRANCH_ORDER,
     BUFF_SKILLS,
     ITEM_SKILL_GATE,
-    nodesInBranch,
     SKILL_BY_ID,
     SKILL_NODES,
+    TOOL_TIER_SKILL_ID,
+    upstreamNodes,
+    type SkillId,
 } from '../src/game/skills/skillTree.ts';
 import { buffs } from '../src/game/state/buffs.ts';
-import { equipment } from '../src/game/state/equipment.ts';
+import { equipment, GEAR } from '../src/game/state/equipment.ts';
 import { growth } from '../src/game/state/growth.ts';
 import { hotbar } from '../src/game/state/hotbar.ts';
 import { progress } from '../src/game/state/progress.ts';
@@ -29,41 +36,92 @@ function resetAll ()
     buffs.clear();
 }
 
-describe('Combat Skill Tree & Skill-Gated Equipment', () =>
+describe('Unified DAG Skill & Tech Tree & 100% Item Gating', () =>
 {
     beforeEach(resetAll);
 
-    it('defines 3 branches × 4 tiers with valid prerequisite chains', () =>
+    it('defines a valid acyclic 26-node DAG across 7 cols × 8 rows with strictly downward edges', () =>
     {
         assert.equal(BRANCH_ORDER.length, 3);
-        assert.equal(SKILL_NODES.length, 12);
+        assert.equal(SKILL_NODES.length, 26);
 
-        for (const branch of BRANCH_ORDER)
+        const coords = new Set<string>();
+        const roots = SKILL_NODES.filter(n => n.requires.length === 0);
+        assert.equal(roots.length, 3, 'Must have 3 Row-0 root nodes');
+
+        for (const node of SKILL_NODES)
         {
-            const nodes = nodesInBranch(branch);
-            assert.equal(nodes.length, 4);
-            assert.deepEqual(nodes.map(n => n.tier), [1, 2, 3, 4]);
-            assert.equal(nodes[0].requires, null);
-            assert.equal(nodes[1].requires, nodes[0].id);
-            assert.equal(nodes[2].requires, nodes[1].id);
-            assert.equal(nodes[3].requires, nodes[2].id);
-            assert.ok(nodes[1].active, `${branch} T2 must grant an Active [V] skill`);
+            assert.ok(node.col >= 0 && node.col <= 6, `${node.id} col out of bounds`);
+            assert.ok(node.row >= 0 && node.row <= 7, `${node.id} row out of bounds`);
+            const key = `${node.col},${node.row}`;
+            assert.equal(coords.has(key), false, `Duplicate DAG grid coordinate ${key} for ${node.id}`);
+            coords.add(key);
+
+            for (const parentId of node.requires)
+            {
+                const parent = SKILL_BY_ID[parentId];
+                assert.ok(parent, `${node.id} references unknown prerequisite ${parentId}`);
+                assert.ok(parent.row < node.row, `${node.id} prerequisite ${parentId} must be in an upper row`);
+            }
         }
 
-        // Key gated items are registered in the matrix
-        assert.equal(ITEM_SKILL_GATE.sword, 'sword_mastery');
-        assert.equal(ITEM_SKILL_GATE.bow, 'marksman_basics');
-        assert.equal(ITEM_SKILL_GATE.watchtower, 'siege_architect');
-        assert.equal(ITEM_SKILL_GATE.quality_sprinkler, 'warden_craft');
+        // Verify DFS acyclicity & every non-root node reaches a root
+        for (const node of SKILL_NODES)
+        {
+            const ancestors = upstreamNodes(node.id);
+            assert.equal(ancestors.has(node.id), false, `Cycle detected at ${node.id}`);
+            if (node.requires.length > 0)
+            {
+                const hasRoot = [...ancestors].some(id => SKILL_BY_ID[id].requires.length === 0);
+                assert.equal(hasRoot, true, `${node.id} must be reachable from a root node`);
+            }
+        }
     });
 
-    it('starts with 1 starter SP, scales with level-ups, and awards milestone SP once', () =>
+    it('gates 100% of craftable recipes, smelting, cooking, alchemy, artisan items, gear, sword, net & tool tiers', () =>
+    {
+        const allCraftableIds = new Set<string>([
+            ...RECIPES.map(r => r.item),
+            ...SMELTING.map(r => r.item),
+            ...ALCHEMY.map(r => r.item),
+            ...COOKING.map(r => r.item),
+            ...CHEESE_RECIPES.map(r => r.item),
+            ...LOOM_RECIPES.map(r => r.item),
+            ...Object.keys(GEAR),
+            'sword',
+            'net',
+        ]);
+
+        for (const id of allCraftableIds)
+        {
+            assert.ok(ITEM_SKILL_GATE[id], `Item "${id}" must be gated by a node in SKILL_NODES`);
+            assert.equal(skills.canUseItem(id), false, `Item "${id}" should start locked at Lv 1`);
+            assert.ok(skills.gateReason(id), `Item "${id}" should report a clear lock reason`);
+        }
+
+        // All 3 Blacksmith tool upgrade tiers (Copper Lv 1, Iron Lv 2, Gold Lv 3) are gated
+        assert.equal(TOOL_TIER_SKILL_ID[1], 'copper_smelting');
+        assert.equal(TOOL_TIER_SKILL_ID[2], 'iron_forging');
+        assert.equal(TOOL_TIER_SKILL_ID[3], 'siege_architect');
+        assert.equal(skills.canUpgradeToolTo(1), false);
+        assert.equal(skills.canUpgradeToolTo(2), false);
+        assert.equal(skills.canUpgradeToolTo(3), false);
+
+        // Starter farming/gathering tools & raw crops remain unlocked at Lv 1 (zero softlocks)
+        for (const starter of ['hoe', 'watering_can', 'axe', 'pickaxe', 'scythe', 'fishing_rod', 'wood', 'stone', 'turnip', 'berry'])
+        {
+            assert.equal(skills.canUseItem(starter), true, `Starter item "${starter}" must stay unlocked at Lv 1`);
+            assert.equal(skills.gateReason(starter), null);
+        }
+    });
+
+    it('starts with 2 starter SP, scales with level-ups, and awards milestone SP once', () =>
     {
         assert.equal(progress.level, 1);
+        assert.equal(STARTER_SKILL_POINTS, 2);
         assert.equal(skills.totalPoints, STARTER_SKILL_POINTS);
         assert.equal(skills.availablePoints, STARTER_SKILL_POINTS);
 
-        // Level up to Lv 3 (+2 SP)
         growth.gain(500);
         assert.ok(progress.level >= 3);
         assert.equal(skills.totalPoints, STARTER_SKILL_POINTS + (progress.level - 1));
@@ -75,59 +133,43 @@ describe('Combat Skill Tree & Skill-Gated Equipment', () =>
         assert.equal(skills.totalPoints, STARTER_SKILL_POINTS + (progress.level - 1) + 1);
     });
 
-    it('enforces prerequisites and SP budget when unlocking skills', () =>
+    it('supports OR-gate multi-parent unlocking and enforces SP budget', () =>
     {
-        // Cannot jump straight to Tier 2 without Tier 1
-        const badOrder = skills.unlock('whirlwind_slash');
-        assert.equal(badOrder.ok, false);
-        assert.match(badOrder.message, /Requires Blade Initiate/);
+        // Cannot unlock copper_smelting without either woodcraft_camp OR sword_mastery
+        const blocked = skills.unlock('copper_smelting');
+        assert.equal(blocked.ok, false);
+        assert.match(blocked.message, /Requires/);
 
-        // Unlock Tier 1 with starter 1 SP
-        const t1 = skills.unlock('sword_mastery');
-        assert.equal(t1.ok, true);
+        // Path A: unlock via woodcraft_camp (uses 1 of 2 starter SP)
+        assert.equal(skills.unlock('woodcraft_camp').ok, true);
+        assert.equal(skills.canUseItem('campfire'), true);
+        assert.equal(skills.canUseItem('chest'), true);
+        assert.equal(skills.availablePoints, 1);
+
+        // Now copper_smelting is unlockable via OR-gate (even without sword_mastery!)
+        assert.equal(skills.unlock('copper_smelting').ok, true);
+        assert.equal(skills.canUseItem('furnace'), true);
+        assert.equal(skills.canUseItem('copper_bar'), true);
+        assert.equal(skills.canUpgradeToolTo(1), true);
+        assert.equal(skills.canUpgradeToolTo(2), false);
         assert.equal(skills.availablePoints, 0);
 
-        // Cannot unlock Tier 2 with 0 SP remaining
-        const noSp = skills.unlock('whirlwind_slash');
+        // Cannot unlock next node with 0 SP remaining
+        const noSp = skills.unlock('stone_builder');
         assert.equal(noSp.ok, false);
         assert.match(noSp.message, /Need 1 SP/);
 
-        // Grant +1 SP via milestone -> now unlocks T2 and auto-equips Whirlwind on [V]
-        skills.awardMilestone('raid_clear');
-        const t2 = skills.unlock('whirlwind_slash');
-        assert.equal(t2.ok, true);
-        assert.equal(skills.activeSkillId, 'whirlwind_slash');
-    });
-
-    it('gates advanced weapons/tools/gear while keeping starter tools & spear unlocked', () =>
-    {
-        // Starter farming tools & Wooden Spear are never locked
-        for (const freeItem of ['hoe', 'axe', 'pickaxe', 'watering_can', 'rod', 'spear', 'wooden_club'])
-        {
-            assert.equal(skills.canUseItem(freeItem), true, `${freeItem} should be usable from Lv 1`);
-            assert.equal(skills.gateReason(freeItem), null);
-        }
-
-        // Advanced weapons/gear/turrets are locked initially
-        assert.equal(skills.canUseItem('sword'), false);
-        assert.match(skills.gateReason('sword') ?? '', /Blade Initiate/);
-        assert.equal(skills.canUseItem('bow'), false);
-        assert.equal(skills.canUseItem('spike_barricade'), false);
-        assert.equal(skills.canUseItem('quality_sprinkler'), false);
-        assert.equal(skills.canUpgradeToolTo(1), true);
-        assert.equal(skills.canUpgradeToolTo(2), true);
-        assert.equal(skills.canUpgradeToolTo(3), false);
-
-        // Unlocking Blade Initiate immediately unlocks Sword & Iron Sword
+        // Verify Path B on a fresh state: copper_smelting also unlocks via sword_mastery alone
+        resetAll();
         assert.equal(skills.unlock('sword_mastery').ok, true);
         assert.equal(skills.canUseItem('sword'), true);
-        assert.equal(skills.canUseItem('iron_sword'), true);
-        assert.equal(skills.canUseItem('iridium_sword'), false);
+        assert.equal(skills.canUseItem('spear'), true);
+        assert.equal(skills.unlock('copper_smelting').ok, true);
     });
 
     it('supports switching [V] active skills and ticking/reducing cooldowns', () =>
     {
-        growth.gain(2000); // Plenty of SP
+        growth.gain(6000);
         assert.equal(skills.unlock('sword_mastery').ok, true);
         assert.equal(skills.unlock('whirlwind_slash').ok, true);
         assert.equal(skills.unlock('marksman_basics').ok, true);
@@ -154,22 +196,39 @@ describe('Combat Skill Tree & Skill-Gated Equipment', () =>
 
     it('respecs for 250g, refunds all SP, reverts stat modifiers, and unequips newly-locked gear', () =>
     {
-        growth.gain(5000);
+        growth.gain(20000);
         const baselineSwings = stats.fewerSwings;
         const baselineIncoming = stats.damageFrom(30);
 
-        // Unlock entire Artificer branch (+4 DEF, Gold Tools, Watchtower, Iridium Band, -1 gather swing)
-        assert.equal(skills.unlock('warden_craft').ok, true);
-        assert.equal(skills.unlock('aegis_pulse').ok, true);
-        assert.equal(skills.unlock('siege_architect').ok, true);
-        assert.equal(skills.unlock('arcane_alchemist').ok, true);
+        // Walk DAG down Artificer & Endgame path to Grand Alchemist + Iridium Band
+        const path: SkillId[] = [
+            'woodcraft_camp',
+            'stone_builder',
+            'warden_craft',
+            'aegis_pulse',
+            'siege_architect',
+            'iridium_smelting',
+            'arcane_alchemist',
+            'copper_smelting',
+            'iron_forging',
+            'iridium_edge',
+            'arcane_jeweler',
+        ];
+        for (const id of path)
+        {
+            const res = skills.unlock(id);
+            assert.equal(res.ok, true, `Expected ${id} to unlock: ${res.message}`);
+        }
 
+        assert.equal(skills.canUpgradeToolTo(1), true);
+        assert.equal(skills.canUpgradeToolTo(2), true);
         assert.equal(skills.canUpgradeToolTo(3), true);
         assert.equal(stats.fewerSwings, baselineSwings + 1);
         assert.ok(stats.damageFrom(30) < baselineIncoming, '+4 DEF should reduce incoming damage');
         assert.ok(stats.damageFrom(30) >= 1, 'defense should never reduce damage below 1');
 
         // Equip skill-gated Iridium Band
+        assert.equal(skills.canUseItem('iridium_band'), true);
         equipment.equip('iridium_band');
         assert.equal(equipment.get('ring'), 'iridium_band');
 
@@ -186,6 +245,7 @@ describe('Combat Skill Tree & Skill-Gated Equipment', () =>
         assert.equal(skills.spentPoints, 0);
         assert.equal(skills.availablePoints, skills.totalPoints);
         assert.equal(skills.activeSkillId, null);
+        assert.equal(skills.canUpgradeToolTo(1), false);
         assert.equal(skills.canUpgradeToolTo(3), false);
 
         // Modifiers return to exact baseline without drift
@@ -195,19 +255,30 @@ describe('Combat Skill Tree & Skill-Gated Equipment', () =>
         assert.equal(stats.damageFrom(30), baselineIncoming);
     });
 
-    it('provides Inner Focus at Lv 1 and unlocks/equips Tier 3 [B] Power-Release Buff Auras', () =>
+    it('locks [B] Inner Focus at Lv 1 until unlocked in the Skill Tree, then upgrades to Row-5 Power Buffs', () =>
     {
-        // Lv 1 starts with Inner Focus usable & equipped on [B]
-        assert.equal(skills.activeBuffSkillId, 'focus_aura');
-        assert.equal(skills.canUseBuff('focus_aura'), true);
+        // Lv 1 starts with NO Power Buff unlocked (pure fundamentals)
+        assert.equal(skills.activeBuffSkillId, null);
+        assert.equal(skills.activeBuffSkillDef, null);
+        assert.equal(skills.canUseBuff('focus_aura'), false);
         assert.equal(skills.canUseBuff('crimson_berserk'), false);
-        assert.equal(skills.equipBuff('crimson_berserk'), false);
+        assert.equal(skills.equipBuff('focus_aura'), false);
+        assert.equal(skills.startBuffCooldown(), false);
 
-        // Unlock Blade T3 -> auto-equips Crimson Berserk
-        growth.gain(6000);
-        assert.equal(skills.unlock('sword_mastery').ok, true);
-        assert.equal(skills.unlock('whirlwind_slash').ok, true);
-        assert.equal(skills.unlock('iridium_edge').ok, true);
+        // Unlock DAG path to Inner Focus (Row 3, Col 3) -> awakens & equips focus_aura on [B]
+        growth.gain(15000);
+        for (const id of ['sword_mastery', 'whirlwind_slash', 'inner_focus'] as const)
+        {
+            assert.equal(skills.unlock(id).ok, true, `Failed to unlock ${id}`);
+        }
+        assert.equal(skills.canUseBuff('focus_aura'), true);
+        assert.equal(skills.activeBuffSkillId, 'focus_aura');
+
+        // Unlock DAG path to Crimson Berserk -> auto-upgrades [B] from Inner Focus to Crimson Berserk
+        for (const id of ['copper_smelting', 'iron_forging', 'iridium_edge'] as const)
+        {
+            assert.equal(skills.unlock(id).ok, true, `Failed to unlock ${id}`);
+        }
         assert.equal(skills.activeBuffSkillId, 'crimson_berserk');
 
         // Start [B] cooldown and verify tick
@@ -217,18 +288,18 @@ describe('Combat Skill Tree & Skill-Gated Equipment', () =>
         skills.tick(4000);
         assert.equal(skills.buffCooldownRemainingMs, BUFF_SKILLS.crimson_berserk.cooldownMs - 4000);
 
-        // Unlock Artificer T3 -> can switch [B] to Solar Aegis (clears CD)
-        assert.equal(skills.unlock('warden_craft').ok, true);
+        // Unlock DAG path to Solar Aegis -> switch [B] to Solar Aegis (clears CD)
         assert.equal(skills.unlock('aegis_pulse').ok, true);
         assert.equal(skills.unlock('siege_architect').ok, true);
         assert.equal(skills.equipBuff('solar_aegis'), true);
         assert.equal(skills.activeBuffSkillId, 'solar_aegis');
         assert.equal(skills.buffCooldownRemainingMs, 0);
 
-        // Respec reverts [B] back to base Inner Focus
+        // Respec clears [B] back to null (locked)
         wallet.earn(RESPEC_COST);
         assert.equal(skills.respec().ok, true);
-        assert.equal(skills.activeBuffSkillId, 'focus_aura');
+        assert.equal(skills.activeBuffSkillId, null);
+        assert.equal(skills.canUseBuff('focus_aura'), false);
     });
 
     it('applies pure Power Buff stat modifiers, caps kill extensions, and reverts cleanly on expiry', () =>

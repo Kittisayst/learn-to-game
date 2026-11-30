@@ -36,7 +36,7 @@ export interface CraftingData
  */
 export class Crafting extends Overlay
 {
-    private rows: { recipe: Recipe; needs: GameObjects.Text[]; button: GameObjects.Text }[] = [];
+    private rows: { recipe: Recipe; icon: GameObjects.Image; needs: GameObjects.Text[]; button: GameObjects.Text }[] = [];
     private message: GameObjects.Text;
     private page = 0;
     private cooking = false;
@@ -134,32 +134,44 @@ export class Crafting extends Overlay
             const item = getItem(recipe.item)!;
             const y = top + 58 + i * ROW;
             const makes = recipe.makes > 1 ? ` ×${recipe.makes}` : '';
+            const req = skills.requiredSkillFor(item.id);
+            const locked = !!req && !skills.has(req.id);
 
             const icon = this.add.image(left + 40, y + 24, TextureKey.Items, item.id).setScale(2);
-            const name = this.add.text(left + 70, y + 4, `${i + 1}. ${item.name}${makes}`, { ...OVERLAY_TEXT, fontSize: 17 });
-            const req = skills.requiredSkillFor(item.id);
-            const skillTag = req && !skills.has(req.id) ? `  ·  🔒 Skill: ${req.name}` : '';
-            const line = this.cooking
+            const name = this.add.text(left + 70, y + 4, `${i + 1}. ${item.name}${makes}${locked ? '  🔒' : ''}`, {
+                ...OVERLAY_TEXT, fontSize: 17, color: locked ? '#b8b2a6' : '#fff6e8',
+            });
+            const baseLine = this.cooking
                 ? `+${item.energy} energy    sells ${item.sellPrice}g`
                 : this.furnace
                     ? `${recipe.about ?? ''}    sells ${item.sellPrice}g`
-                    : `${recipe.about ?? ''}${skillTag}`;
-            const about = this.add.text(left + 70, y + 27, line, { ...OVERLAY_TEXT, fontSize: 13, color: '#9aa0b8' });
+                    : `${recipe.about ?? ''}`;
+            const line = locked ? `🔒 Req Skill: ${req.name} ([K])` : baseLine;
+            const about = this.add.text(left + 70, y + 27, line, {
+                ...OVERLAY_TEXT, fontSize: 13, color: locked ? '#ff9e8a' : '#9aa0b8',
+            });
             const needs = Object.keys(recipe.needs).map((_, n) =>
                 this.add.text(left + 400, y + 4 + n * 17, '', { ...OVERLAY_TEXT, fontSize: 13 }));
-            const button = this.button(left + WIDTH - 56, y + 24, actionLabel, () => this.craftOne(recipe));
+            const button = this.button(left + WIDTH - 56, y + 24, locked ? 'Locked' : actionLabel, () => this.craftOne(recipe));
             this.list.add([icon, name, about, ...needs, button]);
 
-            return { recipe, needs, button };
+            return { recipe, icon, needs, button };
         });
 
         const [verb, key] = this.cooking ? ['cook', 'E'] : this.furnace ? ['smelt', 'E'] : this.workbench ? ['craft', 'E'] : ['craft', 'C'];
-        this.help.setText(`1-${this.rows.length}: ${verb}    Arrows: page ${this.page + 1}/${pages}    ESC / ${key}: close`);
+        this.help.setText(`1-${this.rows.length}: ${verb}    Arrows: page ${this.page + 1}/${pages}    K: skills    ESC / ${key}: close`);
         this.refresh();
     }
 
     private craftOne (recipe: Recipe)
     {
+        const gate = skills.gateReason(recipe.item);
+        if (gate)
+        {
+            sfx.play('deny');
+            this.message.setText(gate).setColor('#ff6b6b');
+            return;
+        }
         const result = craft(recipe, this.extras);
         if (result.ok && this.cooking) { growth.gain(XP.cook); }
         if (result.ok && this.furnace) { growth.gain(XP.smelt); }
@@ -177,12 +189,16 @@ export class Crafting extends Overlay
     {
         for (const row of this.rows)
         {
+            const locked = !skills.canUseItem(row.recipe.item);
+            row.icon.setAlpha(locked ? 0.45 : 1);
+            if (locked) { row.icon.setTint(0x888b99); }
+            else { row.icon.clearTint(); }
             Object.entries(row.recipe.needs).forEach(([id, count], n) =>
             {
                 const have = countMaterial(id, this.extras);
                 row.needs[n].setText(`${getItem(id)!.name}  ${have}/${count}`).setColor(have >= count ? '#7dff7d' : '#ff8a8a');
             });
-            row.button.setAlpha(canAfford(row.recipe, this.extras) ? 1 : 0.45);
+            row.button.setAlpha(!locked && canAfford(row.recipe, this.extras) ? 1 : 0.35);
         }
     }
 }

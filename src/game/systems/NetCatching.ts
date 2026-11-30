@@ -13,6 +13,7 @@ import { hotbar } from '../state/hotbar';
 import { XP } from '../items/xp';
 import { growth } from '../state/growth';
 import { pets } from '../state/pets';
+import { skills } from '../state/skills';
 import { upgrades } from '../state/upgrades';
 import type { Level } from '../world/Level';
 import { EXHAUSTED } from './ActionSystem';
@@ -180,6 +181,13 @@ export class NetCatching
     /** `quarry` is what was aimed at; without one, whatever is calm in front. */
     private swing (quarry: Quarry | null)
     {
+        const gate = skills.gateReason('net');
+        if (gate)
+        {
+            sfx.play('deny');
+            this.toast(gate);
+            return;
+        }
         if (energy.exhausted)
         {
             sfx.play('deny');

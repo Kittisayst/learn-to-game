@@ -69,14 +69,19 @@ export class UI extends Scene
     private combatSkillIcon: GameObjects.Image;
     private combatSkillKey: GameObjects.Text;
     private combatSkillTimer: GameObjects.Text;
+    private combatSkillHit: GameObjects.Zone;
     private combatSkillHover = false;
     private lastCombatSkillState = '';
     private buffSkillGfx: GameObjects.Graphics;
     private buffSkillIcon: GameObjects.Image;
     private buffSkillKey: GameObjects.Text;
     private buffSkillTimer: GameObjects.Text;
+    private buffSkillHit: GameObjects.Zone;
     private buffSkillHover = false;
     private lastBuffSkillState = '';
+    private skillBadgeGfx: GameObjects.Graphics;
+    private skillBadgeText: GameObjects.Text;
+    private lastSpBadge = -1;
     private lastDialKey = '';
     private lastCalendar = '';
     private lastTime = '';
@@ -94,6 +99,7 @@ export class UI extends Scene
         this.lastPetSkillState = '';
         this.lastCombatSkillState = '';
         this.lastBuffSkillState = '';
+        this.lastSpBadge = -1;
         this.lastDialKey = '';
         this.lastCalendar = '';
         this.lastTime = '';
@@ -243,6 +249,7 @@ export class UI extends Scene
             this.lastBuffSkillState = '';
             this.refreshCombatSkillButton();
             this.refreshBuffSkillButton();
+            this.refreshSkillBadge();
         });
         const unsubscribeEnergy = energy.subscribe(() => this.drawBars());
         const unsubscribeHealth = health.subscribe(() => this.drawBars());
@@ -257,7 +264,11 @@ export class UI extends Scene
         EventBus.on(GameEvent.Struck, onStruck);
         const onDodged = () => this.growthHud.float('Dodge!', '#9ad1ff');
         EventBus.on(GameEvent.Dodged, onDodged);
-        const unsubscribeProgress = progress.subscribe(() => this.drawBars());
+        const unsubscribeProgress = progress.subscribe(() =>
+        {
+            this.drawBars();
+            this.refreshSkillBadge();
+        });
         this.growthHud = new ProgressHud(this, () => this.overPlayer());
         this.drawBars();
         EventBus.on(GameEvent.Toast, onToast);
@@ -279,7 +290,7 @@ export class UI extends Scene
         });
     }
 
-    /** Clickable bottom-right [B] Power-Release Buff Aura button (above [V] Combat Skill). */
+    /** Clickable bottom-right [B] Power-Release Buff Aura button (hidden until unlocked in the Skill Tree). */
     private createBuffSkillButton ()
     {
         const x = GAME_WIDTH - 72;
@@ -299,13 +310,13 @@ export class UI extends Scene
             stroke: '#241206', strokeThickness: 3,
         }).setOrigin(0.5);
 
-        const hit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
-        hit.on('pointerover', () => { this.buffSkillHover = true; });
-        hit.on('pointerout', () => { this.buffSkillHover = false; });
-        hit.on('pointerdown', () =>
+        this.buffSkillHit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
+        this.buffSkillHit.on('pointerover', () => { this.buffSkillHover = true; });
+        this.buffSkillHit.on('pointerout', () => { this.buffSkillHover = false; });
+        this.buffSkillHit.on('pointerdown', () =>
         {
             const game = this.scene.get(SceneKey.Game) as Game;
-            if (this.scene.isPaused(SceneKey.Game)) { return; }
+            if (this.scene.isPaused(SceneKey.Game) || !skills.activeBuffSkillDef) { return; }
             game.activatePowerBuff();
         });
         this.refreshBuffSkillButton();
@@ -314,17 +325,34 @@ export class UI extends Scene
     private refreshBuffSkillButton ()
     {
         const def = skills.activeBuffSkillDef;
+        const hasV = !!skills.activeSkillDef;
         const active = buffs.activePowerBuff;
-        const activeMs = active && active.kind === def.id ? active.remainingMs : 0;
+        const activeMs = def && active && active.kind === def.id ? active.remainingMs : 0;
         const cdMs = skills.buffCooldownRemainingMs;
-        const stateKey = `${def.id}|${this.buffSkillHover ? 1 : 0}|${Math.ceil(activeMs / 250)}|${Math.ceil(cdMs / 250)}`;
+        const stateKey = `${def?.id ?? 'locked'}|${hasV ? 1 : 0}|${this.buffSkillHover ? 1 : 0}|${Math.ceil(activeMs / 250)}|${Math.ceil(cdMs / 250)}`;
         if (stateKey === this.lastBuffSkillState) { return; }
         this.lastBuffSkillState = stateKey;
 
-        const x = GAME_WIDTH - 72;
-        const y = 408;
-        const size = 56;
         const g = this.buffSkillGfx.clear();
+        if (!def)
+        {
+            this.buffSkillIcon.setVisible(false);
+            this.buffSkillKey.setVisible(false);
+            this.buffSkillTimer.setVisible(false);
+            this.buffSkillHit.disableInteractive();
+            return;
+        }
+
+        const x = GAME_WIDTH - 72;
+        const y = hasV ? 408 : 472;
+        const size = 56;
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        this.buffSkillIcon.setPosition(cx, cy - 3).setVisible(true);
+        this.buffSkillKey.setPosition(x + 4, y + 3).setText('B').setVisible(true);
+        this.buffSkillTimer.setPosition(cx, y + size - 7).setVisible(true);
+        this.buffSkillHit.setPosition(cx, cy).setInteractive({ useHandCursor: true });
 
         const ready = activeMs <= 0 && cdMs <= 0;
         const borderCol = activeMs > 0
@@ -348,7 +376,6 @@ export class UI extends Scene
             : 0x543c1a;
         g.fillStyle(bgCol, 1).fillRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
 
-        this.buffSkillKey.setText('B');
         this.buffSkillIcon.setFrame(def.icon).setScale(1.9).setAlpha(cdMs > 0 && activeMs <= 0 ? 0.52 : 1);
 
         if (activeMs > 0 && active)
@@ -372,7 +399,7 @@ export class UI extends Scene
         }
     }
 
-    /** Clickable bottom-right [V] Combat Active Skill button (or [K] Skill Tree shortcut when none unlocked yet). */
+    /** Clickable bottom-right [V] Combat Active Skill button (hidden until unlocked; no duplicate [K] shortcut). */
     private createCombatSkillButton ()
     {
         const x = GAME_WIDTH - 72;
@@ -383,7 +410,7 @@ export class UI extends Scene
 
         this.combatSkillGfx = this.add.graphics();
         this.combatSkillIcon = this.add.image(cx, cy - 3, TextureKey.Items, 'sword').setScale(2);
-        this.combatSkillKey = this.add.text(x + 4, y + 3, 'K', {
+        this.combatSkillKey = this.add.text(x + 4, y + 3, 'V', {
             fontFamily: 'Arial', fontSize: 10, fontStyle: 'bold', color: '#ffe57f',
             backgroundColor: '#3a1f0d', padding: { x: 4, y: 1 },
         });
@@ -392,20 +419,13 @@ export class UI extends Scene
             stroke: '#241206', strokeThickness: 3,
         }).setOrigin(0.5);
 
-        const hit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
-        hit.on('pointerover', () => { this.combatSkillHover = true; });
-        hit.on('pointerout', () => { this.combatSkillHover = false; });
-        hit.on('pointerdown', () =>
+        this.combatSkillHit = this.add.zone(cx, cy, size + 6, size + 6).setInteractive({ useHandCursor: true });
+        this.combatSkillHit.on('pointerover', () => { this.combatSkillHover = true; });
+        this.combatSkillHit.on('pointerout', () => { this.combatSkillHover = false; });
+        this.combatSkillHit.on('pointerdown', () =>
         {
             const game = this.scene.get(SceneKey.Game) as Game;
-            if (this.scene.isPaused(SceneKey.Game)) { return; }
-            if (!skills.activeSkillDef)
-            {
-                sfx.play('select');
-                game.scene.pause();
-                this.scene.launch(SceneKey.Skills);
-                return;
-            }
+            if (this.scene.isPaused(SceneKey.Game) || !skills.activeSkillDef) { return; }
             game.activateCombatSkill();
         });
         this.refreshCombatSkillButton();
@@ -414,21 +434,31 @@ export class UI extends Scene
     private refreshCombatSkillButton ()
     {
         const def = skills.activeSkillDef;
-        const sp = skills.availablePoints;
         const cdMs = skills.cooldownRemainingMs;
-        const stateKey = `${def?.id ?? 'none'}|${sp}|${this.combatSkillHover ? 1 : 0}|${Math.ceil(cdMs / 250)}`;
+        const stateKey = `${def?.id ?? 'none'}|${this.combatSkillHover ? 1 : 0}|${Math.ceil(cdMs / 250)}`;
         if (stateKey === this.lastCombatSkillState) { return; }
         this.lastCombatSkillState = stateKey;
+
+        const g = this.combatSkillGfx.clear();
+        if (!def)
+        {
+            this.combatSkillIcon.setVisible(false);
+            this.combatSkillKey.setVisible(false);
+            this.combatSkillTimer.setVisible(false);
+            this.combatSkillHit.disableInteractive();
+            return;
+        }
 
         const x = GAME_WIDTH - 72;
         const y = 472;
         const size = 56;
-        const g = this.combatSkillGfx.clear();
+        this.combatSkillIcon.setVisible(true);
+        this.combatSkillKey.setText('V').setVisible(true);
+        this.combatSkillTimer.setVisible(true);
+        this.combatSkillHit.setInteractive({ useHandCursor: true });
 
-        const ready = !!def && cdMs <= 0;
-        const borderCol = !def && sp > 0
-            ? 0xffe066
-            : ready && this.combatSkillHover
+        const ready = cdMs <= 0;
+        const borderCol = ready && this.combatSkillHover
             ? 0xffe57f
             : ready
             ? 0xd68c45
@@ -437,28 +467,13 @@ export class UI extends Scene
         g.fillStyle(WOOD_DARK, 1).fillRoundedRect(x - 3, y - 3, size + 6, size + 6, 10);
         g.fillStyle(borderCol, 1).fillRoundedRect(x - 1, y - 1, size + 2, size + 2, 8);
 
-        const bgCol = !def
-            ? (sp > 0 ? 0x523b16 : 0x3b2a1e)
-            : def.branch === 'blade'
+        const bgCol = def.branch === 'blade'
             ? 0x6b221c
             : def.branch === 'ranger'
             ? 0x225c2e
             : 0x224c78;
         g.fillStyle(bgCol, 1).fillRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
 
-        if (!def)
-        {
-            this.combatSkillIcon.setFrame('sword').setScale(1.85).setAlpha(sp > 0 ? 1 : 0.65);
-            this.combatSkillKey.setText('K');
-            this.combatSkillTimer.setText(sp > 0 ? `+${sp} SP` : 'SKILLS').setColor(sp > 0 ? '#ffe066' : '#d6c2a8');
-            if (sp > 0)
-            {
-                g.lineStyle(1.5, 0xffe066, this.combatSkillHover ? 1 : 0.75).strokeRoundedRect(x + 2, y + 2, size - 4, size - 4, 6);
-            }
-            return;
-        }
-
-        this.combatSkillKey.setText('V');
         this.combatSkillIcon.setFrame(def.icon).setScale(2).setAlpha(cdMs > 0 ? 0.52 : 1);
 
         if (cdMs > 0 && def.active)
@@ -685,6 +700,33 @@ export class UI extends Scene
                 this.scene.launch(btn.scene);
             });
         }
+
+        // Crisp SP badge on the top-right [K] Skills button whenever unspent Skill Points exist
+        this.skillBadgeGfx = this.add.graphics();
+        this.skillBadgeText = this.add.text(GAME_WIDTH - 117, 121, '', {
+            fontFamily: 'Arial', fontSize: 9, fontStyle: 'bold', color: '#fff8d6',
+        }).setOrigin(0.5);
+        this.refreshSkillBadge();
+    }
+
+    private refreshSkillBadge ()
+    {
+        const sp = skills.availablePoints;
+        if (sp === this.lastSpBadge) { return; }
+        this.lastSpBadge = sp;
+
+        const g = this.skillBadgeGfx.clear();
+        if (sp <= 0)
+        {
+            this.skillBadgeText.setVisible(false);
+            return;
+        }
+        const bx = GAME_WIDTH - 117;
+        const by = 121;
+        g.fillStyle(0x3a1808, 1).fillCircle(bx, by, 7.5);
+        g.fillStyle(0xd9432f, 1).fillCircle(bx, by, 6.2);
+        g.lineStyle(1, 0xffe066, 0.95).strokeCircle(bx, by, 6.5);
+        this.skillBadgeText.setText(sp > 9 ? '9+' : String(sp)).setVisible(true);
     }
 
     update ()
